@@ -1,0 +1,132 @@
+# T1-REQ-005-AVAILABILITY-BOOKING
+
+**Domain:** Availability & Booking  
+**Priority:** P0  
+**Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
+**Business rules:** BR-003, BR-004, BR-005, BR-006, BR-007  
+**Decisions:** ADR-014 (occupancy/concurrency), ADR-002 (payments), ADR-007 (job queue), ADR-013
+
+## 1. Purpose
+Show advisory availability, create atomic holds, and take a booking through confirmation, check-in, completion or termination, with no overlapping blocking reservation for a court and no duplicate charge.
+
+## 2. Actors
+Player (books, cancels); venue staff (check-in, no-show, overrides); system worker (expiry); payments module (confirmation signal); platform support (disputes).
+
+## 3. Scope
+**In:** availability query; hold creation; booking state machine; confirmation on verified payment; cancellation and reschedule under the stored policy snapshot; check-in; no-show; staff overrides with audit; hold expiry.  
+**Out (currently unspecified, needs requirement decisions before they can be built):** recurring bookings, split payment among participants (`booking_participants.payment_share_minor` exists in the logical model), court waitlist, walk-in/cash/pay-later and comped bookings (BR-004 mentions an "approved pay-later/comped policy" that does not exist yet) **[OD-4]**. Tournament use of courts (REQ-013).
+
+## 4. Preconditions
+Court is bookable (REQ-003). A valid, unexpired quote exists (REQ-006). The actor is authenticated (REQ-001). The `Idempotency-Key` header is supplied for hold and confirmation writes.
+
+## 5. Main flows
+**Availability (advisory):** derive free intervals from operating hours minus blocking occupancy within the booking horizon; show venue timezone. Availability is never a guarantee (BR-003).  
+**Hold:** request with quote ID and idempotency key → single transaction: verify court bookable, quote valid, interval satisfies slot/duration/horizon/buffer rules, no blocking overlap → insert hold with `expires_at` → return booking in `held`.  
+**Payment:** create payment intent (REQ-007) → booking `awaiting_payment` → verified provider event → confirmation transaction re-validates state and expiry → `confirmed`.  
+**Check-in/completion:** within the check-in window → `checked_in` → `completed` after end.  
+**Cancellation:** evaluate refund/fee against the stored policy snapshot (BR-007) → refund flow via REQ-007.
+
+**State machine (BR-004, frozen 2026-11-30, DR-05):** `draft → held → awaiting_payment → confirmed → checked_in → completed`; side states `expired`, `cancelled`, `rejected`, `no_show`, `disputed`. Blocking states (reserve the court interval via `court_occupancy`, ADR-014): `held`, `awaiting_payment`, `confirmed`, `checked_in`. All others free the interval. The booking owns its status; hold expiry is an attribute of the occupancy row, not a second status. Changes to the list need a documented change record.
+
+**[PROPOSED] allowed transitions** (draft; the list of states is frozen, the transitions below still need approval; any pair not listed is invalid and rejected by the domain service and, where practical, by a database check):
+
+| From | To | Trigger / guard |
+|---|---|---|
+| `draft` | `held` | Hold created atomically with an occupancy row (valid unexpired quote, no overlap) |
+| `draft` | `cancelled` | Customer abandons before a hold exists |
+| `held` | `awaiting_payment` | Payment intent created (REQ-007) before `hold_expires_at` |
+| `held` | `expired` | `hold_expires_at` passed (worker or write-time check); occupancy released |
+| `held` | `cancelled` | Customer cancels; occupancy released |
+| `awaiting_payment` | `confirmed` | Verified, deduplicated provider event; confirmation transaction re-validates state and expiry (BR-004, OD-2 for late payment) |
+| `awaiting_payment` | `expired` | `hold_expires_at` passed without verified payment |
+| `awaiting_payment` | `cancelled` | Customer cancels before payment completes |
+| `awaiting_payment` | `rejected` | Venue/court becomes unbookable before confirmation (suspension, blackout); refund path if money was received |
+| `confirmed` | `checked_in` | Within check-in window, authorized actor |
+| `confirmed` | `cancelled` | Customer or venue cancellation; refund per policy snapshot (BR-007) |
+| `confirmed` | `no_show` | Check-in window expired; authorized venue action or approved automation |
+| `checked_in` | `completed` | After booked end time |
+| `completed`, `no_show`, `cancelled` | `disputed` | Dispute opened (REQ-018) after the booked interval has ended or the booking is already released. `disputed` is non-blocking (BR-004: all states outside the four blocking states release the court), so a dispute must never move an upcoming `confirmed` or in-progress `checked_in` booking to `disputed`; disputes raised earlier are tracked on the dispute record only. Outcome states are not defined yet **[OD-7]** |
+
+Terminal states: `expired`, `rejected`, and (apart from `disputed`) `cancelled`, `completed`, `no_show`. Every transition writes a `booking_events` row (actor, reason, time). Staff overrides need permission, reason and an audit event. Rescheduling is not a state; its rules are open **[OD-6]**.
+
+## 6. Alternate and failure flows
+- Overlap or invalid interval: conflict response (`BOOKING_SLOT_UNAVAILABLE`), no state change.
+- Duplicate hold/confirmation request: same result returned (T1-AC-017). Same key with a different payload: rejected (T1-AC-093).
+- Hold expires: worker transitions to `expired`; every write also checks expiry so correctness never depends on the worker (architecture §6).
+- **Payment succeeds after expiry:** never silently confirms a conflicting slot. Outcome depends on OD-2 (re-validate and confirm if still free, otherwise refund).
+- Payment provider outage/timeout: booking stays `awaiting_payment` until expiry; no phantom confirmation, no duplicate charge.
+- Venue suspended or court blocked between hold and payment: confirmation fails safely and triggers refund path.
+- Network drop at checkout: client re-fetches authoritative state without resubmitting (REQ-023 T1-AC-071).
+
+## 7. Data entities
+Per ADR-014 (Accepted 2026-11-30) and `DATABASE_DESIGN.md`: `bookings` (policy_snapshot, quote_snapshot, status owner), `court_occupancy` (single blocking mechanism for bookings, blackouts, buffers and tournament court use; exclusion constraint on `(court_id, during)`; `hold_expires_at` holds the hold expiry), `booking_participants` and `waitlist_entries` (both out of launch scope until DR-10). `booking_holds` is no longer a status owner. Because an exclusion constraint cannot evaluate expiry, expired holds are cleared in the same transaction as any new hold insert.  
+**[PROPOSED]** `booking_events` (state-transition log), `idempotency_keys` (scope, key hash, request hash, response, expiry).
+
+## 8. Permissions
+Player: own bookings only. Venue staff: bookings of their venue with function grants; overrides need explicit permission, reason and audit (BR-004). Platform support: audited elevation only (REQ-022). Client-supplied price, status, tenant or payment state is never trusted.
+
+## 9. Business rules
+BR-003 (UTC, half-open `[start,end)`, advisory availability, configurable duration/increments/buffer/horizon); BR-004 (atomic hold, non-extendable expiry, confirmation requires verified payment, idempotent confirmation, policy snapshot, audited overrides); BR-005, BR-006, BR-007 as referenced.
+
+## 10. API and events
+`GET /courts/{id}/availability`, `POST /booking-holds`, `POST/GET /bookings`, `GET /bookings/{id}`, `POST /bookings/{id}/confirm|cancel|check-in`.  
+Events: `booking.held`, `booking.expired`, `booking.confirmed`, `booking.cancelled`, `booking.checked_in`, `booking.no_show`, `booking.completed`, `booking.override_applied`.
+
+## 11. Acceptance criteria
+Existing (unchanged):
+
+### T1-AC-015
+Given two users attempt overlapping reservations for the same court concurrently, when both submit a hold, then at most one blocking hold/booking succeeds.
+
+### T1-AC-016
+Given a hold expires without valid payment, when expiry processing runs, then inventory becomes available and the expired hold cannot be confirmed.
+
+### T1-AC-017
+Given a confirmed booking exists, when a duplicate confirmation request is received, then the same booking result is returned without duplicate booking or charge.
+
+### T1-AC-018
+Given a booking interval ends exactly when the next begins, when overlap is checked using half-open intervals, then the adjacent bookings are allowed unless a configured buffer blocks them.
+
+### T1-AC-019
+Given a player cancels, when the booking policy snapshot is evaluated, then the displayed refund/fee matches the stored policy version.
+
+New:
+
+### T1-AC-091
+Given a hold's `expires_at` has passed but the worker has not run, when a new hold or confirmation is attempted for that interval, then the expired hold is treated as non-blocking and cannot be confirmed.
+
+### T1-AC-092
+Given a verified payment arrives after hold expiry, when it is processed, then the outcome follows the approved late-payment policy (OD-2) and never creates an overlapping confirmed booking.
+
+### T1-AC-093
+Given an idempotency key is reused with a different request payload, when the request is received, then it is rejected without side effects.
+
+### T1-AC-094
+Given a request violates configured duration, slot increment, buffer or booking-horizon rules, when validated server-side, then it is rejected regardless of client checks.
+
+### T1-AC-095
+Given staff apply an override (for example, manual cancellation or status correction), when it commits, then permission, reason and an audit event are required and recorded (BR-004).
+
+### T1-AC-096
+Given check-in or no-show is attempted outside its configured window or by an unauthorized actor, when processed, then it is rejected; no-show requires the window to have expired (BR-007).
+
+### T1-AC-097
+Given availability or booking times are returned, when displayed, then UTC instants are accompanied by the venue timezone identifier and render in venue-local time.
+
+## 12. Test cases
+From `docs/QA/TEST_STRATEGY.md` booking suite: simultaneous overlapping holds; adjacent intervals and buffers; hold-expiry vs payment race; duplicate booking/checkout; timezone boundaries; maintenance conflict; policy snapshot. Plus: expiry-on-write without worker; late payment per OD-2; idempotency payload mismatch; state-transition table (all valid/invalid pairs); load test of popular evening slots; availability-query latency against p95 target; cross-tenant booking access.
+
+## 13. Telemetry
+Hold creation success/conflict rate, hold-to-confirmation conversion, expiry rate, late-payment count, confirmation latency, override count, availability query latency, occupancy constraint violations (expected zero).
+
+## 14. Dependencies
+REQ-003, REQ-006, REQ-007, REQ-017, REQ-021, REQ-023; ADR-014, ADR-007, ADR-002.
+
+## 15. Open decisions
+- OD-1 ~~Final state list~~ **Resolved 2026-11-30 (DR-05):** BR-004 list frozen. A draft transition table is in §5 and needs approval.
+- OD-2 Late payment after expiry: re-validate and confirm if still free, otherwise auto-refund? Needs finance approval for refunds.
+- OD-3 Hold TTL (must exceed the provider's payment window), check-in window, booking horizon, slot increments, buffers (values and owners).
+- OD-4 Whether recurring, split-payment, waitlist and walk-in/pay-later/comped bookings are in launch scope.
+- OD-5 ~~Single status source~~ **Resolved 2026-11-30 (DR-05):** the booking owns status; hold expiry lives on the occupancy row (ADR-014).
+- OD-6 Reschedule rules and limits (BR-007 mentions configurable limits).
+- OD-7 Outcome states or resolution of `disputed` bookings (return to prior state, refunded, upheld), owned jointly with REQ-018. Also open: whether a dispute raised before play should block the slot, which would need a decision on BR-004 and ADR-014 (see ADR-014 open points).

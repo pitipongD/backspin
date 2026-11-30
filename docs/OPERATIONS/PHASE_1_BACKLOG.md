@@ -1,0 +1,45 @@
+# Phase 1 — Foundation Vertical Slice Backlog
+
+**Status:** Draft proposal. Nothing here is approved; no item may start until its entry gate is met and a human approves the plan (`AGENTS.md` workflow).
+
+## Goal
+Deliver the smallest end-to-end slice that proves tenancy, authorization, atomic booking and audit with a mock payment adapter. No real payment provider, no mobile, no tournament code.
+
+## Entry gates (Phase 0 outputs required)
+- P0 requirements reviewed and approved (T1-REQ-001–007, 017, 021, 022, 024), or an explicit written waiver per requirement.
+- DR-03 / ADR-015 toolchain and CI decided.
+- DR-04 / ADR-004 identity decided (needed for auth endpoints).
+- Accepted already: ADR-007 (outbox), ADR-013 (tenant isolation/RLS), ADR-014 (court occupancy), DR-05, DR-11, DR-12, DR-28.
+- Product workshop decisions DR-08, 09, 10, 25 recorded (hold TTL, quote validity, late payment).
+
+## Work items (suggested order)
+| # | Item | Requirements | Depends on |
+|---|---|---|---|
+| 1 | Repository, toolchain pinning, CI, lint/format/test skeleton | ADR-015 | DR-03 |
+| 2 | Migration framework, base schema, RLS scaffolding, `organization_id` conventions | REQ-001, ADR-013 | 1 |
+| 3 | Identity, sessions, scoped roles, MFA for privileged roles, authorization middleware | REQ-001, AUTHORIZATION_MATRIX | DR-04, 2 |
+| 4 | Audit log (append-only) and correlation IDs | REQ-021 | 2 |
+| 5 | Organization, venue and court CRUD with status sets; admin review flow | REQ-002, REQ-003, REQ-022 | 3, 4 |
+| 6 | Operating hours, blackout/maintenance, versioned price rules and quote snapshot | REQ-003, REQ-006, DR-28 | 5 |
+| 7 | `court_occupancy` exclusion constraint, hold creation, hold expiry, concurrency tests | REQ-005, ADR-014 | 5, 6 |
+| 8 | Booking state machine, policy snapshot, idempotent confirmation | REQ-005, BR-004 | 7 |
+| 9 | Mock payment adapter, signed webhook simulation, idempotent processing, ledger entries | REQ-007 | 8 |
+| 10 | Outbox, worker, notification foundation (booking and OTP events) | REQ-017, ADR-007 | 8, 9 |
+| 11 | Observability baseline: structured logs, metrics, traces, health probes | REQ-024 | 1 |
+| 12 | Initial OpenAPI contract and generated client check | API standards | 3–9 |
+
+## Exit criteria
+- Concurrency test shows no overlapping blocking occupancy under parallel hold attempts.
+- Cross-tenant access tests fail closed for every tenant-owned resource.
+- Duplicate and replayed webhooks do not double-confirm or double-ledger.
+- Audit entries exist for privileged and financial actions.
+- Tests tagged with T1-AC IDs; results reported from actual runs.
+
+
+## Progress (2026-11-30, under the entry-gate waiver in `CHANGE_RECORDS/2026-11-30-phase-1-entry-gates-waiver.md`)
+| Item | Status |
+|---|---|
+| 1 Repository, toolchain, CI skeleton | Mostly done: Go module with a Fiber API skeleton (`/healthz`, `/readyz`, error envelope, correlation ID) passes gofmt, vet, build and race tests; frontend skeleton builds; local PostgreSQL/Redis compose and `scripts/check.sh` pass. Database access added: pgx v5.13.0 pool, tenant-context transaction helper and a `/readyz` database check, verified by integration tests and a negative control. Not done: worker, CI platform file (platform undecided), frontend lint and unit tests, Go vulnerability and secret scans. `git init -b main` was run (nothing committed). ADR-015 remains In review. |
+| 2 Migration framework, base schema, RLS scaffolding | Done for the scope below, verified by running `scripts/db.sh migrate` and `test`: roles, `app.current_*` context functions, `organizations` with RLS and tests (including a negative control). Not done: other tenant tables, composite-FK conventions beyond `organizations`, the Go migration runner. |
+| 10 Outbox, worker, notification foundation | Framework only, under the waiver extension: migration 0003 (`outbox_events`, `inbox_events`, least-privilege grants), `internal/platform/outbox` (enqueue, per-aggregate ordered claiming, idempotent consumers, retry with backoff, dead status, lease fencing) and `cmd/worker`. Verified by unit and integration tests, a negative control for the ordering guard, SQL privilege tests and a worker smoke run. Not done: any real handler, notification delivery, `scheduled_jobs`, pruning, metrics. DR-54 still open. |
+| 3–9, 11, 12 | Not started. |

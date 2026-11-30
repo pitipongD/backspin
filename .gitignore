@@ -1,0 +1,33 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+backend/bin/
+*.test
+*.out
+
+# Data
+*.dump
+*.sql.gz
+
+# Locally installed developer tools (see docs/ADR/ADR-0015-TOOLCHAIN-CI-RUNTIME.md); never committed
+tools/

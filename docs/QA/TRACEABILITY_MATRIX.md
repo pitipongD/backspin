@@ -1,0 +1,162 @@
+# Traceability Matrix (Draft v1)
+
+**Status:** Draft. Built by hand from the requirement files as of the Draft v2 P0 rewrite; no tests exist yet because there is no code, so every "Test status" is **Not started**. Re-generate or re-check whenever a requirement, business rule or acceptance criterion changes.  
+**Chain:** Master Spec outcome → Business Rule (BR) → Requirement (REQ) → Acceptance Criterion (T1-AC) → Test suite (`TEST_STRATEGY.md`) → automated test (tagged with the AC ID).  
+**Re-verified 2026-11-30 (script-assisted):** the AC lists in §3 match the `###  T1-AC-nnn` headings in all 24 requirement files exactly (220 ACs, no gaps, no duplicates, none referenced but undefined). The BR rows in §2 do not yet cover every AC; see §10.  
+**Totals (historical text, superseded by the line above):** 190 acceptance criteria (T1-AC-001 to 190). 107 belong to the eleven rewritten P0 requirements (001–007, 017, 021, 022, 024); 71 belong to the eight rewritten P1 requirements (008, 010–014, 019, 023); 12 pre-existing ACs belong to the P2 requirements (009, 015, 016, 018, 020), now rewritten as Draft v2 with 30 additional ACs (T1-AC-191 to 220). The total after this change is 220; see §3 and §8 for per-requirement lists.  
+**Note:** the BR rows in §2 and gap list in §4 were written before the P1 rewrite. The P1 rewrite adds ACs that close or narrow G-09 to G-12, G-14, G-17 and G-19 (see the update table in §8); rows have not yet been re-verified line by line.
+
+## 1. Conventions
+- Every automated test is tagged with the AC IDs it verifies (for example `@T1-AC-015` in the test name or metadata). One test may cover several ACs; one AC may need several tests.
+- CI should fail when an AC ID in a requirement file has no tagged test once its requirement is `Approved` and implemented, and when a test references an unknown AC ID. (Planned script: `scripts/check-traceability`; not written yet.)
+- A BR with no AC, or an AC with no BR in its requirement, is a gap listed in §4.
+
+## 2. Business rule → requirement → acceptance criteria
+"Partial" means the rule has ACs but a specific clause is not covered; see §4.
+
+| BR | Rule | Requirements | Acceptance criteria | Suite (TEST_STRATEGY) | Coverage |
+|---|---|---|---|---|---|
+| BR-001 | Identity and tenancy | 001, 002, 022 | 001–005, 008, 059, 069, 075–080, 117, 118 | Security: authorization matrix, tenant escape | Covered |
+| BR-002 | Venue and court inventory | 002, 003, 004 | 006, 007, 009–011, 013, 081, 086–090 | Integration; Booking (maintenance conflict) | Partial: published price rule precondition has no AC (G-01) |
+| BR-003 | Availability and time | 003, 004, 005 | 012, 015, 018, 082, 091, 094, 097, 125 | Booking (adjacent, timezone/DST) | Partial: recurrence and horizon edge cases (G-02) |
+| BR-004 | Booking lifecycle | 005 | 015–019, 024, 091–096 | Booking | Partial: reschedule limits (G-03), pay-later/comped policy has no requirement (G-04) |
+| BR-005 | Pricing | 006, 004 | 020–022, 098–103, 125 | Unit (price calc), Booking | Covered (quote validity pending DR-08) |
+| BR-006 | Payments and refunds | 007, 024 | 023–026, 129–137, 140 | Payment | Partial: payout approval/beneficiary and chargebacks have no AC (G-05) |
+| BR-007 | Cancellation, reschedule, no-show | 003, 005, 006 | 019, 096, 099, 100 | Booking (policy snapshot) | Partial: venue/weather cancellation path and reschedule have no AC (G-03, G-06) |
+| BR-008 | Membership and packages | 015 | 049, 050 | — | Partial → addressed by AC-200 (G-07 narrowed); policy open (DR-44) |
+| BR-009 | Player profile and matching | 008, 009 | 027–029 | — | Partial: junior/safeguarding (blocked by ADR-011) (G-08) |
+| BR-010 | Tournament configuration | 010, 012 | 033–035, 039–041 | Tournament | Partial: unsupported formats rejected, rule profile versioning (G-09) |
+| BR-011 | Registration and eligibility | 011 | 036–038 | Tournament | Partial: waitlist promotion, payment independent of eligibility, no silent organizer change (G-10) |
+| BR-012 | Scheduling and court allocation | 013 | 042–044 | Tournament (schedule conflicts) | Partial: weather suspension/resume (G-11) |
+| BR-013 | Scoring and results | 014 | 045–048 | Tournament (property tests) | Partial: scoring variants (no-ad, tie-break types) (G-12) |
+| BR-014 | Reviews, moderation, disputes | 018, 009 | 032, 056, 057 | — | Partial: staff cannot edit or suppress reviews (G-13) |
+| BR-015 | Notifications | 017 | 053–055, 104–109 | Integration (outbox) | Covered |
+| BR-016 | AI actions | 020, 022, 007 | 061–063, 121, 134 | Security (AI) | Covered (AC-214–220 added) |
+| BR-017 | Audit and retention | 021, 001 | 004, 060, 064–066, 110–116 | Security, Integration | Covered (periods pending DR-21) |
+| BR-018 | Marketplace ranking and fees | 004, 006, 007, 022 | 014, 068, 102, 125, 136 | Contract, Payment | Covered |
+
+## 3. Requirement → ACs → test suites
+| REQ | Domain | ACs | Primary test suites | Test status |
+|---|---|---|---|---|
+| 001 | Identity & access | 001–005, 075–080 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
+| 002 | Organization & venue | 006–008, 081–085 | Integration, authz, E2E owner onboarding | Not started |
+| 003 | Court inventory | 009–011, 086–090 | Integration (constraints), Booking (maintenance), E2E | Not started |
+| 004 | Discovery & search | 012–014, 123–128 | Integration, performance, contract | Not started |
+| 005 | Availability & booking | 015–019, 091–097 | Booking suite, concurrency, E2E player booking | Not started |
+| 006 | Pricing & policy | 020–022, 098–103 | Unit (property-based money), Booking | Not started |
+| 007 | Payments & ledger | 023–026, 129–137 | Payment suite, contract (webhooks), reconciliation | Not started |
+| 008 | Player profile | 027–029, 144–148 | Authz, privacy | Not started |
+| 009 | Open match & community | 030–032, 191–196 | Integration, moderation, concurrency | Not started |
+| 010 | Tournament setup | 033–035, 149–154 | Tournament, authz | Not started |
+| 011 | Registration & eligibility | 036–038, 155–160 | Concurrency, tournament | Not started |
+| 012 | Draw & seeding | 039–041, 161–166 | Tournament (draw sizes 2–32, determinism, golden files) | Not started |
+| 013 | Scheduling & allocation | 042–044, 167–172 | Tournament (conflicts, rest), concurrency | Not started |
+| 014 | Scoring & results | 045–048, 173–179 | Tournament (property-based scoring), offline sync | Not started |
+| 015 | Membership & packages | 049–050, 197–202 | Integration (ledger balance, property-based), concurrency | Not started |
+| 016 | Coaching & lessons | 051–052, 203–207 | Concurrency, payment split | Not started |
+| 017 | Notifications | 053–055, 104–109 | Integration (outbox, retry, dedupe), security (PII scan) | Not started |
+| 018 | Reviews & disputes | 056–057, 208–213 | Authz, moderation, evidence access | Not started |
+| 019 | Analytics & reporting | 058–060, 180–184 | Authz, export audit, reconciliation | Not started |
+| 020 | AI agent | 061–063, 214–220 | Security (tool authorization, prompt injection corpus) | Not started |
+| 021 | Audit & compliance | 064–066, 110–116 | Security, integration (retention), log scanning | Not started |
+| 022 | Platform administration | 067–069, 117–122 | Authz matrix, separation of duties | Not started |
+| 023 | Mobile experience | 070–071, 185–190 | E2E, resilience, accessibility | Not started |
+| 024 | Reliability & observability | 072–074, 138–143 | Non-functional (restore drill, chaos, load), integration (tracing) | Not started |
+
+## 4. Gaps and proposed follow-up
+Gap items are not new requirements. Each needs a product or architecture decision, or a requirement rewrite, before an AC can be written. IDs are for tracking only.
+
+| Gap | Missing coverage | Suggested home | Related decision |
+|---|---|---|---|
+| G-01 | A court without a published price rule (or valid hours) cannot be booked (BR-002) | REQ-003 / REQ-005 | — |
+| G-02 | Recurring availability and booking horizon edge cases; DST-style tests listed in strategy have no AC | REQ-005 | DR-10, DR-25 |
+| G-03 | Reschedule rules and limits (BR-004, BR-007) | REQ-005 | DR-25 (reschedule limits) |
+| G-04 | Pay-later or comped booking policy referenced by BR-004 does not exist | REQ-005 / BR-004 | DR-10 |
+| G-05 | Payout approval and beneficiary verification; chargeback handling | REQ-007 | DR-13, DR-16 |
+| G-06 | Venue-initiated and weather cancellation path with its own refund policy (BR-007) | REQ-003, REQ-006 | DR-17 |
+| G-07 | Subscription renewal, cancellation, failed-payment states (BR-008) | REQ-015 rewrite | — |
+| G-08 | Junior accounts, guardian consent, safeguarding (BR-009) | REQ-008 | ADR-011 |
+| G-09 | Unsupported or ambiguous formats rejected; rule profile versioned and frozen at registration open (BR-010) | REQ-010 | ADR-008 |
+| G-10 | Waitlist promotion; entry payment status independent of eligibility; organizer cannot silently alter eligibility (BR-011) | REQ-011 | ADR-008 |
+| G-11 | Weather suspension and resume/restart policy (BR-012) | REQ-013 | ADR-008 |
+| G-12 | Scoring variants: no-ad, standard and match tie-break, configured set formats (BR-013) | REQ-014 | ADR-008 |
+| G-13 | Venue staff cannot buy, suppress or edit reviews outside moderation (BR-014) | REQ-018 | — |
+| G-14 | Accessibility: WCAG 2.2 AA target (Master Spec §11, UX §4) has no AC | REQ-023 / UX spec | — |
+| G-15 | Performance targets (booking write p95 500 ms, read p95 800 ms, Master Spec §11) have no AC with a test condition | REQ-005, REQ-004, REQ-024 | DR-22 |
+| G-16 | Localization: Thai default and English-ready resources have no AC | UX / REQ-023 | — |
+| G-17 | Live-score delivery and offline score-entry sync (UX §5) not in REQ-014 | REQ-014 | — |
+| G-18 | Receipts and tax invoices have no requirement | New or REQ-007 | DR-14 |
+| G-19 | Standings and tie-break calculation (architecture §8, step 7) has no AC | REQ-014 | ADR-008 |
+
+## 5. Master Specification outcomes → requirements
+| Outcome (Master Spec) | Requirements | Notes |
+|---|---|---|
+| §9 Player booking journey | 004, 005, 006, 007, 017 | Covered by P0 ACs; E2E journey test spans all five |
+| §9 Venue onboarding | 002, 003, 006, 022 | Covered |
+| §9 Tournament lifecycle | 010–014, 007 (entry fees) | Blocked on ADR-008; requirements are Draft v2 but rule-profile-driven |
+| §11 No overlapping bookings | 005, 003 | AC-015, 087; ADR-014 |
+| §11 Payment idempotent and reconciled | 007 | AC-023, 026, 133, 135 |
+| §11 RPO/RTO | 024 | AC-073, 139 |
+| §11 Availability 99.9% | 024 | AC-074, 141 (alerting only; SLO values pending DR-22) |
+| §11 Latency targets | 004, 005, 024 | Gap G-15 |
+| §11 WCAG 2.2 AA | 023, UX | Gap G-14 |
+| §11 Traceability of privileged, financial, result changes | 021 | AC-064, 110, 116 |
+| §4 Localization (th-TH, en) | UX, 023 | Gap G-16 |
+
+## 6. Requirement files without business-rule links
+All 24 requirements now state their BR references in their headers. Their BR mapping above is inferred from names and acceptance criteria and must be confirmed when each is rewritten.
+
+## 7. Maintenance
+- Update this file in the same change as any requirement, BR or AC edit.
+- Before a requirement is set to `Approved`, its row here must show no unresolved gap.
+- When code exists, replace "Not started" with the test IDs and last run status taken from CI output, never from memory.
+- Planned automation: a script that lists AC IDs from `docs/REQUIREMENTS/*.md`, scans tests for tags, and reports missing or unknown IDs.
+
+## 8. Update after the P1 rewrite
+Gaps from §4 that the P1 requirements now address. "Narrowed" means an AC exists but the underlying decision is still open, so the AC cannot yet be fully tested.
+
+| Gap | Status | New ACs | Remaining dependency |
+|---|---|---|---|
+| G-09 Unsupported formats rejected; rule profile versioned/frozen | Narrowed | 149, 150 | ADR-008 |
+| G-10 Waitlist promotion; payment independent of eligibility; no silent eligibility change | Narrowed | 155, 156, 157 | ADR-008, DR-37 |
+| G-11 Weather suspension and resume | Narrowed | 171 | Rule-profile parameters (DR-38) |
+| G-12 Scoring variants | Narrowed | 175 (profile required); variant list still in rule profile | ADR-008, DR-35 |
+| G-14 Accessibility WCAG 2.2 AA | Narrowed | 189 (mobile journeys only) | Web journeys still need an AC (UX spec) |
+| G-17 Live score and offline sync | Narrowed | 177, 179 | DR-39 |
+| G-19 Standings and tie-break calculation | Not closed | 176 only drives updates from published results | Rule profile and DR-39 |
+| G-13, G-15, G-16, G-18 | Unchanged | none | G-13 needs REQ-018 rewrite; others need decisions or a new requirement |
+
+BR rows in §2 for BR-009 to BR-013 should be re-checked against the new ACs when ADR-008 is accepted.
+
+## 10. ACs not yet mapped to a BR row (checked 2026-11-30)
+Of the 220 ACs, 116 appear in the §2 BR table and 104 do not. The unmapped ACs were added by the P1/P2 rewrites or cover non-functional and platform concerns with no single BR. Mapping them is a requirements-review task: it must be done from each requirement's `Business rules` header and its text, not guessed here. Where an AC has no BR, either link a BR or record that it is a requirement-level rule only.
+
+| REQ | Unmapped | AC IDs |
+|---|---|---|
+| 002 | 3 of 8 | 83–85 |
+| 004 | 5 of 9 | 123–124, 126–128 |
+| 008 | 5 of 8 | 144–148 |
+| 009 | 8 of 9 | 30–31, 191–196 |
+| 010 | 6 of 9 | 149–154 |
+| 011 | 6 of 9 | 155–160 |
+| 012 | 6 of 9 | 161–166 |
+| 013 | 6 of 9 | 167–172 |
+| 014 | 7 of 11 | 173–179 |
+| 015 | 6 of 8 | 197–202 |
+| 016 | 7 of 7 | 51–52, 203–207 |
+| 018 | 6 of 8 | 208–213 |
+| 019 | 6 of 8 | 58, 180–184 |
+| 020 | 7 of 10 | 214–220 |
+| 022 | 4 of 9 | 67, 119–120, 122 |
+| 023 | 8 of 8 | 70–71, 185–190 |
+| 024 | 8 of 9 | 72–74, 138–139, 141–143 |
+
+REQ-001, 003, 005, 006, 007, 017 and 021 are fully mapped. BR-008 to BR-014 rows remain stale until ADR-008 and the other open decisions are made.
+
+## 9. Update after the P2 rewrite
+| Gap | Status | New ACs | Remaining dependency |
+|---|---|---|---|
+| G-07 Membership renewal and failed-payment states | Narrowed | 200 | DR-44 (grace rules, provider recurring billing) |
+| G-08 Junior accounts and safeguarding | Narrowed (gated, not designed) | 148, 196, 207 | ADR-011 |
+| G-13 Venue staff cannot edit or suppress reviews | Closed at AC level | 209, 210 | Moderation policy (DR-46) |
+| New: AI prompt-injection and tool-authorization coverage | Added | 215, 216, 217, 220 | Provider and policy (DR-47) |
