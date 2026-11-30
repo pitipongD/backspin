@@ -223,3 +223,6 @@ Use database constraints for invariants that can be expressed in SQL. Use transa
 
 ## Note on the outbox scaffold (2026-11-30)
 `backend/migrations/0003_outbox_inbox.sql` differs from the §8 sketch: `outbox_events` has an identity `seq` as primary key (used for per-aggregate ordering), `id` is a unique UUID, `status` is one of `pending`, `processing`, `processed`, `dead`, `payload` must be a JSON object, and there is no free-text error column (only `last_error_class`). `scheduled_jobs` is not created yet. Neither outbox table has `organization_id` (they hold no tenant business data, only identifiers); revisit if payloads ever carry tenant data.
+
+## Note: staff-entered bookings (DR-10, 2026-11-30)
+Walk-in, cash, pay-later and comped bookings are in launch scope. The logical model does not yet say how a booking records its channel (player or staff-entered), its payment mode (provider, cash, pay-later, comped), who entered or approved it, or how cash and comped amounts appear in the ledger and settlement statements. These need to be decided with REQ-005 OD-8, DR-13 and DR-14 before the `bookings`, `orders` and ledger tables are finalised. `booking_participants` and `waitlist_entries` stay out of scope.

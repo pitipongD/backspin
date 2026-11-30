@@ -69,9 +69,9 @@ Gap items are not new requirements. Each needs a product or architecture decisio
 | Gap | Missing coverage | Suggested home | Related decision |
 |---|---|---|---|
 | G-01 | A court without a published price rule (or valid hours) cannot be booked (BR-002) | REQ-003 / REQ-005 | — |
-| G-02 | Recurring availability and booking horizon edge cases; DST-style tests listed in strategy have no AC | REQ-005 | DR-10, DR-25 |
-| G-03 | Reschedule rules and limits (BR-004, BR-007) | REQ-005 | DR-25 (reschedule limits) |
-| G-04 | Pay-later or comped booking policy referenced by BR-004 does not exist | REQ-005 / BR-004 | DR-10 |
+| G-02 | Booking horizon edge cases; DST-style tests listed in strategy have no AC. Recurring bookings are out of launch scope (DR-10, 2026-11-30) | REQ-005 | DR-25 (values) |
+| G-03 | Reschedule rules and limits (BR-004, BR-007): deferred to a later release (DR-25, 2026-11-30) | REQ-005 | DR-25 |
+| G-04 | Pay-later or comped booking policy referenced by BR-004 does not exist; **now in launch scope** (DR-10, 2026-11-30), so it blocks Phase 1 item 8 | REQ-005 / BR-004 | REQ-005 OD-8 |
 | G-05 | Payout approval and beneficiary verification; chargeback handling | REQ-007 | DR-13, DR-16 |
 | G-06 | Venue-initiated and weather cancellation path with its own refund policy (BR-007) | REQ-003, REQ-006 | DR-17 |
 | G-07 | Subscription renewal, cancellation, failed-payment states (BR-008) | REQ-015 rewrite | — |

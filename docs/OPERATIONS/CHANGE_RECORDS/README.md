@@ -19,6 +19,11 @@ Do not include secrets or unnecessary personal data. Decisions recorded before t
 | 2026-11-30 | `2026-11-30-DR-11-authorization-baseline.md` | DR-11 |
 | 2026-11-30 | `2026-11-30-DR-12-venue-status-set.md` | DR-12 |
 | 2026-11-30 | `2026-11-30-DR-28-price-rule-precedence-and-schema.md` | DR-28 |
+| 2026-11-30 | `2026-11-30-DR-25-operating-parameters.md` | DR-25 (approach only) |
+| 2026-11-30 | `2026-11-30-DR-08-quote-validity.md` | DR-08 |
+| 2026-11-30 | `2026-11-30-DR-07-money-rounding.md` | DR-07 (partly) |
+| 2026-11-30 | `2026-11-30-DR-09-late-payment-after-hold-expiry.md` | DR-09 |
+| 2026-11-30 | `2026-11-30-DR-10-booking-variants-launch-scope.md` | DR-10 |
 | 2026-11-30 | `2026-11-30-phase-1-entry-gates-waiver.md` | Waiver of Phase 1 entry gates for items 1–2 |
 
 These seven records were drafted afterwards from the repository; each needs its approver's name before it counts as final.

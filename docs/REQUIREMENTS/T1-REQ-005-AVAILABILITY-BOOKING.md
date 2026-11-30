@@ -14,7 +14,7 @@ Player (books, cancels); venue staff (check-in, no-show, overrides); system work
 
 ## 3. Scope
 **In:** availability query; hold creation; booking state machine; confirmation on verified payment; cancellation and reschedule under the stored policy snapshot; check-in; no-show; staff overrides with audit; hold expiry.  
-**Out (currently unspecified, needs requirement decisions before they can be built):** recurring bookings, split payment among participants (`booking_participants.payment_share_minor` exists in the logical model), court waitlist, walk-in/cash/pay-later and comped bookings (BR-004 mentions an "approved pay-later/comped policy" that does not exist yet) **[OD-4]**. Tournament use of courts (REQ-013).
+**Out of launch scope (DR-10, decided 2026-11-30):** recurring bookings, split payment among participants (`booking_participants.payment_share_minor` exists in the logical model; the schema must not preclude it) and a court waitlist. **In launch scope (DR-10):** bookings entered by venue staff on behalf of players (walk-in, cash, pay-later, comped); their policy is **not yet written** (BR-004's "approved pay-later/comped policy") **[OD-8]**. Tournament use of courts (REQ-013).
 
 ## 4. Preconditions
 Court is bookable (REQ-003). A valid, unexpired quote exists (REQ-006). The actor is authenticated (REQ-001). The `Idempotency-Key` header is supplied for hold and confirmation writes.
@@ -53,7 +53,7 @@ Terminal states: `expired`, `rejected`, and (apart from `disputed`) `cancelled`,
 - Overlap or invalid interval: conflict response (`BOOKING_SLOT_UNAVAILABLE`), no state change.
 - Duplicate hold/confirmation request: same result returned (T1-AC-017). Same key with a different payload: rejected (T1-AC-093).
 - Hold expires: worker transitions to `expired`; every write also checks expiry so correctness never depends on the worker (architecture §6).
-- **Payment succeeds after expiry:** never silently confirms a conflicting slot. Outcome depends on OD-2 (re-validate and confirm if still free, otherwise refund).
+- **Payment succeeds after expiry:** never silently confirms a conflicting slot. Per DR-09 (decided 2026-11-30): re-validate; confirm only if the court interval is still free, otherwise refund automatically (the platform bears the provider fee; pre-approved by policy, to be confirmed against DR-16). The re-claim mechanism in ADR-014 is open (DR-55).
 - Payment provider outage/timeout: booking stays `awaiting_payment` until expiry; no phantom confirmation, no duplicate charge.
 - Venue suspended or court blocked between hold and payment: confirmation fails safely and triggers refund path.
 - Network drop at checkout: client re-fetches authoritative state without resubmitting (REQ-023 T1-AC-071).
@@ -124,9 +124,10 @@ REQ-003, REQ-006, REQ-007, REQ-017, REQ-021, REQ-023; ADR-014, ADR-007, ADR-002.
 
 ## 15. Open decisions
 - OD-1 ~~Final state list~~ **Resolved 2026-11-30 (DR-05):** BR-004 list frozen. A draft transition table is in §5 and needs approval.
-- OD-2 Late payment after expiry: re-validate and confirm if still free, otherwise auto-refund? Needs finance approval for refunds.
-- OD-3 Hold TTL (must exceed the provider's payment window), check-in window, booking horizon, slot increments, buffers (values and owners).
-- OD-4 Whether recurring, split-payment, waitlist and walk-in/pay-later/comped bookings are in launch scope.
+- OD-2 ~~Late payment after expiry~~ **Resolved 2026-11-30 (DR-09):** re-validate and confirm only if the interval is still free, otherwise refund automatically; the platform bears the provider fee; pre-approved by policy, to be confirmed against DR-16.
+- OD-3 Hold duration, check-in window, booking horizon, slot increments, buffers. **Approach decided 2026-11-30 (DR-25); no values set:** one platform-wide hold duration set after DR-13 (at least the provider payment window plus a margin); a per-user cap on active holds; platform defaults with venue overrides inside platform limits for horizon, increments, durations and buffer; check-in window and no-show per BR-007. Values and owners are still needed.
+- OD-4 ~~Booking variants in launch scope~~ **Resolved 2026-11-30 (DR-10):** staff-entered walk-in, cash, pay-later and comped bookings are in; recurring, split payment and waitlist are out. The policy for the staff-entered bookings is new OD-8.
 - OD-5 ~~Single status source~~ **Resolved 2026-11-30 (DR-05):** the booking owns status; hold expiry lives on the occupancy row (ADR-014).
-- OD-6 Reschedule rules and limits (BR-007 mentions configurable limits).
+- OD-6 Reschedule rules and limits (BR-007 mentions configurable limits). **Deferred 2026-11-30 (DR-25):** reschedule is a later release; at launch a player cancels and rebooks.
 - OD-7 Outcome states or resolution of `disputed` bookings (return to prior state, refunded, upheld), owned jointly with REQ-018. Also open: whether a dispute raised before play should block the slot, which would need a decision on BR-004 and ADR-014 (see ADR-014 open points).
+- OD-8 Policy for staff-entered walk-in, cash, pay-later and comped bookings: who may enter or comp (function and approval), pay-later deadline and what happens when it passes, how cash is recorded in the ledger (DR-13, DR-14), limits, audit, and which states they use under the frozen BR-004 list. No such booking may confirm without verified payment until this is written.

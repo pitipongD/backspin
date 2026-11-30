@@ -61,7 +61,7 @@ Given a booking quote is requested, when price rules apply, then the server retu
 Given a client alters the submitted total, when checkout is created, then the server-calculated total is authoritative.
 
 ### T1-AC-022
-Given a venue changes pricing after quote creation, when an unexpired quote is checked out, then the quote policy is honored or re-quoted with explicit user acceptance according to configured quote validity.
+Given a venue changes pricing after quote creation, when an unexpired quote is checked out, then the quote is honoured exactly as issued; and given the quote has expired or an input has changed, when checkout is attempted, then a new quote is issued and the user must accept it before payment (DR-08, decided 2026-11-30).
 
 New:
 
@@ -93,8 +93,8 @@ Quotes issued/expired/converted, quote-to-hold conversion, re-quote rate (price-
 REQ-003, REQ-005, REQ-007, REQ-008 (member context via REQ-015), REQ-022 (fees/commission); ADR-010, ADR-002.
 
 ## 15. Open decisions
-- OD-1 Quote validity/re-acceptance reconciliation (above) and quote TTL.
-- OD-2 Rounding mode for percentage fees and discounts (per line vs total) and who absorbs remainders.
+- OD-1 ~~Quote validity and re-acceptance~~ **Resolved 2026-11-30 (DR-08, option A):** unexpired quotes are honoured as issued; a new quote needs acceptance after expiry or an input change; the lifetime is bound to the hold duration and set through DR-25.
+- OD-2 Rounding: **per line decided 2026-11-30 (DR-07)**; the rounding mode and who bears remainders are deferred to finance.
 - OD-3 ~~Rule precedence~~ **Resolved 2026-11-30 (DR-28):** most specific wins (court rule over venue rule; explicit date range over weekly pattern); equal-specificity overlaps are rejected at publish time.
 - OD-4 ~~Typed schema~~ **Resolved 2026-11-30 (DR-28):** price-rule and policy JSON use a typed, versioned schema; the schema itself is still to be written.
 - OD-5 Tax treatment in quote lines (VAT inclusive/exclusive) pending ADR-010.

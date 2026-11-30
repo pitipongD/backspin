@@ -9,7 +9,7 @@
 | DR-03 / ADR-015 toolchain and CI decided | **Not met** | ADR-015 is In review. Versions in use: Go 1.27.4, Fiber v3.7.0, pgx v5.13.0, Node 26.13.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.0, PostgreSQL 18, Redis 8 (digest-pinned). CI platform, test tooling and pooler mode are undecided |
 | DR-04 / ADR-004 identity decided | **Not met** | Blocks item 3 (identity, sessions, MFA, authorization middleware). Nothing identity-related was built |
 | Accepted: ADR-007, ADR-013, ADR-014; DR-05, DR-11, DR-12, DR-28 | **Met in the repository, approver names missing** | Seven draft change records exist and need the approver's name (`CHANGE_RECORDS/`) |
-| Workshop decisions DR-08, 09, 10, 25 (and DR-07) recorded | **Not met** | Workshop briefs and invitation drafts exist (`WORKSHOP_DR-07-08-09-10-25.md`, `WORKSHOP_DR-17.md`, `WORKSHOP_INVITATIONS.md`); no session held. Blocks items 6 to 9 (pricing, occupancy and booking, payments) |
+| Workshop decisions DR-08, 09, 10, 25 (and DR-07) recorded | **Partly met** | Session run in chat on 2026-11-30 with the product owner only (no venue, finance, support or engineering input): DR-08, 09 and 10 decided; DR-25 approach decided with no values; DR-07 per-line rounding decided with mode and remainder owner left to finance. New blocker for item 8: the policy for staff-entered pay-later, cash and comped bookings (REQ-005 OD-8) |
 
 ## 2. What exists and was actually run
 `scripts/check.sh` exits 0. It runs: migrations (idempotent) and runtime roles; `gofmt`, `go vet`, `go build`, `go test -race` for the API, config, database and outbox packages; frontend typecheck, build and `npm audit` (0 vulnerabilities in production dependencies); SQL tests for row-level security and outbox privileges.
@@ -45,7 +45,7 @@ Frontend lint and unit tests; Go vulnerability scan; SAST; a CI platform file; l
 
 ## 6. Recommended order from here
 1. Owner: enter approver names on the seven change records and the waiver, and accept or amend ADR-015.
-2. Owner: hold the DR-07/08/09/10/25 workshop (needed before items 6 to 9) and schedule DR-17.
+2. Owner: collect venue and finance evidence for the DR-25 values, DR-07 mode and remainder owner, and the DR-10 staff-entered booking policy (items 6 to 9 depend on them); hold the DR-17 session.
 3. Owner and Security: decide DR-04 (identity) so item 3 can start; start the long-lead items (DR-13, 14, 15, 21, 23, 51).
 4. Review and approve the P0 requirements, map the 104 unmapped acceptance criteria, and tag tests with AC IDs.
 5. Engineering: decide DR-52 (test tooling, CI platform), initialise git, add lint, secret scan, vulnerability scan and a CI file.

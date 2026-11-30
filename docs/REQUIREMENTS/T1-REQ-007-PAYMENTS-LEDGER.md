@@ -116,4 +116,4 @@ REQ-005, REQ-006, REQ-017, REQ-021, REQ-022, REQ-024; ADR-002, ADR-010, ADR-007;
 - OD-5 Chargeback ownership and venue liability.
 - OD-6 Tax lines and receipt/tax invoice flow (ADR-010).
 - OD-7 Raw webhook payload retention period and PII handling.
-- OD-8 Currency rounding mode and remainder treatment (shared with REQ-006).
+- OD-8 Currency rounding mode and remainder treatment (shared with REQ-006). Per-line rounding decided 2026-11-30 (DR-07); mode and remainder owner deferred to finance.

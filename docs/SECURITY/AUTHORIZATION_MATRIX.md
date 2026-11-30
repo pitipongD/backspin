@@ -81,7 +81,7 @@ Not covered yet: Guardian (ADR-011), Referee/Scorer and Coach (later requirement
 ## 7. Bookings
 | Action | ANON | PLR | STF | MGR | OWN | ORG | OPS | SUP | FIN | ADM |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Create hold / booking | — | ✔ | ✔ (on behalf, if walk-in is in scope, DR-10) | ✔ | ✔ | ✔ | — | — | — | — |
+| Create hold / booking | — | ✔ | ✔ (on behalf: walk-in, cash, pay-later and comped are in launch scope, DR-10; the confirming policy is not yet written) | ✔ | ✔ | ✔ | — | — | — | — |
 | View booking | — | ✔S | ✔F `bookings.view` (own venues) | ✔ | ✔ | — | — | ✔R | — | — |
 | Cancel booking | — | ✔S (policy) | ✔F `bookings.manage` | ✔ | ✔ | — | — | — | — | — |
 | Check in / mark completed | — | — | ✔F `checkin` | ✔ | ✔ | — | — | — | — | — |
@@ -140,7 +140,7 @@ Who executes a refund at or below the approval threshold (automatically by polic
 
 ## 12. Open items
 - DR-11 (decided 2026-11-30: baseline matrix, MFA scope, two-person platform-role grants, multi-role login): still open are the UI design for switching role contexts and the missing role rows listed below. Tenant-level report access by platform roles is only through elevation (REQ-019).
-- DR-10: whether staff may book on behalf of players (walk-in) at launch.
+- DR-10 (decided 2026-11-30): staff may enter bookings on behalf of players at launch. Which functions may enter or comp, and the approval limits, are not defined; add a function (for example `bookings.create`) and approval rules when REQ-005 OD-8 is written.
 - DR-16: thresholds, who approves elevation, who may suspend organizations.
 - DR-24: tenant-visible audit scope.
 - Guardian, Referee/Scorer, Coach, Moderator and AI rows when those requirements are written.

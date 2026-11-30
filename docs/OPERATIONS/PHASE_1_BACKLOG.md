@@ -10,7 +10,7 @@ Deliver the smallest end-to-end slice that proves tenancy, authorization, atomic
 - DR-03 / ADR-015 toolchain and CI decided.
 - DR-04 / ADR-004 identity decided (needed for auth endpoints).
 - Accepted already: ADR-007 (outbox), ADR-013 (tenant isolation/RLS), ADR-014 (court occupancy), DR-05, DR-11, DR-12, DR-28.
-- Product workshop decisions DR-08, 09, 10, 25 recorded (hold TTL, quote validity, late payment).
+- Product workshop decisions DR-08, 09, 10, 25 recorded (hold TTL, quote validity, late payment). Status 2026-11-30: decided in a chat session with the product owner only; DR-25 has no values and DR-10 adds an unwritten staff-entered booking policy (see `PHASE_1_GATE_STATUS.md`).
 
 ## Work items (suggested order)
 | # | Item | Requirements | Depends on |

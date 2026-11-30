@@ -34,7 +34,8 @@ Alternative terminal/intermediate states: `expired`, `cancelled`, `rejected`, `n
 - The booking owns its status. Hold expiry is an attribute of the court occupancy row (ADR-014), not a second status.
 - A hold has an expiry timestamp and cannot be extended indefinitely. Hold duration and check-in window are **[CONFIGURABLE]** (DR-25); hold duration must exceed the payment provider's payment window.
 - Hold creation and overlap validation must be atomic.
-- Confirmation requires verified payment or an explicitly approved pay-later/comped policy.
+- Confirmation requires verified payment or an explicitly approved pay-later/comped policy. Staff-entered walk-in, cash, pay-later and comped bookings are in launch scope (DR-10, decided 2026-11-30), but the policy that governs them (who may enter or comp, pay-later deadline, how cash is recorded in the ledger, limits, approval and audit) is **not yet defined**; until it is, no such booking may confirm without verified payment.
+- A payment that arrives after the hold expired is re-validated: the booking confirms only if the court interval is still free; otherwise the payment is refunded automatically through the approved refund path. The platform bears the provider fee on that refund; the refund is pre-approved by policy, to be confirmed against DR-16 (DR-09, decided 2026-11-30).
 - Booking confirmation is idempotent.
 - Cancellation/refund eligibility is evaluated against the policy snapshot attached to that booking, not today's policy.
 - Staff overrides require permission, reason and audit event.
@@ -46,8 +47,9 @@ Alternative terminal/intermediate states: `expired`, `cancelled`, `rejected`, `n
 - Currency uses integer minor units; no floating point.
 - Discounts cannot create negative totals. Stacking rules are explicit.
 - Price-rule precedence (DR-28, decided 2026-11-30): the most specific rule wins (court rule over venue rule; explicit date range over weekly pattern). Equal-specificity overlaps are rejected when the rule set is published. Price-rule and policy definitions use a typed, versioned schema.
-- Quote validity period is **[CONFIGURABLE]** (DR-08, open).
-- A changed price after a quote requires re-acceptance before payment.
+- An unexpired quote is honoured exactly as issued. After expiry, or when any input changes, a new quote is issued and the user must accept it before payment. A venue price change alone does not invalidate an unexpired quote (DR-08, option A, decided 2026-11-30). A quote's lifetime is bound to the hold duration and is never longer (**[CONFIGURABLE]** through DR-25).
+- Percentage amounts (fees, discounts) are rounded per line item with one documented rule (DR-07, partly decided 2026-11-30). The rounding mode and who bears any remainder are **not yet decided** (finance).
+- A price that differs from the quote because the quote expired or an input changed requires re-acceptance before payment (see the DR-08 rule above).
 
 ## BR-006 Payments and refunds
 - Payment states are separate from booking states.
@@ -150,9 +152,9 @@ Every value marked **[CONFIGURABLE]** above. No owner has set an initial value y
 | Rule | Value | Decision row |
 |---|---|---|
 | BR-001 | Maximum support-elevation duration | DR-16 |
-| BR-003 | Booking duration, slot increment, buffer/turnover, booking horizon | DR-25 |
-| BR-004 | Hold duration (must exceed provider payment window), check-in window | DR-25 |
-| BR-005 | Quote validity period | DR-08 |
+| BR-003 | Booking duration, slot increment, buffer/turnover, booking horizon: platform defaults; venues may override within platform-set limits (values not set) | DR-25 |
+| BR-004 | Hold duration: one platform-wide value, must exceed the provider payment window, set after DR-13 (not set); check-in window (not set); maximum active holds per user (not set) | DR-25 |
+| BR-005 | Quote lifetime: never longer than the hold duration (not set separately) | DR-08, DR-25 |
 | BR-006 | Refund approval amount/risk threshold | DR-16 |
 | BR-007 | Cancellation windows, fees, refund percentages, reschedule limits, no-show rules | DR-17, DR-25 |
 | BR-009 | Matching filters | DR-40, DR-43 |
@@ -161,9 +163,9 @@ Every value marked **[CONFIGURABLE]** above. No owner has set an initial value y
 
 ## Known gaps (no rule yet; decision or new requirement needed first)
 These are listed so they are not mistaken for omissions of intent. No rule has been drafted for them.
-- Rounding mode and remainder owner for percentage fees and discounts (DR-07).
-- Late payment after hold expiry (DR-09).
-- Pay-later or comped bookings referenced in BR-004 have no policy (DR-10, G-04).
+- Rounding mode and remainder owner (per-line rounding is decided; finance decides the rest) (DR-07).
+- Late payment after hold expiry: rule decided (DR-09); ADR-014 still needs the re-claim step (DR-55) and the pre-approval needs DR-16.
+- Policy for staff-entered walk-in, cash, pay-later and comped bookings, now in launch scope but not written (DR-10, G-04).
 - Tax and receipt treatment (DR-14, ADR-010).
 - Chargeback handling (DR-13, DR-16, G-05).
 - Organizer use of another organization's courts (ADR-013 `tournament_court_grants`) is not yet reflected in BR-012.
@@ -173,3 +175,4 @@ These are listed so they are not mistaken for omissions of intent. No rule has b
 
 ## Change log
 - 2026-11-30: Added status line, decisions DR-05 (BR-004), DR-11 (BR-001), DR-12 (BR-002) and DR-28 (BR-005), CONFIGURABLE markers and register, BR-010 wording (target capability, DR-35), known-gaps list. Approver name and date still to be recorded.
+- 2026-11-30: DR-07 (per-line rounding), DR-08, DR-09 and DR-10 recorded in BR-004/005 and the register after the chat session; DR-25 approach recorded in the CONFIGURABLE register (no values). Approver name still to be entered.
