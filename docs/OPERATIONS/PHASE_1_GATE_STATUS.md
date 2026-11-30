@@ -32,9 +32,9 @@
 | Tests tagged with T1-AC IDs; results reported from actual runs | **Not met**: results are from actual runs, but no test carries an AC tag yet and `scripts/check-traceability` does not exist |
 
 ## 4. Not covered by any check yet
-Secret scanning of the working tree and staged changes is now covered (gitleaks v8.30.1, pre-commit hook, `scripts/check.sh`); history scanning waits for the first commit.
+Secret scanning of the working tree and staged changes is now covered (gitleaks v8.30.1, pre-commit hook, `scripts/check.sh`); the history scan found nothing in the first commit.
 
-Frontend lint and unit tests; Go vulnerability scan; SAST; a CI platform file; load or performance tests; accessibility checks; any test of the 220 acceptance criteria. `git init -b main` was run on 2026-11-30 but nothing is committed and no git user is configured, so there is still no history or review trail.
+Frontend lint and unit tests; Go vulnerability scan; SAST; a CI platform file; load or performance tests; accessibility checks; any test of the 220 acceptance criteria. The first commit (`43cc12f`, 118 files) was made on 2026-11-30 on a local `main` branch with a repo-local author identity; there is no remote, no review trail and no CI.
 
 ## 5. Risks created by starting under the waiver
 - Requirements and decisions are unapproved, so tables and code may be reworked. The scaffold is small: three migrations and four Go packages.

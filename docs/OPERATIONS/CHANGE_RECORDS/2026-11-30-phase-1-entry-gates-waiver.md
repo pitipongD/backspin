@@ -26,7 +26,7 @@ Not waived and not started: item 3 onward except the extension above (identity a
 New files under `backend/`, `frontend/`, `infrastructure/`, `scripts/` and `docs/ADR/ADR-0015-TOOLCHAIN-CI-RUNTIME.md`; changes to `.gitignore` and `.env.example` only if needed. Documents updated in the same change: `CHANGELOG.md`, ADR register, this record.
 
 ## Risks and rollback
-Building on unapproved requirements and unpinned decisions risks rework if the requirements, ADR-015 or the schema review change the design. The scaffold is small and easy to discard; every file is new, so rollback is deleting the scaffold files and reverting the documentation edits. The folder was initialised as a git repository (`git init -b main`) after the scaffold existed and nothing has been committed, so there is no earlier history to revert to.
+Building on unapproved requirements and unpinned decisions risks rework if the requirements, ADR-015 or the schema review change the design. The scaffold is small and easy to discard; every file is new, so rollback is deleting the scaffold files and reverting the documentation edits. The folder was initialised as a git repository (`git init -b main`) after the scaffold existed and the first commit `43cc12f` was made afterwards, so the scaffold can now be reverted with git.
 
 ## Follow-up
 - Install Go, Node and Docker, and confirm the installed versions.

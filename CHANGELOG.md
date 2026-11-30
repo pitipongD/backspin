@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- First commit `43cc12f` (118 files) created on local branch `main` with a repo-local author identity; staged and history secret scans found nothing, and a scratch-repo control proves the history scan catches a secret removed from the working tree. No remote exists.
 - Secret scanning installed with owner approval: gitleaks v8.30.1 release binary (size and SHA-256 verified) in the git-ignored `tools/`, `.gitleaks.toml`, `scripts/secret-scan.sh`, `.githooks/pre-commit` (hooks path set locally) and a `scripts/check.sh` step. Testing found and fixed two defects (an absolute-path allowlist miss and an over-broad `.env.example` allowlist that hid a fake token); negative controls now fail as expected.
 - `git init -b main` run (no commit, no git user configured; `.env`, `node_modules` and `dist` confirmed ignored). Added a secret-scanning proposal to ADR-015 (gitleaks v8.30.1 recommended; trufflehog, detect-secrets and git-secrets compared); nothing installed and no scan configured yet.
 - Added `docs/OPERATIONS/PHASE_1_GATE_STATUS.md`: snapshot of Phase 1 entry gates, what was built and verified, exit criteria status, uncovered checks, waiver risks and a recommended order. No decision was made.
