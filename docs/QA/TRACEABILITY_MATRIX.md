@@ -151,6 +151,31 @@ Of the 220 ACs, 116 appear in the §2 BR table and 104 do not. The unmapped ACs 
 | 023 | 8 of 8 | 70–71, 185–190 |
 | 024 | 8 of 9 | 72–74, 138–139, 141–143 |
 
+### 10.1 Proposed mapping of the 104 unmapped ACs (draft, 2026-12-02, awaiting requirement review)
+Method: each AC was read in its requirement file and linked to a BR taken from that requirement's `Business rules` header, checked against the BR title in `BUSINESS_RULES.md`. "REQ-only" means no BR covers the AC's subject (platform, non-functional or UX rule) and it is recorded as a requirement-level rule. This is a proposal, not an approval; BR-008 to BR-014 text is itself unapproved (ADR-008 and other open decisions), so those links may move.
+
+| REQ | AC → BR |
+|---|---|
+| 002 | 83 → BR-001; 84 → BR-001, BR-017; 85 → REQ-only (document scanning) |
+| 004 | 123 → BR-002; 124 → BR-003; 126, 127, 128 → REQ-only (read model, rate limit, pagination) |
+| 008 | 144, 145, 146, 148 → BR-009; 147 → BR-009, BR-001 |
+| 009 | 30, 31, 193, 196 → BR-009; 191 → BR-009, BR-001; 192 → BR-009 (concurrency, also REQ-only detail); 194 → BR-015; 195 → BR-017 |
+| 010 | 149, 150 → BR-010; 151, 152 → BR-010, BR-001; 153 → BR-010, BR-006; 154 → BR-016 |
+| 011 | 155, 156, 158, 160 → BR-011; 157 → BR-011, BR-017; 159 → BR-011, BR-006 |
+| 012 | 161, 162, 164 → BR-010; 163 → BR-011; 165 → BR-016; 166 → BR-001 |
+| 013 | 167, 170, 171, 172 → BR-012; 168 → BR-012, BR-016; 169 → BR-012, BR-007 |
+| 014 | 173, 174, 175, 176, 177, 179 → BR-013; 178 → BR-014 |
+| 015 | 197, 199 → BR-008; 198 → BR-008, BR-004; 200, 202 → BR-008, BR-006; 201 → BR-008, BR-005 |
+| 016 | 51, 203, 204 → BR-004; 52 → BR-006, BR-007; 205 → BR-006; 206 → REQ-only (verification label); 207 → BR-009 (minors) |
+| 018 | 208, 209, 213 → BR-014; 210 → BR-014, BR-017; 211 → BR-014, BR-006; 212 → BR-014, BR-017 |
+| 019 | 58, 180 → BR-018; 181, 183 → REQ-only; 182 → BR-017; 184 → BR-001 |
+| 020 | 214, 215, 217, 218, 219 → BR-016; 216, 220 → BR-016, BR-017 |
+| 022 | 67 → BR-002; 119, 120 → BR-001; 122 → BR-001, BR-017 |
+| 023 | 70, 186, 189 → REQ-only; 71, 190 → BR-004, BR-006; 185, 187 → BR-001; 188 → BR-001, BR-015 |
+| 024 | 138 → BR-006, BR-015; 141 → BR-006; 72, 73, 74, 139, 142, 143 → REQ-only |
+
+Count: 16 ACs are REQ-only (70, 72–74, 85, 126–128, 139, 142, 143, 181, 183, 186, 189, 206) and 88 link to a BR. Reviewers should confirm in particular: 124 (BR-003 vs BR-004), 192 (concurrency), 67 (BR-002 vs BR-001) and 206 (a BR for coach verification is missing).
+
 REQ-001, 003, 005, 006, 007, 017 and 021 are fully mapped. BR-008 to BR-014 rows remain stale until ADR-008 and the other open decisions are made.
 
 ## 9. Update after the P2 rewrite
