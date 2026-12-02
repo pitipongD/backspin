@@ -56,6 +56,11 @@ I did not write these ACs. Gaps 1, 2, 3, 4, 5, 6, 9, 10 and 12 can be drafted no
 - **Telemetry.** Fine. Keep user identifiers out of utilisation metrics.
 - **Money-like balances.** Prepaid hours are a stored value. Whether regulation treats prepaid balances differently (for example expiry or refund rights) is a legal question for DR-44; this review does not answer it.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-015, BR-017 and BR-001 and marks ADR-002 and ADR-010 Open; §9 says what BR-004, BR-006, BR-017 and BR-015 add. AC-098 stays in BR-005 and is also kept linked to BR-008 in the matrix because membership discounts use it.
+- Gaps 1, 2, 3, 4, 5, 6, 9, 10, 12: added proposed T1-AC-356 to 364.
+- Not done: gaps 7, 8, 11 (C11, OD-3), 13, 14, 15 (DR-44, DR-14) and C1 to C13 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-015 yet.
 1. **Now (wording):** correct the BR links in §1 (AC-098 stays with REQ-006, add BR-015, BR-017, BR-004), mark ADR-002 and ADR-010 as Open (C14), and add the missing sentences to §9 for BR-004 and BR-006.

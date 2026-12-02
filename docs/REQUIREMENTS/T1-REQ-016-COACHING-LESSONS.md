@@ -3,8 +3,8 @@
 **Domain:** Coaching & Lessons  
 **Priority:** P2  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Whether coaches are independent payees or employees of the venue changes the payment and legal model and is unresolved.  
-**Business rules:** BR-004, BR-005, BR-006, BR-007, BR-009 (minors)  
-**Decisions:** ADR-002 (payee model), ADR-011 (minors), ADR-014 (occupancy)
+**Business rules:** BR-004, BR-005, BR-006, BR-007, BR-009 (profile and junior rules; minors also follow DATA_CLASSIFICATION and ADR-011), BR-015, BR-017, BR-001. No coaching business rule exists yet (DR-45)  
+**Decisions:** ADR-002 (payee model, Open), ADR-011 (minors, Open), ADR-014 (occupancy, accepted; coach occupancy is only proposed)
 
 ## 1. Purpose
 Let players book coaches and lessons with atomic coach and court allocation, consistent pricing and cancellation, and clear payment split between coach, venue and platform.
@@ -72,6 +72,33 @@ Given a coach has not completed the required verification, when their profile is
 
 ### T1-AC-207
 Given a lesson involves a participant under the approved age threshold, when booking is attempted, then it is blocked until the minors policy (ADR-011) is accepted and its safeguarding steps are satisfied.
+
+### T1-AC-365
+Given a lesson hold exists, when payment is verified, expires, or arrives after the hold lapsed, then the lesson is confirmed only after verified payment, a late payment follows REQ-005 AC-092 and REQ-007 AC-137, and neither coach nor court stays held after expiry. **[PROPOSED]**
+
+### T1-AC-366
+Given a lesson booking or cancel request is repeated, when it is processed, then it is idempotent. **[PROPOSED]**
+
+### T1-AC-367
+Given a coach removes an availability window, when confirmed lessons exist in it, then they are not silently cancelled or changed and the conflict is flagged for handling. **[PROPOSED]**
+
+### T1-AC-368
+Given a coach and a venue are in different timezones or cross a daylight-saving boundary, when availability and lessons are stored and shown, then times are correct in both zones. **[PROPOSED]**
+
+### T1-AC-369
+Given a coach's verification expires or is revoked, when the profile is shown, then the label is removed at once and future lessons are flagged. **[PROPOSED]**
+
+### T1-AC-370
+Given a coach or venue manager reads lessons or coaches, when the request is processed, then a coach sees only their own lessons and a venue manager only coaches approved for their venue. **[PROPOSED]**
+
+### T1-AC-371
+Given a coach is approved or revoked, verification changes, split terms change, or staff cancel a lesson, when the action commits, then an append-only audit event is persisted. **[PROPOSED]**
+
+### T1-AC-372
+Given lesson prices and split terms are saved, when they are validated, then amounts are integer minor units with a currency and a free lesson is stated explicitly. **[PROPOSED]**
+
+### T1-AC-373
+Given a lesson is confirmed or cancelled, when it commits, then the player and the coach are notified (BR-015). **[PROPOSED]**
 
 ## 12. Test cases
 Concurrent coach and court holds; partial-failure rollback; group capacity; cancellation by coach vs player; split settlement arithmetic and rounding; coach availability across timezones; verification label rules; maintenance conflict; cross-tenant coach data.

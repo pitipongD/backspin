@@ -59,6 +59,11 @@ I did not write these ACs. Gaps 1, 2, 3, 4, 8, 9, 10, 12, 14 and 15 can be draft
 - **Telemetry.** Fine. Keep review text and evidence out of telemetry.
 - **Legal.** Takedown on request and a venue's right of reply (OD-5) are legal questions. This review gives no view.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-015, says BR-014 does not define the dispute workflow and that tournament result disputes are outside this requirement, and marks ADR-002 Open.
+- Gaps 1, 2, 3, 4, 8, 9, 10, 12, 14, 15: added proposed T1-AC-374 to 383.
+- Not done: gaps 5, 6, 7, 11, 13 (DR-46, DR-53) and C1 to C14 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-018 yet.
 1. **Now (wording):** correct the BR links in §1, mark ADR-002 as Open, and state in §3 and §9 who owns tournament disputes and what BR-006, BR-017 and BR-001 add.

@@ -3,8 +3,8 @@
 **Domain:** Reviews & Disputes  
 **Priority:** P2  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Consumer-protection and defamation rules for reviews and complaint handling need legal review.  
-**Business rules:** BR-014, BR-006 (refunds), BR-017, BR-001  
-**Decisions:** ADR-002 (chargebacks), DR-16 (approval thresholds)
+**Business rules:** BR-014, BR-006 (refunds), BR-017, BR-001, BR-015 (notices). BR-014 defines review rules and evidence access only; the dispute workflow has no business rule yet and tournament result disputes are outside this requirement (DR-46, DR-36)  
+**Decisions:** ADR-002 (chargebacks, Open), DR-16 (approval thresholds)
 
 ## 1. Purpose
 Build trust in the marketplace through verified reviews and a fair, auditable process for resolving complaints between players, venues and the platform.
@@ -75,6 +75,36 @@ Given evidence is uploaded, when it fails scanning or validation, then it is not
 
 ### T1-AC-213
 Given aggregate ratings are displayed, when a review is removed or a dispute outcome changes it, then the aggregate is recalculated and the displayed method is accurate.
+
+### T1-AC-374
+Given a booking is cancelled, expired or refunded, or the review window has passed, when its booker submits a review, then it is rejected; the window boundary follows the approved policy. **[PROPOSED]**
+
+### T1-AC-375
+Given a review is submitted, when it is validated, then the rating must be an integer within bounds, text length is limited, and content with personal data of others is rejected or sent to moderation. **[PROPOSED]**
+
+### T1-AC-376
+Given a venue has responded to a review, when it tries to respond again or edit the published response outside moderation policy, then the request is rejected. **[PROPOSED]**
+
+### T1-AC-377
+Given a user reports content, when the report is saved, then only authenticated users may report, repeated reports by one user on one item count once, and report submission is rate-limited. **[PROPOSED]**
+
+### T1-AC-378
+Given evidence is uploaded, when it is validated, then size and type limits apply, the uploader cannot delete it after submission, nothing is added after the decision, and access ends per the approved retention. **[PROPOSED]**
+
+### T1-AC-379
+Given a user requests reviews or disputes, when scope is evaluated, then players reach only their own bookings and venue staff only their own venue, and cross-tenant dispute access is denied. **[PROPOSED]**
+
+### T1-AC-380
+Given a moderation decision, dispute decision, evidence access or penalty occurs, when it commits, then an append-only audit event is persisted. **[PROPOSED]**
+
+### T1-AC-381
+Given a review, response or dispute changes state, when it commits, then the affected venue and parties are notified (BR-015). **[PROPOSED]**
+
+### T1-AC-382
+Given a dispute refund is decided, when the request is created, then the amount is an integer in minor units and cannot exceed the amount paid. **[PROPOSED]**
+
+### T1-AC-383
+Given an AI tool acts for a user, when it tries to decide a dispute or remove or edit a review, then the request is refused (BR-016). **[PROPOSED]**
 
 ## 12. Test cases
 Eligibility matrix (booking status, ownership, window); duplicate review; staff edit attempts; moderation audit trail; dispute lifecycle with refund approval; evidence access logging and restriction; retaliation scenarios; aggregate recalculation; cross-tenant dispute access.

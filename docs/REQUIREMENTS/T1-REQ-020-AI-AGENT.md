@@ -4,7 +4,7 @@
 **Priority:** P2  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). No model provider, gateway or prompt framework is selected; none is decided here.  
 **Business rules:** BR-016, BR-001, BR-017  
-**Decisions:** ADR-005 and DR-15 (provider region and data transfer), DR-21 (privacy); `docs/SECURITY/SECURITY_AND_PRIVACY.md` AI section; `docs/SECURITY/THREAT_MODEL.md` §8 (to be extended)
+**Decisions:** ADR-005 (Open) and DR-15 (provider region and data transfer), DR-21 (privacy); `docs/SECURITY/SECURITY_AND_PRIVACY.md` AI section; `docs/SECURITY/THREAT_MODEL.md` §8 (to be extended)
 
 ## 1. Purpose
 Offer an assistant that helps players, venue operators, organizers and platform staff find information and prepare actions, while enforcing the user's own permissions, requiring human approval for consequential actions, and keeping an auditable record of every tool call.
@@ -14,7 +14,7 @@ Player; venue manager/staff; organizer; platform support and operations; the AI 
 
 ## 3. Scope
 **In:** conversational assistance over data the user may already access; tool gateway with an allow-list of typed tools; drafts (booking proposals, schedule and draw drafts, report summaries, message drafts); approval requests for sensitive actions; disclosure of AI use and uncertainty; citations of internal records for factual operational answers; logging; cost and rate limits; kill switch.  
-**Out:** autonomous refunds, payouts, price changes, eligibility overrides, result corrections, user suspension, destructive operations or production administration (Master Spec §7, BR-016); model training on production personal data; voice or video agents.
+**Out:** autonomous refunds, payouts, price changes, eligibility overrides, result corrections or official result publication, user suspension, destructive operations or production administration (Master Spec §7, BR-016); model training on production personal data; voice or video agents.
 
 ## 4. Preconditions
 Authenticated user with active grants (REQ-001); tool definitions registered with schema, risk class and required permission; provider and region approved (DR-15); feature flag enabled (REQ-022).
@@ -46,7 +46,7 @@ BR-016: outputs are suggestions unless an explicit low-risk action is allow-list
 
 ## 10. API and events
 `POST /ai/sessions`, `POST /ai/sessions/{id}/messages`, `GET /ai/approvals`, `POST /ai/approvals/{id}/decision`; internal tool gateway only (not a public tool-calling endpoint).  
-Events: `ai.tool_invoked`, `ai.approval_requested|decided`, `ai.session_limited`.
+Events: `ai.tool_invoked`, `ai.approval_requested|decided`, `ai.session_limited`. `ai.approval_requested` has no notification recipient or channel defined yet (REQ-017).
 
 ## 11. Acceptance criteria
 Existing (unchanged):
@@ -82,6 +82,45 @@ Given a session exceeds configured rate, cost or step limits, when the limit is 
 
 ### T1-AC-220
 Given class C3 data exists for the user's records, when context is assembled, then C3 fields are excluded from the model input.
+
+### T1-AC-384
+Given a tool is not registered or is disabled, when the assistant requests it, then the call is rejected, and a tool's required permission is never lower than that of the endpoint it wraps. **[PROPOSED]**
+
+### T1-AC-385
+Given the actions listed as out of scope (refund, payout, price change, eligibility override, result correction or publication, user suspension, destructive operations), when a user asks for one in conversation, then no tool exists for it and the request is refused. **[PROPOSED]**
+
+### T1-AC-386
+Given any module, when an AI tool is called, then it cannot publish, approve, reschedule, verify or correct (REQ-010 to REQ-014 and REQ-018); it can only create drafts and approval requests. **[PROPOSED]**
+
+### T1-AC-387
+Given an approval request is created, when the approver sees it, then it shows the action, target, requesting user and inputs, and a changed target invalidates the approval. **[PROPOSED]**
+
+### T1-AC-388
+Given an approval request exists, when it expires, is replayed, or its approver has lost the role, then the action is not executed. **[PROPOSED]**
+
+### T1-AC-389
+Given an approved action and a model that repeats the request, when it is executed, then it runs once. **[PROPOSED]**
+
+### T1-AC-390
+Given a user asks about another tenant's data in conversation, when the assistant answers, then it refuses without confirming whether the record exists. **[PROPOSED]**
+
+### T1-AC-391
+Given context is assembled, when it is built, then only minimum fields are included and other users' personal data, secrets and webhook keys never reach the prompt. **[PROPOSED]**
+
+### T1-AC-392
+Given logs, traces and error reports are written, when they are inspected, then they carry no sensitive payloads, and stored transcripts follow the approved retention. **[PROPOSED]**
+
+### T1-AC-393
+Given the kill switch is engaged during a session with pending tool calls, when the interval set by policy passes, then no new tool call starts. **[PROPOSED]**
+
+### T1-AC-394
+Given the AI feature is disabled or the provider is unavailable, when users use booking, payment and tournament flows, then they work unchanged. **[PROPOSED]**
+
+### T1-AC-395
+Given approval decisions, tool enablement or kill-switch changes occur, when they commit, then an append-only audit event is persisted. **[PROPOSED]**
+
+### T1-AC-396
+Given a new tool is to be enabled in production, when enablement is requested, then a recorded red-team review is required first. **[PROPOSED]**
 
 ## 12. Test cases
 Authorization parity (every tool × roles per matrix); cross-tenant probing through conversation; prompt-injection corpus in venue descriptions, reviews and uploads; schema fuzzing; approval flow for each sensitive action; requester ≠ approver; kill switch; rate and cost limits; log inspection for sensitive payloads; context-class exclusion tests; red-team review before enabling each new tool.

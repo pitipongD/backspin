@@ -57,6 +57,11 @@ I did not write these ACs. Gaps 1, 2, 3, 4, 8, 10, 11, 12 and 13 can be drafted 
 - **Telemetry.** Fine. Keep coach and attendee names out of it.
 - **Safeguarding.** Minors, background checks and vetting are explicitly out of scope until ADR-011; nothing in this review should be read as covering them.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header notes that no coaching business rule exists, rewords the BR-009 reference for minors, adds BR-015, BR-017 and BR-001, and marks ADR-002 and ADR-011 Open and coach occupancy as proposed.
+- Gaps 1, 2, 3, 4, 8, 10, 11, 12, 13: added proposed T1-AC-365 to 373.
+- Not done: gaps 5, 6, 7 (DR-45, OD-3, OD-4), 9 (ADR-011), 14, 15 and C1 to C13 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-016 yet.
 1. **Now (wording):** correct the header (BR-009 for minors, ADR-002 and ADR-011 Open, note the missing coaching BR), and the BR links in §1.

@@ -3,7 +3,7 @@
 **Status:** Draft. Built by hand from the requirement files as of the Draft v2 P0 rewrite; no tests exist yet because there is no code, so every "Test status" is **Not started**. Re-generate or re-check whenever a requirement, business rule or acceptance criterion changes.  
 **Chain:** Master Spec outcome → Business Rule (BR) → Requirement (REQ) → Acceptance Criterion (T1-AC) → Test suite (`TEST_STRATEGY.md`) → automated test (tagged with the AC ID).  
 **Re-verified 2026-11-30 (script-assisted):** the AC lists in §3 match the `###  T1-AC-nnn` headings in all 24 requirement files exactly (220 ACs, no gaps, no duplicates, none referenced but undefined). The BR rows in §2 do not yet cover every AC; see §10.  
-**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs; five more proposed ACs (T1-AC-224 to 228) were added to REQ-002 in its review (`T1-REQ-002-REVIEW.md`), making 228; six more (T1-AC-229 to 234, REQ-003, `T1-REQ-003-REVIEW.md`) make 234; 58 more (T1-AC-235 to 292, REQ-004 to 007, 017, 021, 022 and 024, mapped in §10.2) make 292; 60 more (T1-AC-293 to 352, REQ-008, 010 to 014, 019 and 023, mapped in §10.2) make 352. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
+**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs; five more proposed ACs (T1-AC-224 to 228) were added to REQ-002 in its review (`T1-REQ-002-REVIEW.md`), making 228; six more (T1-AC-229 to 234, REQ-003, `T1-REQ-003-REVIEW.md`) make 234; 58 more (T1-AC-235 to 292, REQ-004 to 007, 017, 021, 022 and 024, mapped in §10.2) make 292; 60 more (T1-AC-293 to 352, REQ-008, 010 to 014, 019 and 023, mapped in §10.2) make 352; 44 more (T1-AC-353 to 396, REQ-009, 015, 016, 018 and 020, mapped in §10.2) make 396. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
 **Totals (historical text, superseded by the line above):** 190 acceptance criteria (T1-AC-001 to 190). 107 belong to the eleven rewritten P0 requirements (001–007, 017, 021, 022, 024); 71 belong to the eight rewritten P1 requirements (008, 010–014, 019, 023); 12 pre-existing ACs belong to the P2 requirements (009, 015, 016, 018, 020), now rewritten as Draft v2 with 30 additional ACs (T1-AC-191 to 220). The total after this change is 220; see §3 and §8 for per-requirement lists.  
 **Note:** the BR rows in §2 and gap list in §4 were written before the P1 rewrite. The P1 rewrite adds ACs that close or narrow G-09 to G-12, G-14, G-17 and G-19 (see the update table in §8); rows have not yet been re-verified line by line.
 
@@ -47,18 +47,18 @@
 | 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | Not started |
 | 007 | Payments & ledger | 023–026, 129–137, 258–266 | Payment suite, contract (webhooks), reconciliation | Not started |
 | 008 | Player profile | 027–029, 144–148, 293–298 | Authz, privacy | Not started |
-| 009 | Open match & community | 030–032, 191–196 | Integration, moderation, concurrency | Not started |
+| 009 | Open match & community | 030–032, 191–196, 353–355 | Integration, moderation, concurrency | Not started |
 | 010 | Tournament setup | 033–035, 149–154, 299–306 | Tournament, authz | Not started |
 | 011 | Registration & eligibility | 036–038, 155–160, 307–310 | Concurrency, tournament | Not started |
 | 012 | Draw & seeding | 039–041, 161–166, 311–316 | Tournament (draw sizes 2–32, determinism, golden files) | Not started |
 | 013 | Scheduling & allocation | 042–044, 167–172, 317–324 | Tournament (conflicts, rest), concurrency | Not started |
 | 014 | Scoring & results | 045–048, 173–179, 325–333 | Tournament (property-based scoring), offline sync | Not started |
-| 015 | Membership & packages | 049–050, 197–202 | Integration (ledger balance, property-based), concurrency | Not started |
-| 016 | Coaching & lessons | 051–052, 203–207 | Concurrency, payment split | Not started |
+| 015 | Membership & packages | 049–050, 197–202, 356–364 | Integration (ledger balance, property-based), concurrency | Not started |
+| 016 | Coaching & lessons | 051–052, 203–207, 365–373 | Concurrency, payment split | Not started |
 | 017 | Notifications | 053–055, 104–109, 267–273 | Integration (outbox, retry, dedupe), security (PII scan) | Not started |
-| 018 | Reviews & disputes | 056–057, 208–213 | Authz, moderation, evidence access | Not started |
+| 018 | Reviews & disputes | 056–057, 208–213, 374–383 | Authz, moderation, evidence access | Not started |
 | 019 | Analytics & reporting | 058–060, 180–184, 334–344 | Authz, export audit, reconciliation | Not started |
-| 020 | AI agent | 061–063, 214–220 | Security (tool authorization, prompt injection corpus) | Not started |
+| 020 | AI agent | 061–063, 214–220, 384–396 | Security (tool authorization, prompt injection corpus) | Not started |
 | 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | Not started |
 | 022 | Platform administration | 067–069, 117–122, 279–284 | Authz matrix, separation of duties | Not started |
 | 023 | Mobile experience | 070–071, 185–190, 345–352 | E2E, resilience, accessibility | Not started |
@@ -160,7 +160,7 @@ Method: each AC was read in its requirement file and linked to a BR taken from t
 | 002 | 83 → BR-001; 84 → BR-001, BR-017; 85 → REQ-only (document scanning); 224, 225, 226 → BR-002; 227, 228 → REQ-only (added 2026-12-02 review) |
 | 004 | 123 → BR-002; 124 → BR-003, BR-004; 126, 127, 128 → REQ-only (read model, rate limit, pagination) |
 | 008 | 144, 145, 146, 148 → BR-009; 147 → BR-009, BR-001 |
-| 009 | 30, 31, 193, 196 → BR-009; 191 → BR-009, BR-001; 192 → BR-009 (concurrency, also REQ-only detail); 194 → BR-015; 195 → BR-017 |
+| 009 | 30, 31, 193, 196 → BR-009; 191 → BR-009, BR-001; 192 → REQ-only (capacity under concurrency); 194 → BR-015; 195 → BR-017, BR-009 |
 | 010 | 149, 150 → BR-010; 151, 152 → BR-010, BR-001; 153 → BR-010, BR-006; 154 → BR-016 |
 | 011 | 155, 156, 158, 160 → BR-011; 157 → BR-011, BR-017; 159 → BR-011, BR-006 |
 | 012 | 161, 162, 164 → BR-010; 163 → BR-011; 165 → BR-016; 166 → BR-001 |
@@ -180,7 +180,7 @@ Count: 15 ACs are REQ-only (70, 72–74, 85, 126–128, 139, 142, 181, 183, 186,
 REQ-001, 003, 005, 006, 007, 017 and 021 are fully mapped. BR-008 to BR-014 rows remain stale until ADR-008 and the other open decisions are made.
 
 ### 10.2 BR mapping of the ACs added in the 2026-12-02 reviews (proposed)
-ACs 221–234 are already in the §2 rows. ACs 235–352 are listed here only; the §2 rows are not yet updated for them. "REQ-only" means no BR covers the subject.
+ACs 221–234 are already in the §2 rows. ACs 235–396 are listed here only; the §2 rows are not yet updated for them. "REQ-only" means no BR covers the subject.
 
 | REQ | AC → BR |
 |---|---|
@@ -199,6 +199,11 @@ ACs 221–234 are already in the §2 rows. ACs 235–352 are listed here only; t
 | 013 | 317, 318, 319, 322 → BR-012; 320, 323 → BR-012, BR-001; 321 → BR-012, BR-004; 324 → BR-012, BR-017 |
 | 014 | 325, 326, 327, 329, 330 → BR-013; 328 → BR-013, BR-001; 331 → BR-001, BR-013; 332 → BR-013, BR-017; 333 → BR-016, BR-013 |
 | 019 | 334 → BR-003, BR-018; 335, 336 → BR-018, BR-006; 337, 338, 339, 343 → REQ-only; 340 → BR-017, BR-001; 341 → BR-001; 342 → BR-017; 344 → BR-016, BR-001 |
+| 009 | 353 → BR-009, BR-001; 354 → BR-009, BR-014; 355 → BR-009 |
+| 015 | 356, 363 → BR-008, BR-006; 357 → BR-008, BR-004; 358 → BR-008, BR-017; 359 → BR-008, BR-004, BR-017; 360, 364 → BR-008, BR-005; 361 → BR-008; 362 → BR-001, BR-008 |
+| 016 | 365 → BR-004, BR-006; 366, 367 → BR-004; 368 → BR-003; 369 → REQ-only; 370 → BR-001; 371 → BR-017; 372 → BR-005, BR-006; 373 → BR-015 |
+| 018 | 374, 375, 376, 377 → BR-014; 378, 380 → BR-014, BR-017; 379 → BR-001, BR-014; 381 → BR-015; 382 → BR-006; 383 → BR-016 |
+| 020 | 384, 385, 386, 388, 389, 391, 393, 396 → BR-016; 387, 392, 395 → BR-016, BR-017; 390 → BR-016, BR-001; 394 → REQ-only |
 | 023 | 345, 348, 352 → BR-001; 346 → BR-001, BR-015; 347 → BR-015; 349 → BR-004; 350 → REQ-only; 351 → BR-017 |
 
 ## 9. Update after the P2 rewrite

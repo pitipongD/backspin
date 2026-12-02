@@ -47,6 +47,11 @@ I did not write these ACs. Gaps 1, 2, 3, 6, 9, 10, 12 can be drafted once C1 to 
 - **Cost sharing (OD-4)** is correctly out of scope (DR-10).
 - **Priority.** P2; decide DR-43 and DR-40 before building. REQ-008 and REQ-018 are the dependencies.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-017 and marks ADR-009 and ADR-011 Open. Matrix §10.1: AC-192 is now REQ-only and AC-195 maps to BR-017 and BR-009.
+- Gaps 3, 7, 8: added proposed T1-AC-353 to 355 (contact privacy, messaging access and rate limit, duplicate and self requests).
+- Not done: gaps 1, 2, 6, 9, 10, 12 (wait for C1 to C3), gaps 4, 5, 11 (DR-43, DR-40) and C1 to C11 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-009 yet.
 1. **Now (wording):** correct the header (ADR-009 and ADR-011 Open) and the BR links in §1.

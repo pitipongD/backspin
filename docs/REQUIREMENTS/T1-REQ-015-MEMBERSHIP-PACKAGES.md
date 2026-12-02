@@ -3,8 +3,8 @@
 **Domain:** Membership & Packages  
 **Priority:** P2  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Recurring-payment capability depends on the payment provider (ADR-002).  
-**Business rules:** BR-008, BR-005, BR-006, BR-004  
-**Decisions:** ADR-002, ADR-010 (tax on recurring charges)
+**Business rules:** BR-008, BR-005, BR-006, BR-004, BR-015, BR-017, BR-001  
+**Decisions:** ADR-002, ADR-010 (tax on recurring charges); both are Open
 
 ## 1. Purpose
 Let venues and the platform sell memberships and prepaid packages whose benefits are applied consistently in quotes and bookings, with entitlement balances that can be reproduced from a ledger.
@@ -43,7 +43,7 @@ Venue plan published and approved; payment path available (REQ-007); price and q
 Venue managers with `pricing.manage` define plans; buyers see their own memberships; staff see members of their venue per `bookings.view`/`finance.view`; corrections require reason and audit. Cross-tenant plan access denied.
 
 ## 9. Business rules
-BR-008: benefits scoped to organization/venue or platform; priority booking, discount, included hours, blackout dates and expiry explicit; package usage ledgered, corrections auditable; renewal/cancellation and failed-payment states explicit. BR-005: discounts cannot make totals negative; stacking explicit.
+BR-008: benefits scoped to organization/venue or platform; priority booking, discount, included hours, blackout dates and expiry explicit; package usage ledgered, corrections auditable; renewal/cancellation and failed-payment states explicit. BR-005: discounts cannot make totals negative; stacking explicit (T1-AC-098 in REQ-006 is the floor rule). BR-004: consumption is posted atomically with confirmation and is idempotent. BR-006: payments, refunds and compensating entries are ledgered. BR-017: manual adjustments are audited. BR-015: failed renewal and suspension notices.
 
 ## 10. API and events
 `GET/POST /venues/{id}/membership-plans`, `POST /memberships` (via checkout), `GET /me/memberships`, `POST /memberships/{id}/cancel`, `POST /entitlements/{id}/adjustments`.  
@@ -77,6 +77,33 @@ Given a benefit has blackout dates or a venue scope, when a quote is requested o
 
 ### T1-AC-202
 Given a booking that used entitlement is cancelled, when refund policy runs, then hours are restored or forfeited by compensating entry per the stored policy snapshot.
+
+### T1-AC-356
+Given a membership purchase payment fails, is paid twice, or arrives after the plan was unpublished, when it is processed, then no entitlement is granted on failure, only one is granted on a duplicate, and a late payment follows the refund path. **[PROPOSED]**
+
+### T1-AC-357
+Given a membership checkout request is repeated, when it is processed, then only one membership is created. **[PROPOSED]**
+
+### T1-AC-358
+Given entitlement entries exist, when any application role tries to update or delete one, then it is denied; the balance never goes below zero except by an authorised correction, and each consumption references its booking. **[PROPOSED]**
+
+### T1-AC-359
+Given a booking cancellation is retried or the membership has expired, when hours are restored, then they are restored at most once and an expired membership follows the stored policy snapshot. **[PROPOSED]**
+
+### T1-AC-360
+Given a membership discount applies, when a quote is built, then it appears as a quote line, cannot make the total negative (T1-AC-098), and stacking follows the explicit rule. **[PROPOSED]**
+
+### T1-AC-361
+Given a plan grants a priority booking window, when a member and a non-member book at the window boundary, then only the member can book inside the extended window and the boundary instant is stated by the plan. **[PROPOSED]**
+
+### T1-AC-362
+Given a user requests a plan or membership, when the request is processed, then buyers see only their own memberships, venue staff only their venue's members, and cross-tenant plan access is denied. **[PROPOSED]**
+
+### T1-AC-363
+Given a renewal charge succeeds or is retried, when it is processed, then validity is extended once, under the purchased plan version. **[PROPOSED]**
+
+### T1-AC-364
+Given plan prices and credits are saved, when they are validated, then they are integer minor units with a currency and a free plan is stated explicitly. **[PROPOSED]**
 
 ## 12. Test cases
 Ledger-reproducible balance after sequences of purchases, uses, corrections and cancellations (property-based); concurrency on last hour; renewal success/failure paths; blackout and scope rules; version stability; refund with partial use; cross-tenant plan access; quote line rendering.

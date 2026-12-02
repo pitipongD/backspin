@@ -3,8 +3,8 @@
 **Domain:** Open Match & Community  
 **Priority:** P2  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
-**Business rules:** BR-009, BR-014 (moderation), BR-001, BR-015  
-**Decisions:** ADR-009 (rating), ADR-011 (minors); depends on REQ-008 privacy model
+**Business rules:** BR-009, BR-014 (moderation), BR-001, BR-015, BR-017  
+**Decisions:** ADR-009 (rating, Open), ADR-011 (minors, Open); depends on REQ-008 privacy model
 
 ## 1. Purpose
 Let players organise casual games and find partners by level and location, with host control, safe privacy defaults and moderation.
@@ -79,6 +79,15 @@ Given participants exchange messages, when the match ends or is cancelled, then 
 
 ### T1-AC-196
 Given a user under the approved age threshold, when they try to create or join an open match, then the action is blocked until ADR-011 permits it.
+
+### T1-AC-353
+Given a request to join is pending or rejected, when another player views the match or the host, then contact details stay hidden until acceptance and no exact home location is stored or returned. **[PROPOSED]**
+
+### T1-AC-354
+Given a user is not an accepted participant, or is blocked by a participant, when they read or post match messages, then access is denied; posting is rate-limited and a blocked user's messages are not delivered. **[PROPOSED]**
+
+### T1-AC-355
+Given a player already has an active request for a match or is its host, when they request to join, then the request is rejected and no second request is created. **[PROPOSED]**
 
 ## 12. Test cases
 Concurrent last-slot acceptance; block symmetry; visibility parity across discovery and match detail; host cancellation with and without linked booking; moderation audit; message access after acceptance and after match end; abuse-report flow; age gate.

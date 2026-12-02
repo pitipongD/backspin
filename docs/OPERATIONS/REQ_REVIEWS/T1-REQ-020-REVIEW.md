@@ -58,6 +58,11 @@ I did not write these ACs. Gaps 1 to 5, 7 to 10, 12, 14, 16 and 17 can be drafte
 - **Telemetry.** Fine. It already says no raw conversation content. Add that tool-argument values stay out too.
 - **Provider.** No model, provider or gateway is named in the requirement; the choice stays with DR-15 and DR-47. Any choice must follow the project rule on external services (ask before adding one).
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: §3 now names official result publication as well as result corrections (BR-016), the header marks ADR-005 Open, and §10 notes that `ai.approval_requested` has no recipient yet.
+- Gaps 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 14, 16, 17: added proposed T1-AC-384 to 396.
+- Not done: gap 6 (C1), gaps 11, 13, 15 (OD-4, OD-5) and C1 to C13 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-020 yet.
 1. **Now (wording):** correct the BR links in §1, align §3 and §9 with BR-016 (publication as well as correction, eligibility override), mark ADR-005 as Open, and say that `ai.approval_requested` has no recipient yet.
