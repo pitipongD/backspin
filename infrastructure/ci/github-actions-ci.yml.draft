@@ -1,0 +1,100 @@
+# DRAFT GitHub Actions workflow. NOT ACTIVE: it lives outside .github/workflows on purpose and has not been run.
+# Status (2026-12-02): CI platform is undecided (DR-03 / DR-52 / ADR-015) and the repository has no remote.
+# To activate after approval: copy to .github/workflows/ci.yml, in a change that records the decision.
+#
+# Design (docs/OPERATIONS/DR-52-QA-CI-PROPOSAL.md): CI calls scripts/check.sh so local and CI runs cannot diverge.
+# check.sh currently covers: secret scan (working tree), AC traceability, migrations and roles, gofmt, go vet, go build,
+# go test -race, frontend typecheck and build, npm audit (production), SQL RLS tests. This workflow adds the secret
+# scan of full history. NOT covered yet, because the tools are not approved or installed: ESLint, Vitest,
+# govulncheck, golangci-lint, SAST, Playwright/axe, k6.
+#
+# Verified so far: the YAML parses (ruby YAML), and the .env generation step ran locally in a scratch directory
+# (with BSD sed instead of GNU sed) and left no CHANGE_ME. Nothing else has been run: no workflow run, no Linux
+# runner, no Docker-in-runner check.
+#
+# Safety choices:
+#  - triggers are push to main and pull_request (never pull_request_target); read-only token; no secrets used.
+#  - every third-party action is pinned to a commit SHA (resolved from the GitHub API on 2026-12-02; the tag is in
+#    the comment). Re-check the SHA against the release before activating.
+#  - database passwords are random per run and exist only inside the runner; data is synthetic.
+#  - gitleaks is downloaded from its release page and verified against a SHA-256 recorded here (the same
+#    checksum source caveat as ADR-015: the release has no signature).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for the history secret scan
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install gitleaks (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          version=8.30.1
+          expected=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          dir="$(mktemp -d)"
+          curl -fsSL -o "$dir/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+          echo "${expected}  $dir/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p tools
+          tar -xzf "$dir/gitleaks.tar.gz" -C tools gitleaks
+          tools/gitleaks version
+
+      - name: Create synthetic local environment (.env, never committed)
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          for key in POSTGRES_OWNER_PASSWORD DB_APP_PASSWORD DB_WORKER_PASSWORD REDIS_PASSWORD PAYMENT_WEBHOOK_SECRET; do
+            value="$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            sed -i "s/^${key}=.*/${key}=${value}/" .env
+          done
+          app="$(sed -n 's/^DB_APP_PASSWORD=//p' .env)"
+          worker="$(sed -n 's/^DB_WORKER_PASSWORD=//p' .env)"
+          redis="$(sed -n 's/^REDIS_PASSWORD=//p' .env)"
+          sed -i "s#tennisone_app:CHANGE_ME#tennisone_app:${app}#; s#tennisone_worker:CHANGE_ME#tennisone_worker:${worker}#; s#redis://:CHANGE_ME#redis://:${redis}#" .env
+          if grep -q CHANGE_ME .env; then echo "placeholder left in .env" >&2; exit 1; fi
+
+      - name: Secret scan of full history
+        run: scripts/secret-scan.sh history
+
+      - name: Start PostgreSQL and Redis (digest-pinned images from docker-compose.yml)
+        run: scripts/db.sh up
+
+      - name: Install frontend dependencies (lockfile only)
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run the shared check script
+        run: scripts/check.sh
+
+      - name: Stop services
+        if: always()
+        run: scripts/db.sh down
