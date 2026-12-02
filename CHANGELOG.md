@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- `TRACEABILITY_MATRIX.md` §2: merged the proposed AC to business-rule mappings of §10.1 and §10.2 into the rows, with the adjustments from the reviews (BR-015 for notices, BR-017 for audit, BR-007 and BR-014 removed from AC-169 and AC-178). 361 of 396 ACs now appear in a BR row; 35 are REQ-only. The mapping stays a proposal until the requirements are approved.
 - Updated `docs/OPERATIONS/PHASE_1_GATE_STATUS.md` to 2026-12-02 from a `scripts/check.sh` run (exit 0): current gate status, the traceability check, review results, risks from open decisions that touch Phase 1 tables, and the recommended order. No decision was made.
 - Step 1 fixes for the P2 requirements (REQ-009, 015, 016, 018, 020): header and wording corrections (BR links, ADR status, the BR-016 list) and 44 proposed ACs (T1-AC-353 to 396, marked **[PROPOSED]**) for the gaps that need no open decision; `TRACEABILITY_MATRIX.md` §3, §10.1 and §10.2 updated. Contradictions and decision-dependent gaps are left untouched and listed in each review's section 4a. No requirement is approved.
 - Step 1 fixes for the P1 requirements (REQ-008, 010 to 014, 019, 023): header and wording corrections (BR links, ADR status) and 60 proposed ACs (T1-AC-293 to 352, marked **[PROPOSED]**) for the gaps that need no open decision; `TRACEABILITY_MATRIX.md` §3 and §10.2 updated. Contradictions and decision-dependent gaps are left untouched and listed in each review's section 4a. No requirement is approved.

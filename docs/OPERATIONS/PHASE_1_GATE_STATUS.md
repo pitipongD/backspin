@@ -33,7 +33,7 @@
 | Tests tagged with T1-AC IDs; results reported from actual runs | **Not met**: results are from actual runs and the traceability check exists, but no test carries an AC tag yet |
 
 ## 4. Traceability of the requirements
-- 396 ACs are defined. Of the original 220, 116 appear in the §2 business-rule table of `TRACEABILITY_MATRIX.md`. The other original ACs are mapped only as proposals in §10.1 (104 ACs), and the 176 proposed ACs (221 to 396) in §10.2 or the §2 rows added earlier (221 to 234); the §2 rows are not updated for ACs 235 to 396.
+- 396 ACs are defined. 361 appear in a §2 business-rule row of `TRACEABILITY_MATRIX.md` and 35 are recorded as REQ-only (no business rule covers them). The mapping of the 104 ACs from the P1/P2 rewrites and of the proposed ACs 221 to 396 is a proposal made in the requirement reviews; it stays unconfirmed until the requirements are approved.
 - Test status for every requirement is "Not started".
 
 ## 5. Not covered by any check yet
