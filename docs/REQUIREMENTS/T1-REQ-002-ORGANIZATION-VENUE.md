@@ -3,8 +3,8 @@
 **Domain:** Organization & Venue  
 **Priority:** P0  
 **Status:** Draft v2 — items tagged **[PROPOSED]** are drafting suggestions; **[OD-n]** are open decisions (section 15)  
-**Business rules:** BR-001, BR-002, BR-018  
-**Decisions:** ADR-013 (tenant isolation), ADR-005 (address/data region), ADR-006 (maps/geocoding)
+**Business rules:** BR-001, BR-002  
+**Decisions:** ADR-013 (tenant isolation, accepted); ADR-005 (address/data region) and ADR-006 (maps/geocoding) are still Open, not decisions
 
 ## 1. Purpose
 Let court operators onboard as marketplace suppliers: create an organization and venues, submit them for platform review, and publish only approved venues.
@@ -63,7 +63,7 @@ Existing: `organizations`, `organization_memberships`, `venues`, `venue_staff`.
 | Suspend | Platform operations; owner may unpublish |
 
 ## 9. Business rules
-BR-001 tenant scoping; BR-002 every court belongs to one venue and every venue to one organization; BR-018 fees/commission shown before booking (display only here).
+BR-001 tenant scoping; BR-002 every court belongs to one venue and every venue to one organization. BR-018 (fees and commission shown before booking) is not tested here; it is covered by REQ-004, 006, 007 and 022.
 
 ## 10. API and events
 `POST/GET /organizations`, `GET /organizations/{id}`, `POST/GET/PATCH /venues`, `GET/PATCH /venues/{id}`, `POST /venues/{id}/submit`, `/publish`, `/unpublish`, `POST /venues/{id}/staff` **[PROPOSED]**; `/admin/venue-reviews/*` (REQ-022).  
@@ -73,7 +73,7 @@ Events: `venue.submitted`, `venue.approved`, `venue.rejected`, `venue.published`
 Existing (unchanged):
 
 ### T1-AC-006
-Given an owner creates an organization and venue, when required details are valid, then the venue is saved as draft/pending review and is not publicly bookable until approved.
+Given an owner creates an organization and venue, when required details are valid, then the venue is saved as `draft`, becomes `pending_review` only when the owner submits it (§5), and is not publicly bookable until approved and published.
 
 ### T1-AC-007
 Given a venue is approved, when the owner publishes its profile, then only active and approved inventory is discoverable.
@@ -90,13 +90,28 @@ Given a venue is suspended or unpublished, when a new hold is requested for its 
 Given a venue timezone is saved, when it is not a valid IANA identifier, then the save is rejected; changing the timezone after bookings exist follows the approved rule (OD-5).
 
 ### T1-AC-083
-Given an owner submits their own venue for review, when they attempt to approve it, then the action is denied.
+Given an owner submits their own venue for review, when they attempt to approve it, then the action is denied. The same applies to any platform user linked to that venue's organization (AUTHORIZATION_MATRIX §8 rule 2).
 
 ### T1-AC-084
 Given a staff invitation or assignment is created, accepted or revoked, when it commits, then an audit event is recorded and revoked access ends per REQ-001 T1-AC-077.
 
 ### T1-AC-085
 Given an uploaded verification document fails scanning or type/size validation, when processing completes, then it is not retrievable and the owner sees an actionable error.
+
+### T1-AC-224
+Given an approved or published venue, when its legal name, address, timezone or ownership is changed, then the venue moves to `pending_review` and a review submission is recorded (DR-12). Whether the venue stays listed during re-review is open (OD-7, DR-56). **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-225
+Given a venue status change is requested, when the pair of statuses is not in the §5 transition table, then the change is rejected, the status is unchanged, and no event is emitted. **[PROPOSED]**
+
+### T1-AC-226
+Given a new hold is requested for a court, when its venue is in any status other than `published` (including `draft`, `pending_review`, `approved`, `rejected`, `suspended`, `unpublished` and `archived`), then the hold is rejected (BR-002; extends T1-AC-081). **[PROPOSED]**
+
+### T1-AC-227
+Given an organization is submitted that appears to match an existing legal entity, when the reviewer opens it, then it is flagged as a possible duplicate and is not merged or approved automatically. **[PROPOSED]**
+
+### T1-AC-228
+Given two users edit the same organization or venue, when the second save carries a stale version, then it is rejected with a conflict and the first change is kept. **[PROPOSED]**
 
 ## 12. Test cases
 Cross-organization access via venue/staff IDs; self-approval attempt; status-transition table (valid and invalid transitions); publish with zero active courts; timezone validation; invitation expiry and replay; concurrent edits (ETag/version conflict); document scan failure.

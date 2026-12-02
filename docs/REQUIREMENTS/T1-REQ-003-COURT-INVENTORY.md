@@ -22,7 +22,7 @@ Venue exists and belongs to the actor's tenant (REQ-002). A court becomes bookab
 ## 5. Main flows
 **Create:** manager creates court as `draft` → enters attributes → defines operating hours → price rules published (REQ-006) → activates (T1-AC-009).  
 **Operating hours:** weekly windows stored as local open/close with effective-from/to, interpreted in the venue timezone; changes apply to future availability only.  
-**Maintenance/blackout:** manager creates an interval with reason → system detects overlapping `held`, `awaiting_payment` and `confirmed` bookings → interval is blocked for new bookings immediately → conflicting bookings enter the resolution workflow (T1-AC-010).  
+**Maintenance/blackout:** manager creates an interval with reason → system detects overlapping bookings in any blocking state (`held`, `awaiting_payment`, `confirmed`, `checked_in`; BR-004) → interval is blocked for new bookings immediately → conflicting bookings enter the resolution workflow (T1-AC-010).  
 **Archive:** allowed only when no future active bookings exist; history stays readable (T1-AC-011).
 
 **Court statuses (BR-002):** `draft`, `active`, `maintenance`, `suspended`, `archived`. **[PROPOSED]** transitions: draft→active; active↔maintenance; active→suspended→active; any non-archived→archived (subject to the future-bookings rule); archived is terminal.
@@ -36,7 +36,7 @@ Venue exists and belongs to the actor's tenant (REQ-002). A court becomes bookab
 
 ## 7. Data entities
 Existing: `courts`, `court_operating_hours`, `court_blackouts`.  
-**[PROPOSED]** `court_facilities` (or attribute set), `court_status_history` (status, actor, reason, at). Whether blackouts and bookings share one occupancy structure is decided in ADR-014. Surface/lighting enumerations are catalogue data **[OD-4]**.
+**[PROPOSED]** `court_facilities` (or attribute set), `court_status_history` (status, actor, reason, at). Blackouts and bookings share one occupancy structure (ADR-014, accepted, DR-02): a blackout is stored as `blackout` occupancy rows for the free sub-ranges of its interval. Surface/lighting enumerations are catalogue data **[OD-4]**.
 
 ## 8. Permissions
 Venue manager: full court management within own venue. Venue staff: only functions granted (for example, create a blackout but not archive). Owner: all within organization. Tenant isolation enforced per REQ-001.
@@ -55,7 +55,7 @@ Existing (unchanged):
 Given a court is active, when surface, facilities, capacity and operating hours are saved, then validation prevents incomplete bookable inventory.
 
 ### T1-AC-010
-Given a court enters maintenance for an interval, when availability is queried, then that interval is blocked and overlapping confirmed bookings enter the approved resolution workflow.
+Given a court enters maintenance for an interval, when availability is queried, then that interval is blocked and overlapping bookings in a blocking state (BR-004) are flagged and enter the resolution workflow once it is approved (OD-1; until then they are flagged and not modified).
 
 ### T1-AC-011
 Given a court is archived, when historical bookings are viewed, then historical references remain intact.
@@ -69,13 +69,31 @@ Given operating hours are saved, when windows overlap, are inverted, or contain 
 Given a blackout and a new hold target overlapping intervals concurrently, when both are submitted, then they cannot both succeed; the loser receives a conflict.
 
 ### T1-AC-088
-Given operating hours or blackouts change, when existing confirmed bookings fall outside them, then those bookings are not silently modified; they surface in the resolution workflow.
+Given operating hours or blackouts change, when existing bookings in a blocking state (BR-004) fall outside them, then those bookings are not silently modified; they surface in the resolution workflow.
 
 ### T1-AC-089
-Given a court has future active bookings, when archival is requested, then it is rejected with the list of blocking bookings; otherwise it succeeds and history is retained.
+Given a court has future bookings in a blocking state (BR-004), when archival is requested, then it is rejected with the list of blocking bookings; otherwise it succeeds and history is retained.
 
 ### T1-AC-090
 Given a court status or hours change commits, when the audit log is read, then actor, reason, before/after references and timestamp are present.
+
+### T1-AC-229
+Given operating hours with effective-from and effective-to dates, when availability is queried for a date inside, on the boundary of, or outside a window, then the window applies only to dates in its range, evaluated in the venue timezone, and a change never alters availability already in the past. **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-230
+Given a court is set to `active`, when it lacks valid operating hours or a published price rule, then activation is rejected with field errors and the status is unchanged (BR-002; closes G-01 once REQ-006 defines "published"). **[PROPOSED]**
+
+### T1-AC-231
+Given a court status change is requested, when the pair of statuses is not in the §5 transition list, then the change is rejected and the status is unchanged. **[PROPOSED]**
+
+### T1-AC-232
+Given a blackout is created, changed or removed, when the change commits, then actor, reason, before/after interval and timestamp are recorded in the audit log. **[PROPOSED]**
+
+### T1-AC-233
+Given a blackout is shortened or removed, when the change commits, then only intervals no other booking, hold or tournament use occupies become free again, and the freed interval is available to new holds immediately (ADR-014). **[PROPOSED]**
+
+### T1-AC-234
+Given a staff member without the `courts.manage`, `hours.manage` or `blackouts.manage` function on a venue, when they attempt the matching operation, then it is denied and recorded; only an owner or venue manager can archive a court (AUTHORIZATION_MATRIX §5). **[PROPOSED]**
 
 ## 12. Test cases
 Hours validation matrix (adjacent, overlapping, midnight); effective-date transitions; maintenance over confirmed, held and awaiting-payment bookings; concurrent blackout vs hold; archive with and without future bookings; venue-local vs UTC boundary around midnight; cross-tenant court access; status-transition table.

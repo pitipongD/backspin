@@ -3,7 +3,7 @@
 **Status:** Draft. Built by hand from the requirement files as of the Draft v2 P0 rewrite; no tests exist yet because there is no code, so every "Test status" is **Not started**. Re-generate or re-check whenever a requirement, business rule or acceptance criterion changes.  
 **Chain:** Master Spec outcome → Business Rule (BR) → Requirement (REQ) → Acceptance Criterion (T1-AC) → Test suite (`TEST_STRATEGY.md`) → automated test (tagged with the AC ID).  
 **Re-verified 2026-11-30 (script-assisted):** the AC lists in §3 match the `###  T1-AC-nnn` headings in all 24 requirement files exactly (220 ACs, no gaps, no duplicates, none referenced but undefined). The BR rows in §2 do not yet cover every AC; see §10.  
-**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
+**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs; five more proposed ACs (T1-AC-224 to 228) were added to REQ-002 in its review (`T1-REQ-002-REVIEW.md`), making 228; six more (T1-AC-229 to 234, REQ-003, `T1-REQ-003-REVIEW.md`) make 234. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
 **Totals (historical text, superseded by the line above):** 190 acceptance criteria (T1-AC-001 to 190). 107 belong to the eleven rewritten P0 requirements (001–007, 017, 021, 022, 024); 71 belong to the eight rewritten P1 requirements (008, 010–014, 019, 023); 12 pre-existing ACs belong to the P2 requirements (009, 015, 016, 018, 020), now rewritten as Draft v2 with 30 additional ACs (T1-AC-191 to 220). The total after this change is 220; see §3 and §8 for per-requirement lists.  
 **Note:** the BR rows in §2 and gap list in §4 were written before the P1 rewrite. The P1 rewrite adds ACs that close or narrow G-09 to G-12, G-14, G-17 and G-19 (see the update table in §8); rows have not yet been re-verified line by line.
 
@@ -18,7 +18,7 @@
 | BR | Rule | Requirements | Acceptance criteria | Suite (TEST_STRATEGY) | Coverage |
 |---|---|---|---|---|---|
 | BR-001 | Identity and tenancy | 001, 002, 022 | 001–005, 008, 059, 069, 075–080, 117, 118, 221–223 | Security: authorization matrix, tenant escape | Covered |
-| BR-002 | Venue and court inventory | 002, 003, 004 | 006, 007, 009–011, 013, 081, 086–090 | Integration; Booking (maintenance conflict) | Partial: published price rule precondition has no AC (G-01) |
+| BR-002 | Venue and court inventory | 002, 003, 004 | 006, 007, 009–011, 013, 081, 086–090, 224–226, 229–234 | Integration; Booking (maintenance conflict) | Partial: published price rule precondition has no AC (G-01) |
 | BR-003 | Availability and time | 003, 004, 005 | 012, 015, 018, 082, 091, 094, 097, 125 | Booking (adjacent, timezone/DST) | Partial: recurrence and horizon edge cases (G-02) |
 | BR-004 | Booking lifecycle | 005 | 015–019, 024, 091–096 | Booking | Partial: reschedule limits (G-03), pay-later/comped policy has no requirement (G-04) |
 | BR-005 | Pricing | 006, 004 | 020–022, 098–103, 125 | Unit (price calc), Booking | Covered (quote validity pending DR-08) |
@@ -40,8 +40,8 @@
 | REQ | Domain | ACs | Primary test suites | Test status |
 |---|---|---|---|---|
 | 001 | Identity & access | 001–005, 075–080, 221–223 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
-| 002 | Organization & venue | 006–008, 081–085 | Integration, authz, E2E owner onboarding | Not started |
-| 003 | Court inventory | 009–011, 086–090 | Integration (constraints), Booking (maintenance), E2E | Not started |
+| 002 | Organization & venue | 006–008, 081–085, 224–228 | Integration, authz, E2E owner onboarding | Not started |
+| 003 | Court inventory | 009–011, 086–090, 229–234 | Integration (constraints), Booking (maintenance), E2E | Not started |
 | 004 | Discovery & search | 012–014, 123–128 | Integration, performance, contract | Not started |
 | 005 | Availability & booking | 015–019, 091–097 | Booking suite, concurrency, E2E player booking | Not started |
 | 006 | Pricing & policy | 020–022, 098–103 | Unit (property-based money), Booking | Not started |
@@ -157,7 +157,7 @@ Method: each AC was read in its requirement file and linked to a BR taken from t
 
 | REQ | AC → BR |
 |---|---|
-| 002 | 83 → BR-001; 84 → BR-001, BR-017; 85 → REQ-only (document scanning) |
+| 002 | 83 → BR-001; 84 → BR-001, BR-017; 85 → REQ-only (document scanning); 224, 225, 226 → BR-002; 227, 228 → REQ-only (added 2026-12-02 review) |
 | 004 | 123 → BR-002; 124 → BR-003; 126, 127, 128 → REQ-only (read model, rate limit, pagination) |
 | 008 | 144, 145, 146, 148 → BR-009; 147 → BR-009, BR-001 |
 | 009 | 30, 31, 193, 196 → BR-009; 191 → BR-009, BR-001; 192 → BR-009 (concurrency, also REQ-only detail); 194 → BR-015; 195 → BR-017 |
