@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Draft runbook `docs/OPERATIONS/RUNBOOKS/vendor-offboarding.md`, read as a marketplace tenant (venue or organizer) leaving: freeze new inflow, resolve future bookings, entries and entitlements, final settlement, access revocation, data return and close. No offboarding policy exists (DR-13, DR-16, DR-17, DR-21), so those steps are marked policy needed; never rehearsed. Third-party provider exit is stated as out of scope.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/cost-monitoring.md`: cost inventory by area, diagnosis of spend spikes, spend caps that fail safe without weakening correctness controls, and a cost log. No budgets, prices or thresholds are proposed because no hosting, provider contract or billing data exists; never rehearsed.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/capacity-planning.md`: method for periodic and pre-event capacity checks, a resource checklist, connection-budget reasoning and a capacity log. No numbers are proposed because no load model, targets or measurements exist (DR-22, REQ-024 OD-3); never rehearsed.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/on-call-handover.md`: principles, preparation, live handover, a note template and verification. Never rehearsed; no rota, paging tool or alerts exist, and rota, hours, compensation and severity are left to DR-22 and DR-51.
