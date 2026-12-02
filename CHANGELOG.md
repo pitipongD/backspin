@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Draft runbook `docs/OPERATIONS/RUNBOOKS/capacity-planning.md`: method for periodic and pre-event capacity checks, a resource checklist, connection-budget reasoning and a capacity log. No numbers are proposed because no load model, targets or measurements exist (DR-22, REQ-024 OD-3); never rehearsed.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/on-call-handover.md`: principles, preparation, live handover, a note template and verification. Never rehearsed; no rota, paging tool or alerts exist, and rota, hours, compensation and severity are left to DR-22 and DR-51.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/release-rollback.md`: roll back versus flag disable versus fix forward, preconditions (expand then contract, backward-compatible events, rehearsed rollback), worker and API ordering, no down migrations. Never rehearsed; no deployment, staging, flags or hosting exist. Records a documentation conflict: ADR-015 says forward-only migrations while `DATABASE_DESIGN.md` says every migration is reversible or documents recovery.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/data-retention.md`: scheduled runs with dry-run, DSR deletion, legal hold, schedule changes, mistaken deletion and backups. States procedure only: no retention period is decided (DR-21) and none is given. Never rehearsed; no retention job, hold table, audit table or DSR tool exists, and ADR-007's outbox pruning is not implemented.
