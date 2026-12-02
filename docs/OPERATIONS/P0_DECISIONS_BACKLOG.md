@@ -85,4 +85,4 @@
 6. Everything else can be decided as each module is reached.
 
 ## 7. What is not here
-Decisions for P1 and P2 requirements (REQ-008 to 016, 018 to 020, 023) are in `DECISION_REGISTER.md` and have not been reviewed in this pass.
+Decisions for P1 and P2 requirements (REQ-008 to 016, 018 to 020, 023) are in `P1_P2_DECISIONS_BACKLOG.md` and `DECISION_REGISTER.md`.

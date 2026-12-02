@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Added `docs/OPERATIONS/P1_P2_DECISIONS_BACKLOG.md`: the open points of the P1 and P2 requirement reviews (REQ-008 to 016, 018 to 020, 023) grouped by decider, with review item references, what each blocks and a suggested order. It decides nothing.
 - Review of T1-REQ-023 (`docs/OPERATIONS/REQ_REVIEWS/T1-REQ-023-REVIEW.md`, not an approval, no requirement text changed; P1, outside the Phase 1 gate): fifteen contradictions or ambiguities (native app in scope versus not scheduled, web versus app ACs, device versus session, push token stored only as a hash, cached data on lost devices, version gate versus payment recovery) and sixteen AC gaps.
 - Review of T1-REQ-020 (`docs/OPERATIONS/REQ_REVIEWS/T1-REQ-020-REVIEW.md`, not an approval, no requirement text changed; P2, outside the Phase 1 gate): fourteen contradictions or ambiguities (who approves a user's own consequential action, two identities on one action, C3 excluded from context versus the user's own records, exfiltration through drafts and links, kill switch scope) and seventeen AC gaps.
 - Review of T1-REQ-019 (`docs/OPERATIONS/REQ_REVIEWS/T1-REQ-019-REVIEW.md`, not an approval, no requirement text changed; P1, outside the Phase 1 gate): fourteen contradictions or ambiguities (report versus settlement statement, C2 data class versus finance figures, undefined report and export permissions, small counts, metric versions on rebuild) and sixteen AC gaps.
