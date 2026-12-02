@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Draft `docs/OPERATIONS/RUNBOOKS/PRELAUNCH_RUNBOOK_LIST.md`: sources that imply runbooks (PRODUCTION_READINESS, T1-AC-141), the 20 existing drafts, and 12 proposed gaps in tiers A and B; not approved, no required set exists in the repository.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/player-support-escalation.md`: verify-before-act intake, routing table by category (accounts, bookings, late payments, refunds, venue cancellations, safety, data requests, minors), support elevation, and what support must not do. Service levels, channels, tooling, refund limits and the minors threshold are undecided (DR-16, DR-22, ADR-011); never rehearsed.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/vendor-support-escalation.md`: verify-before-act intake, routing table by category, support elevation steps (read-only, time-limited, audited), what support must not do (money, ledger, reviews, roles) and handover rules. Service levels, channels, tooling and elevation approval limits are undecided (DR-16, DR-22); never rehearsed.
 - Draft runbook `docs/OPERATIONS/RUNBOOKS/vendor-onboarding.md` (venue or organizer joining): independent review, evidence of checks, commercial and payout setup, venue readiness, go-live and first-period monitoring. Required documents and KYC level are deliberately not listed (legal question, REQ-002 OD-2, DR-23); payout, commission and review criteria are undecided; never rehearsed.
