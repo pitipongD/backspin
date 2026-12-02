@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Draft `docs/OPERATIONS/DR-52-K6-LOAD-TEST-DRAFT.md`: k6 load-test proposal. k6 v2.4.0 is AGPL-3.0 (legal view needed, as for trufflehog in ADR-015); only `/healthz` and `/readyz` exist, so a first run can only baseline those; targets from REQ-024 are proposed, not approved, so runs record and do not gate. Nothing downloaded or run.
 - Draft `docs/OPERATIONS/DR-52-PLAYWRIGHT-AXE-DRAFT.md`: Playwright and axe proposal with a registry version check, limits of automated accessibility evidence for T1-AC-189, and decisions needed (browser download, viewports pending REQ-023 OD-2). Nothing installed or run.
 - Draft `docs/OPERATIONS/DR-52-FRONTEND-LINT-TEST-DRAFT.md`: ESLint and Vitest proposal with a registry compatibility check. Finding: `typescript-eslint` 8.74.0 declares support for TypeScript below 6.1 (repo uses 7.0.2) and `eslint-plugin-jsx-a11y` does not list ESLint 10; options recorded. Nothing installed or changed under `frontend/`.
 - Added `scripts/check-traceability` (bash, no dependencies): duplicate and undefined AC IDs, unknown `@T1-AC-nnn` test tags, and untagged ACs in Approved requirements. Run result: 220 ACs, 0 tagged, passes because no requirement is Approved; negative controls (unknown tag, duplicate ID, Approved requirement with no tags) each exit 1. Now a step of `check.sh`.
