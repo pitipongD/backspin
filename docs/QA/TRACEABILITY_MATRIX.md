@@ -3,6 +3,7 @@
 **Status:** Draft. Built by hand from the requirement files as of the Draft v2 P0 rewrite; no tests exist yet because there is no code, so every "Test status" is **Not started**. Re-generate or re-check whenever a requirement, business rule or acceptance criterion changes.  
 **Chain:** Master Spec outcome → Business Rule (BR) → Requirement (REQ) → Acceptance Criterion (T1-AC) → Test suite (`TEST_STRATEGY.md`) → automated test (tagged with the AC ID).  
 **Re-verified 2026-11-30 (script-assisted):** the AC lists in §3 match the `###  T1-AC-nnn` headings in all 24 requirement files exactly (220 ACs, no gaps, no duplicates, none referenced but undefined). The BR rows in §2 do not yet cover every AC; see §10.  
+**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
 **Totals (historical text, superseded by the line above):** 190 acceptance criteria (T1-AC-001 to 190). 107 belong to the eleven rewritten P0 requirements (001–007, 017, 021, 022, 024); 71 belong to the eight rewritten P1 requirements (008, 010–014, 019, 023); 12 pre-existing ACs belong to the P2 requirements (009, 015, 016, 018, 020), now rewritten as Draft v2 with 30 additional ACs (T1-AC-191 to 220). The total after this change is 220; see §3 and §8 for per-requirement lists.  
 **Note:** the BR rows in §2 and gap list in §4 were written before the P1 rewrite. The P1 rewrite adds ACs that close or narrow G-09 to G-12, G-14, G-17 and G-19 (see the update table in §8); rows have not yet been re-verified line by line.
 
@@ -16,7 +17,7 @@
 
 | BR | Rule | Requirements | Acceptance criteria | Suite (TEST_STRATEGY) | Coverage |
 |---|---|---|---|---|---|
-| BR-001 | Identity and tenancy | 001, 002, 022 | 001–005, 008, 059, 069, 075–080, 117, 118 | Security: authorization matrix, tenant escape | Covered |
+| BR-001 | Identity and tenancy | 001, 002, 022 | 001–005, 008, 059, 069, 075–080, 117, 118, 221–223 | Security: authorization matrix, tenant escape | Covered |
 | BR-002 | Venue and court inventory | 002, 003, 004 | 006, 007, 009–011, 013, 081, 086–090 | Integration; Booking (maintenance conflict) | Partial: published price rule precondition has no AC (G-01) |
 | BR-003 | Availability and time | 003, 004, 005 | 012, 015, 018, 082, 091, 094, 097, 125 | Booking (adjacent, timezone/DST) | Partial: recurrence and horizon edge cases (G-02) |
 | BR-004 | Booking lifecycle | 005 | 015–019, 024, 091–096 | Booking | Partial: reschedule limits (G-03), pay-later/comped policy has no requirement (G-04) |
@@ -30,15 +31,15 @@
 | BR-012 | Scheduling and court allocation | 013 | 042–044 | Tournament (schedule conflicts) | Partial: weather suspension/resume (G-11) |
 | BR-013 | Scoring and results | 014 | 045–048 | Tournament (property tests) | Partial: scoring variants (no-ad, tie-break types) (G-12) |
 | BR-014 | Reviews, moderation, disputes | 018, 009 | 032, 056, 057 | — | Partial: staff cannot edit or suppress reviews (G-13) |
-| BR-015 | Notifications | 017 | 053–055, 104–109 | Integration (outbox) | Covered |
+| BR-015 | Notifications | 017, 001 | 053–055, 079, 104–109 | Integration (outbox) | Covered |
 | BR-016 | AI actions | 020, 022, 007 | 061–063, 121, 134 | Security (AI) | Covered (AC-214–220 added) |
-| BR-017 | Audit and retention | 021, 001 | 004, 060, 064–066, 110–116 | Security, Integration | Covered (periods pending DR-21) |
+| BR-017 | Audit and retention | 021, 001 | 003, 004, 075, 076, 060, 064–066, 110–116 | Security, Integration | Covered (periods pending DR-21) |
 | BR-018 | Marketplace ranking and fees | 004, 006, 007, 022 | 014, 068, 102, 125, 136 | Contract, Payment | Covered |
 
 ## 3. Requirement → ACs → test suites
 | REQ | Domain | ACs | Primary test suites | Test status |
 |---|---|---|---|---|
-| 001 | Identity & access | 001–005, 075–080 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
+| 001 | Identity & access | 001–005, 075–080, 221–223 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
 | 002 | Organization & venue | 006–008, 081–085 | Integration, authz, E2E owner onboarding | Not started |
 | 003 | Court inventory | 009–011, 086–090 | Integration (constraints), Booking (maintenance), E2E | Not started |
 | 004 | Discovery & search | 012–014, 123–128 | Integration, performance, contract | Not started |

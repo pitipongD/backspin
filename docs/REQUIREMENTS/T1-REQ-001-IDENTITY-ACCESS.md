@@ -81,7 +81,7 @@ Given a venue manager from Tenant A requests Tenant B data, when the request is 
 Given a privileged role is granted or revoked, when the change commits, then actor, target, scope, reason and timestamp are recorded.
 
 ### T1-AC-005
-Given refresh credentials are rotated or revoked, when an old credential is reused, then it is rejected and session policy is enforced.
+Given refresh credentials are rotated or revoked, when an old credential is reused, then it is rejected, the whole session family is revoked, and a security event is recorded (§5 Refresh).
 
 New:
 
@@ -102,6 +102,15 @@ Given a credential recovery or reset completes, when it commits, then all existi
 
 ### T1-AC-080
 Given two concurrent registrations use the same normalised identifier, when both commit, then exactly one identity exists.
+
+### T1-AC-221
+Given a platform role is requested for a user, when the request is made, then the role is not active until a second, different person with authority to grant it approves; the requester cannot approve their own request, and both people, the target, scope and reason are recorded (BR-001, DR-11). **[PROPOSED]** *Added in the 2026-12-02 review; needs approval with the requirement.*
+
+### T1-AC-222
+Given the verification provider is unavailable or returns an error, when a user submits registration or sign-in verification, then the user sees a pending or retry state, no identity or session is created, and a safe retry does not create a duplicate identity or a second challenge that bypasses throttling. **[PROPOSED]**
+
+### T1-AC-223
+Given a role grant has an expiry time, when the time passes, then the grant becomes inactive without manual action, the expiry is recorded as an audit event, and the holder is denied on the next request within the bound in T1-AC-077. **[PROPOSED]**
 
 ## 12. Test cases
 Authorization matrix tests (every role × sampled resource, positive and negative); tenant-escape tests via every ID parameter and nested resource; refresh rotation reuse; concurrent registration; revoked-grant propagation timing; MFA bypass attempts; enumeration timing/response uniformity; OTP abuse; audit event presence for every grant change.
