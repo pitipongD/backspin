@@ -45,6 +45,11 @@ I did not write these ACs. Gaps 1, 2, 3, 4, 5, 6, 9, 10 can be drafted now. Gaps
 - **Telemetry.** Fine. Add the count of schedules blocked by missing grants.
 - **AI.** AC-168 keeps AI proposals as drafts. As in REQ-010 and REQ-012, an AI tool should not be able to call publish or reschedule.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header replaces BR-007 by BR-015 for notifications and adds BR-017.
+- Gaps 1, 2, 3, 4, 5, 6, 9, 10: added proposed T1-AC-317 to 324 (constraints beyond overlap, rest boundary, partial result, write access to `tournament_block`, race with consumers, reschedule, isolation, audit). AC-322 does not cover a collision with a consumer booking (C5).
+- Not done: gaps 7, 8, 11, 12 (DR-38, C4, DR-52) and C1 to C8 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-013 yet.
 1. **Now (wording):** replace BR-007 by BR-015 for notifications, mark ADR-008 as Open, and correct the BR links in §1.

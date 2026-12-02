@@ -3,8 +3,8 @@
 **Domain:** Player Profile  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
-**Business rules:** BR-009, BR-001, BR-017  
-**Decisions:** ADR-009 (rating model), ADR-011 (minors); data classes in `docs/SECURITY/DATA_CLASSIFICATION.md`
+**Business rules:** BR-009, BR-001, BR-017 (export, deletion and retention go through REQ-021; no AC here tests them yet)  
+**Decisions:** ADR-009 (rating model, Open), ADR-011 (minors, Open); data classes in `docs/SECURITY/DATA_CLASSIFICATION.md`
 
 ## 1. Purpose
 Let a player manage their identity on the platform, playing preferences and privacy, and present skill information honestly, without implying official ratings or exposing data beyond what the player consented to.
@@ -21,7 +21,7 @@ Verified identity (REQ-001). Privacy notice and consent text approved for the fi
 
 ## 5. Main flows
 **Edit profile:** player edits fields → server validates → saves with version → audit only for privileged changes.  
-**Visibility:** each field set has a visibility (`private`, `friends`, `public`) **[PROPOSED]**; every read resolves viewer relationship server-side and returns only permitted fields (T1-AC-027). Default for new profiles is the most private setting **[OD-1]**.  
+**Visibility:** each field set has a visibility (`private`, `friends`, `public`) **[PROPOSED]**; every read resolves viewer relationship server-side and returns only permitted fields (T1-AC-027). Default for new profiles is the most private setting that still lets bookings work, meaning the minimum booking fields (T1-AC-144) **[OD-1]**.  
 **Rating display:** a rating always shows its source type: `self_declared`, `platform_estimated` or `externally_verified` (BR-009). The platform never labels its own estimate as an official rating (T1-AC-028).  
 **Block/report:** blocking removes mutual discovery, messaging and open-match interaction (T1-AC-029); reports create a moderation item (REQ-018).
 
@@ -74,6 +74,24 @@ Given a profile is requested by a viewer through any API (profile, search, open 
 
 ### T1-AC-148
 Given a user's declared age is under the approved threshold, when they try to enable public profile or matching, then the action is blocked until the minors policy (ADR-011) permits it.
+
+### T1-AC-293
+Given a user is not the owner of a profile, when they try to edit it through any endpoint, then the request is denied and no field changes. **[PROPOSED]**
+
+### T1-AC-294
+Given a caller requests player profiles, when identifiers are guessed or iterated, then no caller can list or scrape profiles beyond what the search rules and each profile's visibility allow, and identifiers are not guessable. **[PROPOSED]**
+
+### T1-AC-295
+Given a player changes a visibility setting, when any later read occurs (profile endpoint, search read model, caches), then the new setting applies, within the freshness bound set for REQ-004. **[PROPOSED]**
+
+### T1-AC-296
+Given a rating record exists, when it is corrected, then a new record is created with its own effective date and the old record is kept; only the system or an authorised process creates `platform_estimated` or `externally_verified` records. **[PROPOSED]**
+
+### T1-AC-297
+Given a platform administrator has no elevated access, when they request a player's profile, then only fields their function allows are returned; any wider read goes through elevation (REQ-022) and is audited. **[PROPOSED]**
+
+### T1-AC-298
+Given a user reports a profile, when the report is saved, then a moderation item is created and the reporter's identity is not disclosed to the reported user. **[PROPOSED]**
 
 ## 12. Test cases
 Visibility matrix (field group × relationship × viewer role); block symmetry across discovery, messaging and open matches; rating label presence in every rendering; cross-endpoint visibility parity; DSR export contains profile data; age-gate behaviour; moderation access audit.

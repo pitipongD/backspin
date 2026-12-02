@@ -3,8 +3,8 @@
 **Domain:** Draw & Seeding  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Seeding, bye and replacement policies are defined by the event's approved rule profile (ADR-008, open); this document defines how the platform records, reproduces and audits whatever policy is chosen.  
-**Business rules:** BR-010, BR-011, BR-016 (AI draft), BR-001  
-**Decisions:** ADR-008
+**Business rules:** BR-010, BR-011, BR-016 (AI draft), BR-001, BR-015 (notices), BR-017  
+**Decisions:** ADR-008 (Open), ADR-009 (seeds from an external rating, OD-4; Open)
 
 ## 1. Purpose
 Generate competition draws deterministically from frozen entries and a recorded rule profile, algorithm version and seed; require human approval before publication; and handle post-publication changes with full version history and notification.
@@ -81,6 +81,24 @@ Given a draw is produced by AI or an automated suggestion, when it is saved, the
 
 ### T1-AC-166
 Given a draw is published, when any user without the authorised role attempts to alter it, then the request is denied and audited.
+
+### T1-AC-311
+Given a draft draw exists for a category version, when a second generation is requested concurrently, then exactly one active draft exists and the other request receives a conflict. **[PROPOSED]**
+
+### T1-AC-312
+Given a draw is a draft, when a player requests it, then it is not returned; players read published draws only. **[PROPOSED]**
+
+### T1-AC-313
+Given a draw is to be published, when publication runs, then an approval record is required and publication is atomic: the whole draw becomes visible or nothing does. **[PROPOSED]**
+
+### T1-AC-314
+Given a stored draw, when it is reproduced, then the algorithm version recorded with it is still runnable and the same input hash and seed give the same draw. **[PROPOSED]**
+
+### T1-AC-315
+Given a user without the organizer role, or an organizer of another event, when they read or edit a draft draw, then the request is denied. **[PROPOSED]**
+
+### T1-AC-316
+Given a draw is generated, approved, published or revised, when the action commits, then an append-only audit event is persisted, including discarded drafts. **[PROPOSED]**
 
 ## 12. Test cases
 From `TEST_STRATEGY.md`: draw sizes 2, 3, 4, 5, 8, 16, 32 and irregular counts; byes and seed placement per approved policy; withdrawals before and after publication; round-robin tie-break ordering; doubles identity validation. Plus: reproducibility across releases (golden files); concurrent generation; format-unsupported rejection; revision history integrity; notification fan-out.

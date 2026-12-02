@@ -43,6 +43,11 @@ I did not write these ACs. Gaps 1, 2, 3, 4, 5, 7, 9, 10 can be drafted after C1 
 - **Telemetry** expects zero determinism-check failures. Make that a release gate, not only a metric.
 - **AI.** AC-165 and BR-016 are consistent. As in REQ-010, an AI tool should not be able to call approve or publish.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-015 and BR-017, marks ADR-008 Open and cites ADR-009 (OD-4).
+- Gaps 3, 4, 5, 7, 9, 10: added proposed T1-AC-311 to 316 (concurrent generation, draft visibility, approval and atomic publish, reproducing old draws, isolation, audit).
+- Not done: gaps 1, 2 (wait for C1, C2), 6, 8, 11 and C1 to C8 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-012 yet.
 1. **Now (wording):** correct the header (ADR-008 Open, mention ADR-009) and the BR links in §1.

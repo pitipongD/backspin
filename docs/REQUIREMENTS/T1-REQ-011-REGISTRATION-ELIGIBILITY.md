@@ -3,8 +3,8 @@
 **Domain:** Registration & Eligibility  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Eligibility criteria come from the event's rule profile (ADR-008, open), not from this document.  
-**Business rules:** BR-011, BR-010, BR-001, BR-006 (entry payment)  
-**Decisions:** ADR-008, ADR-009 (rating use in eligibility), ADR-011 (minors)
+**Business rules:** BR-011, BR-010, BR-001, BR-006 (entry payment), BR-015 (notices)  
+**Decisions:** ADR-008, ADR-009 (rating use in eligibility), ADR-011 (minors); all three are Open
 
 ## 1. Purpose
 Accept valid tournament entries, enforce capacity atomically, verify eligibility and doubles partner details, manage waitlists and withdrawals, and keep payment status independent from eligibility status.
@@ -27,7 +27,7 @@ Event is `registration_open` with a frozen configuration (REQ-010). Player has a
 **Withdrawal:** before and after draw handled per rule profile (replacement, lucky loser, walkover); effects on payment per event cancellation terms.  
 **Exception:** out-of-eligibility entry is rejected or routed to an authorised exception process with reason and audit (T1-AC-037).
 
-**[PROPOSED] entry statuses:** `pending`, `waitlisted`, `confirmed`, `withdrawn`, `rejected`. `eligibility_status` (`eligible`, `ineligible`, `exception_approved`, `under_review`) and `payment_status` are separate fields (BR-011).
+**[PROPOSED] entry statuses:** `pending`, `waitlisted`, `confirmed`, `withdrawn`, `rejected`, `expired` (payment or hold lapsed), `awaiting_partner` (doubles entry waiting for the partner). `eligibility_status` (`eligible`, `ineligible`, `exception_approved`, `under_review`) and `payment_status` are separate fields (BR-011).
 
 ## 6. Alternate and failure flows
 - Capacity reached: waitlist if enabled, else clear rejection.
@@ -82,6 +82,18 @@ Given a withdrawal occurs before or after draw publication, when processed, then
 
 ### T1-AC-160
 Given a doubles invitation is not accepted before its expiry, when the expiry passes, then the entry does not hold capacity beyond the configured window.
+
+### T1-AC-307
+Given the data an eligibility rule needs is missing, when eligibility is evaluated, then the entry goes to `under_review` and is never auto-approved, and evaluation uses stored server data, never client claims. **[PROPOSED]**
+
+### T1-AC-308
+Given an entry request repeats an idempotency key with a different payload, when it is processed, then it is rejected as a conflict and no entry is created or changed. **[PROPOSED]**
+
+### T1-AC-309
+Given a player or organizer acts on an entry, when the request is processed, then players reach only their own entries and organizers only entries of their own event. **[PROPOSED]**
+
+### T1-AC-310
+Given an eligibility decision, exception or withdrawal is made, when it commits, then actor, reason and time are recorded in an append-only audit event. **[PROPOSED]**
 
 ## 12. Test cases
 Concurrent last-slot registration; waitlist ordering and expiry; doubles invitation lifecycle; duplicate and conflicting-category entries; eligibility matrix (age, category, skill) per rule profile; payment-independent eligibility; withdrawal before and after draw; exception workflow audit; idempotent entry writes.

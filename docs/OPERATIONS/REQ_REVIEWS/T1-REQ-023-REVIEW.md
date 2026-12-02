@@ -59,6 +59,11 @@ I did not write these ACs. Gaps 1 to 10, 13 to 15 can be drafted after C1 and C2
 - **Telemetry.** Fine. Keep device identifiers hashed and out of general telemetry.
 - **Stores.** Store accounts, signing and release ownership (OD-3, DR-42) need a named owner before any app is built; this review does not choose one.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header marks ADR-003 and ADR-004 Open, adds ADR-005, BR-001 and BR-017, and says which ACs apply to a native app only. The references to T1-AC-024 (REQ-007) and T1-AC-055 (REQ-017) were checked and are correct cross-references.
+- Gaps 3, 4, 5, 6, 8, 13, 14, 15: added proposed T1-AC-345 to 352 (token wipe, device registration, push permission, deep link, offline writes, crash reports, audit, isolation).
+- Not done: gaps 1, 2, 7, 9, 10, 11, 12, 16 and C1 to C14 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-023 yet.
 1. **Now (wording):** correct the BR links in §1, check the AC-024 and AC-055 references, mark ADR-003 and ADR-004 as Open, add ADR-005, and split §3 and §11 into "web" and "app" ACs (C1, C2).

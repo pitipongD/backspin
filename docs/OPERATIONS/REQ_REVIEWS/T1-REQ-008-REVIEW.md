@@ -41,6 +41,11 @@ I did not write these ACs. Gaps 3, 4, 5, 6, 7 can be drafted now. Gaps 1, 8, 9, 
 - **Phase.** Nothing here is needed for Phase 1. REQ-009 and REQ-011 both depend on it, so DR-40 should be decided before them.
 - **Languages and locale** feed REQ-017 template choice (AC-107); say that the language field is the source.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header marks ADR-009 and ADR-011 as Open and notes that BR-017 has no AC here; §5 default now matches AC-144 (most private setting that still lets bookings work).
+- Gaps 3, 4, 5, 6, 7: added proposed T1-AC-293 to 298 (profile ownership, enumeration, visibility change on next read, rating history, platform access, reports).
+- Not done: gap 2 (upload rules), gaps 1, 8, 9, 10 (DR-21, DR-40), C1 to C6 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-008 yet.
 1. **Now (wording):** correct the header (ADR-009 and ADR-011 Open, BR-017 note) and make C1 consistent once Product picks the default.

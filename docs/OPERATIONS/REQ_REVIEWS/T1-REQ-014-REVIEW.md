@@ -55,6 +55,11 @@ I did not write these ACs. Gaps 2, 3, 4, 5, 6, 7, 11, 12 and 16 can be drafted n
 - **Telemetry.** Fine. Keep player names out of the live-feed lag and conflict metrics.
 - **Match integrity.** The scope excludes video and line-calling. Betting and match-fixing risk is not mentioned (Master Spec §7 excludes gambling, but a live public score feed is a possible input to it). Decide whether Security wants a note.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header replaces BR-014 by BR-015 and explains that BR-014 does not define tournament disputes; §14 says REQ-018 has no tournament dispute tooling; header marks ADR-008 Open and adds ADR-013.
+- Gaps 2, 3, 4, 5, 6, 7, 11, 12 (partly), 16: added proposed T1-AC-325 to 333 (completion, rebuild, properties, scorer assignment, verify and publish, immutability, isolation, audit, AI limit).
+- Not done: gaps 1, 8, 9, 10, 13, 14, 15 (DR-35, DR-36, DR-39, DR-52) and C1 to C11 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-014 yet.
 1. **Now (wording):** fix the BR-014 and REQ-018 references (C1), add BR-015, BR-017, ADR-013 and mark ADR-008 as Open (C12), and correct the BR links in §1.

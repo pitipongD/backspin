@@ -56,6 +56,11 @@ I did not write these ACs. Gaps 2 to 10, 12, 13 and 16 can be drafted now. Gap 1
 - **Telemetry.** Fine. Do not let telemetry carry report content or filters that identify a player.
 - **Region.** Exports stored with a signed link depend on ADR-005; decide before enabling production exports.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-006 and marks ADR-005 Open.
+- Gaps 2 to 10, 13, 16: added proposed T1-AC-334 to 344 (period boundaries, money, prior-period adjustments, incomplete data, read-model lag, export limits and access, isolation, audit, definitions, AI limit).
+- Not done: gaps 1, 11, 12, 14, 15 (OD-1, OD-3, C2, DR-52, UX) and C1 to C12 decisions, including the export permission name.
+
 ## 5. Recommendation
 Do not approve REQ-019 yet.
 1. **Now (wording):** add BR-001, BR-006 and BR-017 to the mapped ACs in §1, state which part of BR-018 AC-058 uses, mark ADR-005 as Open, and name the permission for exports.

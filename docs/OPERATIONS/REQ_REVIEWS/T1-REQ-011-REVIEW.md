@@ -45,6 +45,11 @@ I did not write these ACs. Gaps 2, 4, 5, 6, 7, 8, 11 can be drafted after C1 and
 - **Telemetry** is fine; keep names out of it.
 - **Priority.** Decide DR-37 together with DR-36 and DR-35 before building REQ-010 to REQ-014.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header adds BR-015 and marks ADR-008, 009 and 011 Open; §5 status list now has `expired` and `awaiting_partner` (C2, proposed).
+- Gaps 4, 7, 8, 11: added proposed T1-AC-307 to 310 (missing eligibility data, idempotency with a changed payload, ownership, audit).
+- Not done: gaps 1, 2, 3, 5, 6, 9, 10 (wait for C1, C7, DR-37, DR-04, DR-34) and C1, C3 to C10 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-011 yet.
 1. **Now (wording):** add `expired` and an incomplete state (C2), correct the header (ADR status) and the BR links in §1.

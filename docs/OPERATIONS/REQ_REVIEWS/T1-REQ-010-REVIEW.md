@@ -46,6 +46,11 @@ I did not write these ACs. Gaps 2, 3, 4, 8, 9, 10, 11, 12 can be drafted after C
 - **Telemetry** is fine; "event setup time" matches Master Spec §12.
 - **Priority.** DR-35 (engine scope for the first release) should be decided before building any of REQ-010 to REQ-014.
 
+## 4a. Step 1 applied (2026-12-02)
+- Wording: header says BR-013 means only that a rule profile carries scoring settings, adds BR-015, and marks ADR-008 Open and the DR-55 point.
+- Gaps 2, 3, 4, 8, 9, 10, 11, 12: added proposed T1-AC-299 to 306 (state transitions, rule profile pinning, category validation, ownership, version conflict, audit, AI limit, money).
+- Not done: gaps 1, 5, 6, 7 (DR-36, DR-37, DR-38) and C1 to C10 decisions.
+
 ## 5. Recommendation
 Do not approve REQ-010 yet.
 1. **Now (wording):** correct the header (ADR-008 Open, BR-013) and the BR links in §1; align C5 and C10 once Product answers.

@@ -3,8 +3,8 @@
 **Domain:** Tournament Setup  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Contains no tournament rules: formats, scoring, eligibility and tie-breaks come from an approved, versioned rule profile (ADR-008, still open). The platform must not invent or approximate rules.  
-**Business rules:** BR-010, BR-001, BR-013 (rule profile determines scoring), BR-016 (AI drafts)  
-**Decisions:** ADR-008 (rule profiles), ADR-013 (cross-tenant court use), ADR-014
+**Business rules:** BR-010, BR-001, BR-013 (a selected rule profile carries its scoring settings; scoring itself is REQ-014), BR-015 (notices), BR-016 (AI drafts)  
+**Decisions:** ADR-008 (rule profiles, Open), ADR-013 (cross-tenant court use), ADR-014 (both accepted; the RLS point for cross-tenant rows is open, DR-55)
 
 ## 1. Purpose
 Let an authorised organizer create, configure and publish a tournament with a versioned rule profile, categories, fees, venues and schedule window, and freeze that configuration when registration opens, with controlled and notified amendments.
@@ -81,6 +81,30 @@ Given an event is cancelled after paid entries exist, when the cancellation comm
 
 ### T1-AC-154
 Given an AI assistant proposes event configuration, when it is saved, then it remains a draft until a human organizer approves publication.
+
+### T1-AC-299
+Given a tournament is in a state, when a transition not in the approved state list is requested, then it is rejected and each accepted transition is recorded with actor and time. **[PROPOSED]**
+
+### T1-AC-300
+Given a tournament is published, when its rule profile is checked, then an approved profile version is required, the event stays pinned to that version, and later profile changes do not alter it. **[PROPOSED]**
+
+### T1-AC-301
+Given a category is saved, when it is validated, then capacity above zero is required, age and skill ranges must be valid and not contradictory, and duplicate categories are rejected. **[PROPOSED]**
+
+### T1-AC-302
+Given an organizer edits a tournament, when the request is processed, then only their own event is reachable and another tenant's event is denied. **[PROPOSED]**
+
+### T1-AC-303
+Given two edits to the same tournament, when the second carries a stale version, then it returns a version conflict and nothing is overwritten. **[PROPOSED]**
+
+### T1-AC-304
+Given a tournament is published, amended or cancelled, or an organizer is verified, when the action commits, then an append-only audit event is persisted. **[PROPOSED]**
+
+### T1-AC-305
+Given an AI tool acts in an organizer's session, when it requests publish, amend or cancel, then the request is refused; it can only create drafts (BR-016). **[PROPOSED]**
+
+### T1-AC-306
+Given fees are saved, when they are validated, then amounts are integer minor units with a currency, a free event is stated explicitly, and negative amounts are rejected. **[PROPOSED]**
 
 ## 12. Test cases
 State-transition table; rule-profile and format validation matrix; freeze enforcement and amendment versioning; notification of participants on amendment; court-grant revocation mid-event; cross-tenant event access; multi-venue event; event timezone display; cancellation with refunds; concurrent edit conflict.

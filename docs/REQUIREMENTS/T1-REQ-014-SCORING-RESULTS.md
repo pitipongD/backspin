@@ -3,8 +3,8 @@
 **Domain:** Scoring & Results  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Scoring formats and result semantics come from the event's rule profile (ADR-008, open). ITF Rules of Tennis are a reference baseline only (BR-013); verify the current rulebook for each sanctioned event.  
-**Business rules:** BR-013, BR-010, BR-014 (disputes), BR-017  
-**Decisions:** ADR-008
+**Business rules:** BR-013, BR-010, BR-015 (notices), BR-017. BR-014 covers platform reviews and disputes and does not define the tournament dispute workflow (see the REQ-014 review, C1)  
+**Decisions:** ADR-008 (Open), ADR-013 (event-scoped scorer roles)
 
 ## 1. Purpose
 Record match scores through a validated scoring engine, produce verified results, publish them, and handle corrections and disputes with a complete audit history.
@@ -89,6 +89,33 @@ Given a dispute is raised within the permitted window, when processed, then the 
 ### T1-AC-179
 Given live score is displayed publicly, when it is delayed or disputed, then the view states the last update time and that state, and never presents an unverified result as final.
 
+### T1-AC-325
+Given a match reaches the completion conditions of its scoring profile, when the engine evaluates it, then a result is drafted once and further points for that match are rejected. **[PROPOSED]**
+
+### T1-AC-326
+Given a match has score events, when its state is rebuilt from the event log, then the rebuilt state equals the stored state. **[PROPOSED]**
+
+### T1-AC-327
+Given each supported scoring profile, when property-based tests run, then no legal event sequence reaches an illegal state and replaying the same events always gives the same state. **[PROPOSED]**
+
+### T1-AC-328
+Given a user who is not the assigned scorer, or whose assignment was revoked, when they submit a score event, then it is denied. **[PROPOSED]**
+
+### T1-AC-329
+Given a result is to be published, when verification and publication run, then only an authorised official may do each, publication requires prior verification, and publication is atomic. **[PROPOSED]**
+
+### T1-AC-330
+Given a published result, when an ordinary user tries to edit it directly, then the request is rejected and the result is unchanged. **[PROPOSED]**
+
+### T1-AC-331
+Given a player or organizer acts on a match, when the request is processed, then players reach only their own match and organizers only their own event. **[PROPOSED]**
+
+### T1-AC-332
+Given a result is verified, published or corrected, or a dispute is decided, when the action commits, then an append-only audit event is persisted. **[PROPOSED]**
+
+### T1-AC-333
+Given an AI tool acts for a user, when it tries to enter, verify, publish or correct a score, then the request is refused (BR-016). **[PROPOSED]**
+
 ## 12. Test cases
 From `TEST_STRATEGY.md`: score transition and property-based tests for each scoring profile; result correction audit and notification. Plus: duplicate and out-of-order events; concurrent scorers; each non-standard ending under a sample profile; offline sync reconciliation; immutable published results; correction impact on bracket; live feed reconnect; authorization (non-assigned scorer denied).
 
@@ -96,7 +123,7 @@ From `TEST_STRATEGY.md`: score transition and property-based tests for each scor
 Score entry latency, rejected-transition rate, correction and dispute rate (Master Spec §12), offline sync conflicts, live-feed lag.
 
 ## 14. Dependencies
-REQ-010, REQ-012, REQ-013, REQ-017, REQ-018 (disputes), REQ-021; ADR-008.
+REQ-010, REQ-012, REQ-013, REQ-017, REQ-018 (platform dispute tooling only; tournament result disputes have no owner yet, DR-36), REQ-021; ADR-008.
 
 ## 15. Open decisions
 - OD-1 Scoring profiles supported at launch.

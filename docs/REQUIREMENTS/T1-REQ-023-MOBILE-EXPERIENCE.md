@@ -2,9 +2,9 @@
 
 **Domain:** Mobile Experience  
 **Priority:** P1  
-**Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Native mobile implementation is blocked by ADR-003 (framework) and ADR-004 (identity).  
-**Business rules:** BR-004, BR-006 (server truth for payment), BR-015  
-**Decisions:** ADR-003 (mobile framework), ADR-004 (sessions)
+**Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Native mobile implementation is blocked by ADR-003 (framework) and ADR-004 (identity), both Open. **[PROPOSED]** T1-AC-185, 186, 188 and 345 to 347 apply to a native app only; the other ACs also apply to responsive web.  
+**Business rules:** BR-004, BR-006 (server truth for payment), BR-015, BR-001, BR-017  
+**Decisions:** ADR-003 (mobile framework, Open), ADR-004 (sessions, Open), ADR-005 (push provider region, Open)
 
 ## 1. Purpose
 Deliver a mobile-first player experience for the core booking, payment-recovery, tournament and notification journeys that behaves correctly on poor networks and never trusts client state over server state.
@@ -75,6 +75,30 @@ Given key player journeys (search, booking, payment status, notifications) are a
 
 ### T1-AC-190
 Given the app is closed or backgrounded during payment, when it resumes, then it displays the server-confirmed booking and payment state before allowing any retry.
+
+### T1-AC-345
+Given a user signs out or a device is revoked, when the app next runs, then stored authentication material is wiped and refresh follows the approved session design (ADR-004). **[PROPOSED]**
+
+### T1-AC-346
+Given a device is registered twice or a push token is used by another user after sign-out, when registration runs, then registration is idempotent and the previous binding of that token is removed. **[PROPOSED]**
+
+### T1-AC-347
+Given push permission is denied or the provider reports a token invalid, when notifications are sent, then the in-app notification list still works and invalid tokens are removed. **[PROPOSED]**
+
+### T1-AC-348
+Given a deep link carries a malformed or foreign identifier or an external redirect target, when it is opened, then it is denied generically with no open redirect, and a valid link survives sign-in. **[PROPOSED]**
+
+### T1-AC-349
+Given the device is offline, when the user tries a write action, then it is disabled with an explanation, cached content is labelled offline, and on reconnect authoritative state is fetched before any action. **[PROPOSED]**
+
+### T1-AC-350
+Given a crash or diagnostic report is created, when it is stored, then it contains no personal, authentication or payment data. **[PROPOSED]**
+
+### T1-AC-351
+Given a device is registered or revoked, when the action commits, then actor, device and time are recorded in an audit event. **[PROPOSED]**
+
+### T1-AC-352
+Given a mobile API call is made, when it is authorised, then the same server-side checks as web apply and a client-supplied role or tenant is ignored. **[PROPOSED]**
 
 ## 12. Test cases
 Responsive viewport matrix; network-loss and airplane-mode during hold, payment and confirmation; resume after background kill; deep link authorization; secure-storage inspection on test devices; push token lifecycle; version gate; accessibility audit (automated plus manual screen reader); low-end device performance; Thai and English rendering.

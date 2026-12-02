@@ -3,7 +3,7 @@
 **Domain:** Scheduling & Court Allocation  
 **Priority:** P1  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Rest intervals, weather policy and other event constraints come from the event's rule profile (ADR-008, open).  
-**Business rules:** BR-012, BR-010, BR-007 (notification of changes), BR-016 (AI draft)  
+**Business rules:** BR-012, BR-010, BR-015 (notification of changes), BR-016 (AI draft), BR-017  
 **Decisions:** ADR-014 (occupancy), ADR-013 (cross-tenant court grants), ADR-008
 
 ## 1. Purpose
@@ -81,6 +81,30 @@ Given a weather delay is declared, when the rule profile defines suspension and 
 
 ### T1-AC-172
 Given the same inputs and solver version, when a proposal is generated twice, then the result is identical (or differences are explained by a recorded seed).
+
+### T1-AC-317
+Given a schedule is checked, when a match uses a court that violates the constraints in BR-012 (availability, surface, lighting, capacity, maintenance or blackout), then the schedule is rejected or the match is flagged and cannot be published. **[PROPOSED]**
+
+### T1-AC-318
+Given a minimum rest interval comes from the rule profile, when two matches of one participant are scheduled, then exactly the minimum is allowed and less is rejected. **[PROPOSED]**
+
+### T1-AC-319
+Given the solver returns a partial result after the time limit, when it is shown, then it is labelled partial and cannot be published as a complete schedule. **[PROPOSED]**
+
+### T1-AC-320
+Given a `tournament_block` row is written, when the write is processed, then only the scheduling service may write it, direct writes by venues, consumers or API calls are denied, and every insert checks the court grant (ADR-014). **[PROPOSED]**
+
+### T1-AC-321
+Given a tournament block and a consumer hold target the same court and interval, when both commit concurrently, then exactly one succeeds. **[PROPOSED]**
+
+### T1-AC-322
+Given a match is rescheduled, when the request is processed, then only authorised users may do it, concurrent reschedules return a version conflict, and the match and its occupancy rows change in one transaction. **[PROPOSED]**
+
+### T1-AC-323
+Given a schedule is requested, when the caller is an organizer or venue manager, then organizers see only their own event and venue managers see only blocks on their own courts. **[PROPOSED]**
+
+### T1-AC-324
+Given a schedule is published or a match is rescheduled or delayed, when the action commits, then an append-only audit event is persisted. **[PROPOSED]**
 
 ## 12. Test cases
 Conflict matrix (player, team, court, official); rest-interval boundary; infeasibility reporting; court blocked after proposal; grant revocation; weather suspension and resume; concurrent reschedule; reproducibility; large-event solver performance and time-limit behaviour; notification fan-out.
