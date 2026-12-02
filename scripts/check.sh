@@ -24,6 +24,9 @@ export TEST_DATABASE_OWNER_URL="postgres://${POSTGRES_OWNER_USER}:${POSTGRES_OWN
 echo "== secret scan (working tree)"
 "$ROOT/scripts/secret-scan.sh" tree
 
+echo "== traceability (AC IDs and test tags)"
+"$ROOT/scripts/check-traceability"
+
 echo "== database: migrate and roles (needed by the Go integration tests)"
 "$ROOT/scripts/db.sh" migrate
 "$ROOT/scripts/db.sh" roles

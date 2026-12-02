@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Traceability check (draft; see docs/QA/TEST_STRATEGY.md and docs/QA/TRACEABILITY_MATRIX.md §1).
+#
+# Acceptance criteria (ACs) are defined by "### T1-AC-nnn" headings in docs/REQUIREMENTS/*.md.
+# Tests reference them with a tag such as "@T1-AC-015" in test names or comments.
+#
+# Fails (exit 1) when:
+#   - an AC ID is defined twice, or an ID is not three digits;
+#   - a requirement file mentions a full T1-AC-nnn ID that no heading defines;
+#   - a test file carries an @T1-AC-nnn tag for an ID that no heading defines;
+#   - a requirement whose Status line starts with "Approved" has an AC with no tagged test.
+# Reports (does not fail) ACs without a tagged test in requirements that are not yet Approved.
+# Use --strict to fail on every untagged AC regardless of requirement status.
+#
+# Uses only bash, grep, sed, sort and comm. No dependencies. Reads files only; writes nothing in the repo.
+set -euo pipefail
+
+STRICT=0
+case "${1:-}" in
+  "") ;;
+  --strict) STRICT=1 ;;
+  -h|--help) sed -n 2,16p "$0"; exit 0 ;;
+  *) echo "usage: $0 [--strict]" >&2; exit 2 ;;
+esac
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REQ_DIR="$ROOT/docs/REQUIREMENTS"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+fail=0
+
+# 1. Definitions: "### T1-AC-nnn" headings, one line "id<TAB>file" each.
+: >"$TMP/defs.tsv"
+for f in "$REQ_DIR"/T1-REQ-*.md; do
+  [ -e "$f" ] || { echo "no requirement files found in $REQ_DIR" >&2; exit 2; }
+  grep -E '^### T1-AC-[0-9]+' "$f" | sed -E 's/^### (T1-AC-[0-9]+).*/\1/' \
+    | while read -r id; do printf '%s\t%s\n' "$id" "$(basename "$f")"; done >>"$TMP/defs.tsv" || true
+done
+cut -f1 "$TMP/defs.tsv" | sort >"$TMP/defs.sorted"
+sort -u "$TMP/defs.sorted" >"$TMP/defs.ids"
+
+dups="$(uniq -d "$TMP/defs.sorted" || true)"
+if [ -n "$dups" ]; then
+  echo "FAIL: AC IDs defined more than once:" >&2; echo "$dups" | sed 's/^/  /' >&2; fail=1
+fi
+bad="$(grep -Ev '^T1-AC-[0-9]{3}$' "$TMP/defs.ids" || true)"
+if [ -n "$bad" ]; then
+  echo "FAIL: AC IDs that are not T1-AC-nnn (three digits):" >&2; echo "$bad" | sed 's/^/  /' >&2; fail=1
+fi
+
+# 2. Full IDs mentioned in requirement files but never defined.
+grep -rhoE 'T1-AC-[0-9]{3}' "$REQ_DIR" | sort -u >"$TMP/mentioned.ids" || true
+undefined_docs="$(comm -13 "$TMP/defs.ids" "$TMP/mentioned.ids")"
+if [ -n "$undefined_docs" ]; then
+  echo "FAIL: IDs mentioned in docs/REQUIREMENTS but not defined by a heading:" >&2
+  echo "$undefined_docs" | sed 's/^/  /' >&2; fail=1
+fi
+
+# 3. Tags in test files (backend, frontend, scripts tests); skip dependencies and build output.
+dirs=()
+for d in backend frontend tests; do [ -d "$ROOT/$d" ] && dirs+=("$ROOT/$d"); done
+find "${dirs[@]}" -type f \
+  \( -name '*_test.go' -o -name '*.test.ts' -o -name '*.test.tsx' -o -name '*.spec.ts' -o -name '*.spec.tsx' \
+     -o -path '*/tests/*' -name '*.sql' \) \
+  -not -path '*/node_modules/*' -not -path '*/dist/*' \
+  | sort >"$TMP/testfiles"
+: >"$TMP/tags.all"
+if [ -s "$TMP/testfiles" ]; then
+  xargs grep -hoE '@T1-AC-[0-9]+' <"$TMP/testfiles" 2>/dev/null | sed 's/^@//' >"$TMP/tags.all" || true
+fi
+sort -u "$TMP/tags.all" >"$TMP/tags.ids"
+unknown_tags="$(comm -13 "$TMP/defs.ids" "$TMP/tags.ids")"
+if [ -n "$unknown_tags" ]; then
+  echo "FAIL: tests reference unknown AC IDs:" >&2; echo "$unknown_tags" | sed 's/^/  /' >&2; fail=1
+fi
+
+# 4. Untagged ACs, per requirement; enforce only for Approved requirements (or all with --strict).
+total=$(wc -l <"$TMP/defs.ids" | tr -d ' ')
+tagged=$(comm -12 "$TMP/defs.ids" "$TMP/tags.ids" | wc -l | tr -d ' ')
+echo "ACs defined: $total; with at least one tagged test: $tagged; test files scanned: $(wc -l <"$TMP/testfiles" | tr -d ' ')"
+printf '%-34s %-12s %s\n' "requirement" "status" "untagged/total"
+for f in "$REQ_DIR"/T1-REQ-*.md; do
+  base="$(basename "$f")"
+  status="$(grep -m1 -E '^\*\*Status:\*\*' "$f" | sed -E 's/^\*\*Status:\*\* *//' || true)"
+  case "$status" in Approved*) approved=1; label=Approved ;; *) approved=0; label="${status%% *}"; label="${label:-unknown}" ;; esac
+  awk -F'\t' -v b="$base" '$2==b {print $1}' "$TMP/defs.tsv" | sort -u >"$TMP/req.ids"
+  n=$(wc -l <"$TMP/req.ids" | tr -d ' ')
+  missing="$(comm -23 "$TMP/req.ids" "$TMP/tags.ids")"
+  m=$( [ -n "$missing" ] && printf '%s\n' "$missing" | wc -l | tr -d ' ' || echo 0 )
+  printf '%-34s %-12s %s/%s\n' "${base%.md}" "$label" "$m" "$n"
+  if [ "$m" -gt 0 ] && { [ "$approved" -eq 1 ] || [ "$STRICT" -eq 1 ]; }; then
+    echo "FAIL: $base has $m AC(s) without a tagged test:" >&2
+    printf '%s\n' "$missing" | sed 's/^/  /' >&2
+    fail=1
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then echo "traceability check FAILED" >&2; exit 1; fi
+echo "traceability check passed"
