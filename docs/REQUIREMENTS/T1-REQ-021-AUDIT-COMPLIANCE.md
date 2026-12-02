@@ -3,8 +3,8 @@
 **Domain:** Audit & Compliance  
 **Priority:** P0  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
-**Business rules:** BR-017, BR-001 (support access), BR-006, BR-013 (result corrections), BR-016  
-**Decisions:** ADR-005 (hosting/data region), ADR-013; Thai legal review (PDPA) is a prerequisite and this document is not legal advice
+**Business rules:** BR-017, BR-001 (support access), BR-006, BR-013 (result corrections), BR-016 (these rules are covered by the audit ACs of REQ-001, 007, 014 and 020 and by the coverage list below)  
+**Decisions:** ADR-005 (hosting/data region, still Open), ADR-013 (accepted); Thai legal review (PDPA) is a prerequisite and this document is not legal advice
 
 ## 1. Purpose
 Record who did what to which resource and why for every privileged, financial, access-control and result-changing action; keep that record tamper-resistant; and run privacy rights, consent and retention in a traceable way.
@@ -21,7 +21,7 @@ Data classification and retention schedule exist (Phase 0 artefacts). Audit even
 
 ## 5. Main flows
 **Audit write:** a covered action runs in a transaction → audit event inserted in the same transaction → commit. If a covered privileged action cannot write its audit event, the action fails (T1-AC-110).  
-**Audit read:** authorized role queries by target, actor, tenant, time, action; every audit read of sensitive categories is itself recorded.  
+**Audit read:** authorized role queries by target, actor, tenant, time, action; reads of audit data are themselves recorded (T1-AC-116 says every read; whether only sensitive categories need it is to be confirmed).  
 **DSR:** request received → identity verified → classified (access, correction, deletion, restriction **[OD-2]**) → system locates data across modules → legal basis and retention exceptions evaluated → fulfilled, partly fulfilled with recorded exception, or refused with reason → requester notified → request closed with audit trail (T1-AC-065).  
 **Consent:** each consent captured with purpose, text version, timestamp, channel; withdrawal recorded and honoured by downstream modules (REQ-017).  
 **Retention:** scheduled job applies the approved period per data class; deletion/anonymisation is logged; legal hold suspends it.
@@ -60,7 +60,7 @@ Given a privileged, financial or result-changing action occurs, when it commits,
 Given a data subject request is received, when processed, then identity, legal basis, retention exceptions and outcome are tracked.
 
 ### T1-AC-066
-Given logs are emitted, when inspected, then secrets, payment credentials and unnecessary personal data are absent.
+Given logs are emitted, when inspected, then secrets, payment credentials and unnecessary personal data are absent; the test uses canary values (T1-AC-115).
 
 New:
 
@@ -84,6 +84,21 @@ Given synthetic canary values (fake tokens, card-like numbers, personal fields) 
 
 ### T1-AC-116
 Given a user reads or exports audit data, when it completes, then the reader, filters and time are themselves audited.
+
+### T1-AC-274
+Given the approved list of audited action classes, when each covered operation is exercised, then it emits exactly one audit event, and a test fails if an operation on the list does not. **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-275
+Given an audit event is written, when it is read, then it contains actor, action, target, timestamp, tenant, correlation ID and reason, and a privileged action without a reason is rejected (BR-017). **[PROPOSED]**
+
+### T1-AC-276
+Given an organization owner or other tenant user reads audit events, when the query runs, then only events within their tenant and the scope allowed by DR-24 are returned, and another tenant's events are never returned. **[PROPOSED]**
+
+### T1-AC-277
+Given a data subject request is received, when the requester's identity is not verified, then no data is released; and an access response never includes another person's personal data. **[PROPOSED]**
+
+### T1-AC-278
+Given a legal hold is placed or released, when it commits, then only an authorized role can do it, reason and actor are audited, and the retention job skips held records. **[PROPOSED]**
 
 ## 12. Test cases
 Audit coverage test per action class (every covered endpoint emits an event); fail-closed behaviour; permission denial on audit mutation; tamper detection if hash chaining is adopted; DSR end-to-end with retention exceptions; consent withdrawal propagation; retention job dry-run and legal-hold skip; log scanning in CI with canaries; tenant-scoped audit visibility.

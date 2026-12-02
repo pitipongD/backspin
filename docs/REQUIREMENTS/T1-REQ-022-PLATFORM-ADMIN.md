@@ -4,7 +4,7 @@
 **Priority:** P0  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
 **Business rules:** BR-001 (support access), BR-006 (refund/payout approval), BR-016, BR-017, BR-018  
-**Decisions:** ADR-002 (merchant model), ADR-004 (MFA/sessions), ADR-013
+**Decisions:** ADR-002 (merchant model) and ADR-004 (MFA/sessions) are still Open; ADR-013 is accepted
 
 ## 1. Purpose
 Give platform staff controlled tools to approve suppliers, configure marketplace fees, access tenant data in exceptional cases, suspend abusive accounts and manage runtime settings, with least privilege, approval and audit on every consequential step.
@@ -88,6 +88,24 @@ Given an approval is required (refund/payout above threshold, AI-proposed sensit
 
 ### T1-AC-122
 Given any admin endpoint is called without a platform role and satisfied MFA, when processed, then it is denied; flag and setting changes record before/after, actor and reason.
+
+### T1-AC-279
+Given two reviewers or approvers decide the same queue item concurrently, when both commit, then the first decision is kept and the second receives a conflict. **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-280
+Given a commission configuration is activated or a support elevation is approved, when the requester tries to approve it, then it is rejected; a different authorized person must decide (AUTHORIZATION_MATRIX §10 rule 2). **[PROPOSED]**
+
+### T1-AC-281
+Given a user, organization or venue is suspended or reinstated, when the action is submitted, then a reason is mandatory, repeating the same suspension has no further effect, and reinstatement is audited, notified and ends in the state the owning requirement defines. **[PROPOSED]**
+
+### T1-AC-282
+Given a feature flag or system setting was changed, when its version is reverted, then the previous value is restored and recorded; only the roles the matrix allows can change them. **[PROPOSED]**
+
+### T1-AC-283
+Given a reviewer opens a venue or organization submission or its documents, when the access happens, then an audit event is recorded. **[PROPOSED]**
+
+### T1-AC-284
+Given a user without the matrix role views delivery failures or reconciliation exceptions, when the request is made, then it is denied. **[PROPOSED]**
 
 ## 12. Test cases
 Role-by-endpoint matrix for `/admin/*`; elevation expiry timing; read-only vs write elevation; cross-tenant leakage after elevation expires; separation-of-duties for commission, refunds, payouts; concurrent review decisions; suspension session revocation; setting rollback; audit event for every admin mutation.

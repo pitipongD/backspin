@@ -4,7 +4,7 @@
 **Priority:** P0  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15). Targets in the Master Specification §11 are proposed objectives, not measured guarantees.  
 **Business rules:** BR-006 (provider outage safety), BR-015, BR-017 (log hygiene)  
-**Decisions:** ADR-005 (hosting/data region), ADR-007 (queue), ADR-015 (toolchain/CI)  
+**Decisions:** ADR-005 (hosting/data region, Open), ADR-007 (queue, accepted), ADR-015 (toolchain/CI, In review)  
 **Related documents:** `docs/OPERATIONS/PRODUCTION_READINESS.md`, `docs/QA/TEST_STRATEGY.md`
 
 ## 1. Purpose
@@ -66,7 +66,7 @@ New:
 Given a booking is created that later triggers a payment webhook and a notification, when logs and traces are searched by the correlation ID, then all three steps are found across API, worker and provider-adapter components.
 
 ### T1-AC-139
-Given a restore drill completes, when results are reported, then the achieved RPO and RTO are compared with targets and any shortfall creates a tracked remediation item.
+Given a restore drill completes, when results are reported, then the achieved RPO and RTO are compared with targets and any shortfall creates a tracked remediation item. This extends T1-AC-073.
 
 ### T1-AC-140
 Given an external dependency becomes slow or unavailable, when requests need it, then timeouts and circuit breaking bound latency and the system degrades as documented without violating booking or payment invariants.
@@ -79,6 +79,30 @@ Given liveness and readiness probes are called, when a critical dependency (data
 
 ### T1-AC-143
 Given an unexpected error occurs, when the response is returned, then it uses the standard error envelope with a correlation ID and no stack trace, secret or internal detail.
+
+### T1-AC-285
+Given backups are configured, when they are inspected, then they are encrypted, point-in-time recovery is available for the stated window, and each restore drill uses an isolated environment with synthetic or approved masked data. **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-286
+Given the telemetry backend is down, when requests arrive, then requests are served normally, logs and metrics are buffered or dropped with a counter, and no request is blocked by telemetry. **[PROPOSED]**
+
+### T1-AC-287
+Given the database fails over or is saturated, when writes are attempted, then readiness fails, load is shed, and no partial write is accepted. **[PROPOSED]**
+
+### T1-AC-288
+Given Redis is unavailable, when a request needs the cache or a rate limit, then the documented fallback applies, authentication and OTP rate limits are not disabled, and booking correctness is unaffected (the mechanism is the open point C3 of the review). **[PROPOSED]**
+
+### T1-AC-289
+Given the metrics endpoint exists, when it is requested from outside the internal network, then it is not reachable. **[PROPOSED]**
+
+### T1-AC-290
+Given alert rules exist, when they change, then the change is reviewed and version-controlled, each rule has a test with a synthetic metric series, and related alerts are grouped. **[PROPOSED]**
+
+### T1-AC-291
+Given a request carries a correlation ID, when the edge receives it, then a value with an invalid format or length is replaced by a generated ID and is not written to logs as received. **[PROPOSED]**
+
+### T1-AC-292
+Given the health or readiness endpoints are called by an unauthenticated caller, when they respond, then the body contains no dependency names, versions or connection details. **[PROPOSED]**
 
 ## 12. Test cases
 Trace propagation test across API → outbox → worker → provider mock; alert rule unit tests using synthetic metric series; chaos-style tests (database restart, Redis down, provider timeout, slow queries) verifying invariants; quarterly restore drill with measured times; load tests for popular-slot bursts recording p50/p95/p99, error rate, DB saturation and queue lag (`TEST_STRATEGY.md`); log scanning with canary secrets; probe behaviour under dependency failure.

@@ -4,7 +4,7 @@
 **Priority:** P0  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
 **Business rules:** BR-002, BR-003, BR-005, BR-018 (ranking disclosure, fees)  
-**Decisions:** ADR-012 (search/geospatial), ADR-006 (maps), ADR-014 (occupancy model feeds availability)
+**Decisions:** ADR-012 (search/geospatial) and ADR-006 (maps) are still Open, not decisions; ADR-014 (occupancy model feeds availability) is accepted
 
 ## 1. Purpose
 Help players find venues and courts that match area, date, time, surface and price, with honest availability, price basis and ranking disclosure.
@@ -52,10 +52,10 @@ Consumes: `venue.published|suspended|unpublished`, `court.status_changed`, `pric
 Existing (unchanged):
 
 ### T1-AC-012
-Given search filters for area, date, time, surface and price, when search executes, then results honor all supported filters and disclose timezone and price basis.
+Given search filters for area, date, time, surface and price, when search executes, then results honor all filters in §3 (area, date, time window, duration, surface, indoor/outdoor, facilities, price range) and disclose timezone and price basis.
 
 ### T1-AC-013
-Given a venue is suspended or unpublished, when public search runs, then its bookable inventory is excluded.
+Given a venue is in any status other than `published`, or has no active bookable court, when public search runs, then it is excluded (§3, §4); a venue that has just changed status is excluded within the freshness bound of T1-AC-123.
 
 ### T1-AC-014
 Given sponsored placement exists, when results display, then paid placement is clearly labeled and ranking policy is not misrepresented.
@@ -63,7 +63,7 @@ Given sponsored placement exists, when results display, then paid placement is c
 New:
 
 ### T1-AC-123
-Given a venue is suspended or unpublished, when the change commits, then it disappears from search results within the configured freshness bound and can never be returned afterwards from a stale cache or index.
+Given a venue is suspended or unpublished, when the change commits, then it disappears from search results within the configured freshness bound (OD-3, value not yet set) and is not returned after that bound from a stale cache or index.
 
 ### T1-AC-124
 Given a result shows an available slot, when the user selects it and the slot has since been taken, then the hold/quote step fails safely and the user sees updated availability.
@@ -78,7 +78,31 @@ Given a search index or read model is lost, when it is rebuilt from source table
 Given an anonymous client exceeds the search rate limit, when requests continue, then they are throttled without degrading service for others.
 
 ### T1-AC-128
-Given a user requests a page after the first, when the cursor is used, then results are stable (no duplicates or omissions caused by ordinary data churn) within the documented tolerance.
+Given a user requests a page after the first, when the cursor is used, then results are stable (no duplicates or omissions caused by ordinary data churn) within the tolerance documented in the API contract (to be set before approval); items unchanged during paging are never duplicated or omitted.
+
+### T1-AC-235
+Given availability is computed for search or the availability endpoint, when blocking occupancy exists (hold, booking in a blocking state, blackout, buffer or tournament use; ADR-014), then those intervals are not shown as free, and a hold whose expiry has passed is treated as free (BR-003, BR-004). **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-236
+Given a court is in status `draft`, `maintenance`, `suspended` or `archived`, or has no valid operating hours or no published price rule for the interval, when search runs, then that court's inventory is not shown as bookable (BR-002). **[PROPOSED]**
+
+### T1-AC-237
+Given a price is shown in results, when it is computed, then it comes only from published, effective price rules using the precedence of DR-28; if no rule applies, no price is shown and the slot is not offered. **[PROPOSED]**
+
+### T1-AC-238
+Given search filters are invalid (a past date, an inverted time window, an unsupported value), when the request is validated, then it is rejected with field errors and no search runs. **[PROPOSED]**
+
+### T1-AC-239
+Given organic results are ranked, when the same inputs are submitted twice with unchanged data, then the order is identical, the ranking inputs are disclosed where BR-018 requires, and paid placement is shown separately (extends T1-AC-014). **[PROPOSED]**
+
+### T1-AC-240
+Given a search returns no results, when relaxed suggestions are offered, then each suggestion is computed from real availability and none is invented. **[PROPOSED]**
+
+### T1-AC-241
+Given any caller reads a search response, when the response is inspected, then it contains only published, non-sensitive fields and no tenant-internal identifiers or other tenants' private data. **[PROPOSED]**
+
+### T1-AC-242
+Given the search index is unavailable, when a search is made, then the system uses the documented database-backed fallback or returns an explicit error, and never returns a venue removed longer ago than the freshness bound. **[PROPOSED]**
 
 ## 12. Test cases
 Filter matrix (area, date, time, duration, surface, price) with expected counts; timezone boundary cases; suspension propagation timing; sponsored labelling snapshot tests; ranking determinism for identical inputs; index rebuild equivalence; cursor stability under writes; availability vs concurrent booking race; Thai text search and normalisation; load test for evening peak search volume and p95 latency (target 800 ms, Master Spec §11); abuse and scraping tests.

@@ -3,7 +3,7 @@
 **Status:** Draft. Built by hand from the requirement files as of the Draft v2 P0 rewrite; no tests exist yet because there is no code, so every "Test status" is **Not started**. Re-generate or re-check whenever a requirement, business rule or acceptance criterion changes.  
 **Chain:** Master Spec outcome → Business Rule (BR) → Requirement (REQ) → Acceptance Criterion (T1-AC) → Test suite (`TEST_STRATEGY.md`) → automated test (tagged with the AC ID).  
 **Re-verified 2026-11-30 (script-assisted):** the AC lists in §3 match the `###  T1-AC-nnn` headings in all 24 requirement files exactly (220 ACs, no gaps, no duplicates, none referenced but undefined). The BR rows in §2 do not yet cover every AC; see §10.  
-**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs; five more proposed ACs (T1-AC-224 to 228) were added to REQ-002 in its review (`T1-REQ-002-REVIEW.md`), making 228; six more (T1-AC-229 to 234, REQ-003, `T1-REQ-003-REVIEW.md`) make 234. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
+**Update 2026-12-02:** three proposed ACs (T1-AC-221 to 223) were added to REQ-001 in the review (`OPERATIONS/REQ_REVIEWS/T1-REQ-001-REVIEW.md`), so there are now 223 ACs; five more proposed ACs (T1-AC-224 to 228) were added to REQ-002 in its review (`T1-REQ-002-REVIEW.md`), making 228; six more (T1-AC-229 to 234, REQ-003, `T1-REQ-003-REVIEW.md`) make 234; 58 more (T1-AC-235 to 292, REQ-004 to 007, 017, 021, 022 and 024, mapped in §10.2) make 292. The 220 counts elsewhere in this file describe the 2026-11-30 state.  
 **Totals (historical text, superseded by the line above):** 190 acceptance criteria (T1-AC-001 to 190). 107 belong to the eleven rewritten P0 requirements (001–007, 017, 021, 022, 024); 71 belong to the eight rewritten P1 requirements (008, 010–014, 019, 023); 12 pre-existing ACs belong to the P2 requirements (009, 015, 016, 018, 020), now rewritten as Draft v2 with 30 additional ACs (T1-AC-191 to 220). The total after this change is 220; see §3 and §8 for per-requirement lists.  
 **Note:** the BR rows in §2 and gap list in §4 were written before the P1 rewrite. The P1 rewrite adds ACs that close or narrow G-09 to G-12, G-14, G-17 and G-19 (see the update table in §8); rows have not yet been re-verified line by line.
 
@@ -20,11 +20,11 @@
 | BR-001 | Identity and tenancy | 001, 002, 022 | 001–005, 008, 059, 069, 075–080, 117, 118, 221–223 | Security: authorization matrix, tenant escape | Covered |
 | BR-002 | Venue and court inventory | 002, 003, 004 | 006, 007, 009–011, 013, 081, 086–090, 224–226, 229–234 | Integration; Booking (maintenance conflict) | Partial: published price rule precondition has no AC (G-01) |
 | BR-003 | Availability and time | 003, 004, 005 | 012, 015, 018, 082, 091, 094, 097, 125 | Booking (adjacent, timezone/DST) | Partial: recurrence and horizon edge cases (G-02) |
-| BR-004 | Booking lifecycle | 005 | 015–019, 024, 091–096 | Booking | Partial: reschedule limits (G-03), pay-later/comped policy has no requirement (G-04) |
+| BR-004 | Booking lifecycle | 005 | 015–019, 024, 091–096, 100, 103, 124 | Booking | Partial: reschedule limits (G-03), pay-later/comped policy has no requirement (G-04) |
 | BR-005 | Pricing | 006, 004 | 020–022, 098–103, 125 | Unit (price calc), Booking | Covered (quote validity pending DR-08) |
-| BR-006 | Payments and refunds | 007, 024 | 023–026, 129–137, 140 | Payment | Partial: payout approval/beneficiary and chargebacks have no AC (G-05) |
-| BR-007 | Cancellation, reschedule, no-show | 003, 005, 006 | 019, 096, 099, 100 | Booking (policy snapshot) | Partial: venue/weather cancellation path and reschedule have no AC (G-03, G-06) |
-| BR-008 | Membership and packages | 015 | 049, 050 | — | Partial → addressed by AC-200 (G-07 narrowed); policy open (DR-44) |
+| BR-006 | Payments and refunds | 007, 024 | 023–026, 092, 129–137, 140 | Payment | Partial: payout approval/beneficiary and chargebacks have no AC (G-05) |
+| BR-007 | Cancellation, reschedule, no-show | 003, 005, 006 | 019, 096, 100 | Booking (policy snapshot) | Partial: venue/weather cancellation path and reschedule have no AC (G-03, G-06) |
+| BR-008 | Membership and packages | 015 | 049, 050, 098 | — | Partial → addressed by AC-200 (G-07 narrowed); policy open (DR-44) |
 | BR-009 | Player profile and matching | 008, 009 | 027–029 | — | Partial: junior/safeguarding (blocked by ADR-011) (G-08) |
 | BR-010 | Tournament configuration | 010, 012 | 033–035, 039–041 | Tournament | Partial: unsupported formats rejected, rule profile versioning (G-09) |
 | BR-011 | Registration and eligibility | 011 | 036–038 | Tournament | Partial: waitlist promotion, payment independent of eligibility, no silent organizer change (G-10) |
@@ -42,10 +42,10 @@
 | 001 | Identity & access | 001–005, 075–080, 221–223 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
 | 002 | Organization & venue | 006–008, 081–085, 224–228 | Integration, authz, E2E owner onboarding | Not started |
 | 003 | Court inventory | 009–011, 086–090, 229–234 | Integration (constraints), Booking (maintenance), E2E | Not started |
-| 004 | Discovery & search | 012–014, 123–128 | Integration, performance, contract | Not started |
-| 005 | Availability & booking | 015–019, 091–097 | Booking suite, concurrency, E2E player booking | Not started |
-| 006 | Pricing & policy | 020–022, 098–103 | Unit (property-based money), Booking | Not started |
-| 007 | Payments & ledger | 023–026, 129–137 | Payment suite, contract (webhooks), reconciliation | Not started |
+| 004 | Discovery & search | 012–014, 123–128, 235–242 | Integration, performance, contract | Not started |
+| 005 | Availability & booking | 015–019, 091–097, 243–250 | Booking suite, concurrency, E2E player booking | Not started |
+| 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | Not started |
+| 007 | Payments & ledger | 023–026, 129–137, 258–266 | Payment suite, contract (webhooks), reconciliation | Not started |
 | 008 | Player profile | 027–029, 144–148 | Authz, privacy | Not started |
 | 009 | Open match & community | 030–032, 191–196 | Integration, moderation, concurrency | Not started |
 | 010 | Tournament setup | 033–035, 149–154 | Tournament, authz | Not started |
@@ -55,14 +55,14 @@
 | 014 | Scoring & results | 045–048, 173–179 | Tournament (property-based scoring), offline sync | Not started |
 | 015 | Membership & packages | 049–050, 197–202 | Integration (ledger balance, property-based), concurrency | Not started |
 | 016 | Coaching & lessons | 051–052, 203–207 | Concurrency, payment split | Not started |
-| 017 | Notifications | 053–055, 104–109 | Integration (outbox, retry, dedupe), security (PII scan) | Not started |
+| 017 | Notifications | 053–055, 104–109, 267–273 | Integration (outbox, retry, dedupe), security (PII scan) | Not started |
 | 018 | Reviews & disputes | 056–057, 208–213 | Authz, moderation, evidence access | Not started |
 | 019 | Analytics & reporting | 058–060, 180–184 | Authz, export audit, reconciliation | Not started |
 | 020 | AI agent | 061–063, 214–220 | Security (tool authorization, prompt injection corpus) | Not started |
-| 021 | Audit & compliance | 064–066, 110–116 | Security, integration (retention), log scanning | Not started |
-| 022 | Platform administration | 067–069, 117–122 | Authz matrix, separation of duties | Not started |
+| 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | Not started |
+| 022 | Platform administration | 067–069, 117–122, 279–284 | Authz matrix, separation of duties | Not started |
 | 023 | Mobile experience | 070–071, 185–190 | E2E, resilience, accessibility | Not started |
-| 024 | Reliability & observability | 072–074, 138–143 | Non-functional (restore drill, chaos, load), integration (tracing) | Not started |
+| 024 | Reliability & observability | 072–074, 138–143, 285–292 | Non-functional (restore drill, chaos, load), integration (tracing) | Not started |
 
 ## 4. Gaps and proposed follow-up
 Gap items are not new requirements. Each needs a product or architecture decision, or a requirement rewrite, before an AC can be written. IDs are for tracking only.
@@ -158,7 +158,7 @@ Method: each AC was read in its requirement file and linked to a BR taken from t
 | REQ | AC → BR |
 |---|---|
 | 002 | 83 → BR-001; 84 → BR-001, BR-017; 85 → REQ-only (document scanning); 224, 225, 226 → BR-002; 227, 228 → REQ-only (added 2026-12-02 review) |
-| 004 | 123 → BR-002; 124 → BR-003; 126, 127, 128 → REQ-only (read model, rate limit, pagination) |
+| 004 | 123 → BR-002; 124 → BR-003, BR-004; 126, 127, 128 → REQ-only (read model, rate limit, pagination) |
 | 008 | 144, 145, 146, 148 → BR-009; 147 → BR-009, BR-001 |
 | 009 | 30, 31, 193, 196 → BR-009; 191 → BR-009, BR-001; 192 → BR-009 (concurrency, also REQ-only detail); 194 → BR-015; 195 → BR-017 |
 | 010 | 149, 150 → BR-010; 151, 152 → BR-010, BR-001; 153 → BR-010, BR-006; 154 → BR-016 |
@@ -171,13 +171,27 @@ Method: each AC was read in its requirement file and linked to a BR taken from t
 | 018 | 208, 209, 213 → BR-014; 210 → BR-014, BR-017; 211 → BR-014, BR-006; 212 → BR-014, BR-017 |
 | 019 | 58, 180 → BR-018; 181, 183 → REQ-only; 182 → BR-017; 184 → BR-001 |
 | 020 | 214, 215, 217, 218, 219 → BR-016; 216, 220 → BR-016, BR-017 |
-| 022 | 67 → BR-002; 119, 120 → BR-001; 122 → BR-001, BR-017 |
+| 022 | 67 → BR-002, BR-015, BR-017; 119 → BR-001, BR-015; 120 → BR-001; 122 → BR-001, BR-017 |
 | 023 | 70, 186, 189 → REQ-only; 71, 190 → BR-004, BR-006; 185, 187 → BR-001; 188 → BR-001, BR-015 |
-| 024 | 138 → BR-006, BR-015; 141 → BR-006; 72, 73, 74, 139, 142, 143 → REQ-only |
+| 024 | 138 → BR-006, BR-015; 141 → BR-006, BR-015; 143 → BR-017; 72, 73, 74, 139, 142 → REQ-only |
 
-Count: 16 ACs are REQ-only (70, 72–74, 85, 126–128, 139, 142, 143, 181, 183, 186, 189, 206) and 88 link to a BR. Reviewers should confirm in particular: 124 (BR-003 vs BR-004), 192 (concurrency), 67 (BR-002 vs BR-001) and 206 (a BR for coach verification is missing).
+Count: 15 ACs are REQ-only (70, 72–74, 85, 126–128, 139, 142, 181, 183, 186, 189, 206) and 89 link to a BR. Reviewers should confirm in particular: 124 (BR-003 vs BR-004), 192 (concurrency), 67 (BR-002 vs BR-001) and 206 (a BR for coach verification is missing).
 
 REQ-001, 003, 005, 006, 007, 017 and 021 are fully mapped. BR-008 to BR-014 rows remain stale until ADR-008 and the other open decisions are made.
+
+### 10.2 BR mapping of the ACs added in the 2026-12-02 reviews (proposed)
+ACs 221–234 are already in the §2 rows. ACs 235–292 are listed here only; the §2 rows are not yet updated for them. "REQ-only" means no BR covers the subject.
+
+| REQ | AC → BR |
+|---|---|
+| 004 | 235 → BR-003, BR-004; 236 → BR-002; 237 → BR-005; 238 → REQ-only; 239 → BR-018; 240 → REQ-only; 241 → BR-001; 242 → BR-002 |
+| 005 | 243, 244, 248 → BR-004; 245, 246 → BR-004, BR-006; 247 → BR-001; 249 → BR-004, BR-005, BR-007; 250 → BR-003 |
+| 006 | 251 → BR-002, BR-005; 252 → BR-005, BR-001; 253, 254 → BR-005; 255 → BR-001; 256 → BR-017; 257 → BR-005, BR-004 |
+| 007 | 258, 261, 262, 263, 264 → BR-006; 259 → BR-005, BR-006; 260 → BR-006, BR-007; 265 → BR-006, BR-017; 266 → BR-001, BR-006 |
+| 017 | 267, 269, 270, 271 → BR-015; 268 → BR-015, BR-001; 272, 273 → BR-015, BR-017 |
+| 021 | 274, 275, 277, 278 → BR-017; 276 → BR-017, BR-001 |
+| 022 | 279 → REQ-only; 280 → BR-001, BR-006, BR-018; 281 → BR-001, BR-015, BR-017; 282 → BR-017; 283 → BR-001, BR-017; 284 → BR-001. Also AC-121 → BR-006 (in addition to BR-016) |
+| 024 | 285, 286, 287, 289, 290, 291, 292 → REQ-only; 288 → BR-001 |
 
 ## 9. Update after the P2 rewrite
 | Gap | Status | New ACs | Remaining dependency |

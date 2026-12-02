@@ -18,7 +18,7 @@ Player (pays, receives refunds); venue owner (views settlements); finance approv
 **Out until decided:** payout execution method and beneficiary KYC (ADR-002); tax invoices and receipts (ADR-010); wallets/stored value; multi-currency.
 
 ## 4. Preconditions
-A valid booking hold/order exists with a server-calculated amount from an accepted quote (REQ-006). Provider credentials and webhook secrets are in the secret manager. For production: ADR-002 accepted and provider capabilities (PromptPay/Thai QR, cards, refunds, split settlement, webhooks, reconciliation data) confirmed in writing.
+A valid booking hold/order exists with a server-calculated amount from an accepted quote (REQ-006). Provider credentials and webhook secrets are in the secret manager. For production: ADR-002 accepted and provider capabilities (PromptPay/Thai QR, cards, refunds, split settlement, webhooks, reconciliation data) confirmed in writing. **[PROPOSED]** The mock adapter cannot be enabled in production (a configuration check, not a setting one person can change).
 
 ## 5. Main flows
 **Charge:** checkout request with idempotency key → create payment intent (amount, currency, reference, expiry) → provider payment session → user pays off-platform or on the provider page → provider webhook → inbox → verify signature (raw body), deduplicate event ID, validate amount/currency/reference → transaction: update payment, post ledger entries, emit outbox event → booking confirmation proceeds (REQ-005).  
@@ -98,6 +98,33 @@ Given a settlement period closes, when the statement is produced, then gross, di
 
 ### T1-AC-137
 Given a payment is received for a booking that cannot be confirmed, when processed, then the receipt is ledgered and routed to the approved refund path; no overlapping booking is created.
+
+### T1-AC-258
+Given a payment state change is requested, when the pair of states is not an allowed transition, then it is rejected and the state is unchanged; payment state is stored separately from booking state (BR-006). **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-259
+Given a payment intent is created, when its amount and currency are set, then they equal the booking's accepted quote total in THB; a client-supplied amount or currency is ignored and any other currency is rejected. **[PROPOSED]**
+
+### T1-AC-260
+Given a refund is requested, when its amount is calculated, then it comes from the booking's policy snapshot, total refunds for a payment never exceed the amount captured, and after an ambiguous provider response the provider is queried before any retry. **[PROPOSED]**
+
+### T1-AC-261
+Given an order already has an active payment intent, when another is requested, then no second active intent is created; and if a second payment for the same order succeeds, it is routed to the refund path and ledgered once. **[PROPOSED]**
+
+### T1-AC-262
+Given a webhook is received, when it is acknowledged to the provider, then it has first been durably persisted; and identical events delivered concurrently to several workers produce one transition and one ledger posting. **[PROPOSED]**
+
+### T1-AC-263
+Given the payment provider is unavailable or times out, when a customer is in checkout, then the booking stays `awaiting_payment` until expiry, no booking is confirmed without a verified event, and no second charge is created. **[PROPOSED]**
+
+### T1-AC-264
+Given a reconciliation exception is created, when it is handled, then it is queued with an owner and age, and it is resolved only by a recorded decision and compensating entries, never by editing ledger entries. **[PROPOSED]**
+
+### T1-AC-265
+Given a refund or payout is approved, or a reconciliation exception is resolved, when it commits, then requester, approver, amount, reason and time are recorded in the audit log. **[PROPOSED]**
+
+### T1-AC-266
+Given a player or venue finance user requests payment data that is not theirs (a player's own payments only; a venue's own organization settlements only), when processed, then access is denied and audited. **[PROPOSED]**
 
 ## 12. Test cases
 From `docs/QA/TEST_STRATEGY.md` payment suite: invalid signature, duplicate/out-of-order webhook, mismatches, provider timeout/retry, redirect without webhook, partial/full refund, refund retry, reconciliation mismatch, ledger balancing and immutable correction. Plus: concurrent identical webhooks across workers; webhook inbox crash recovery (acknowledge only after durable persistence); chargeback flow; settlement statement vs ledger equality; fee rounding property tests; late-payment path; cross-tenant settlement access; mock provider contract tests reusable against the real adapter.

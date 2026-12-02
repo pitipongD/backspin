@@ -4,7 +4,7 @@
 **Priority:** P0  
 **Status:** Draft v2 — **[PROPOSED]** = drafting suggestion; **[OD-n]** = open decision (section 15)  
 **Business rules:** BR-003, BR-004, BR-005, BR-006, BR-007  
-**Decisions:** ADR-014 (occupancy/concurrency), ADR-002 (payments), ADR-007 (job queue), ADR-013
+**Decisions:** ADR-014 (occupancy/concurrency), ADR-007 (job queue) and ADR-013 are accepted; ADR-002 (payments) is still Open
 
 ## 1. Purpose
 Show advisory availability, create atomic holds, and take a booking through confirmation, check-in, completion or termination, with no overlapping blocking reservation for a court and no duplicate charge.
@@ -112,6 +112,30 @@ Given check-in or no-show is attempted outside its configured window or by an un
 
 ### T1-AC-097
 Given availability or booking times are returned, when displayed, then UTC instants are accompanied by the venue timezone identifier and render in venue-local time.
+
+### T1-AC-243
+Given a booking status change is requested, when the pair of statuses is not in the §5 transition table, then it is rejected and the status is unchanged; and every accepted transition writes a `booking_events` row with actor, reason and time. **[PROPOSED]** *Added in the 2026-12-02 review.*
+
+### T1-AC-244
+Given a duplicate hold request arrives with the same idempotency key and payload, when processed, then the same hold is returned, no second hold or occupancy row is created, and the per-user hold cap is not counted twice. **[PROPOSED]**
+
+### T1-AC-245
+Given a customer cancels a booking in `awaiting_payment` while a verified payment for it arrives, when both are processed, then the booking is never both cancelled and confirmed, and any money received goes to the refund path (BR-006). **[PROPOSED]**
+
+### T1-AC-246
+Given the venue or court becomes unbookable between hold and payment, when payment is verified, then the booking is not confirmed, moves to `rejected` per §5, and money received follows the refund path. **[PROPOSED]**
+
+### T1-AC-247
+Given a player requests a booking they do not own, or staff of another venue request a booking, when processed, then access is denied and audited; staff see only bookings of venues for which they hold a function grant. **[PROPOSED]**
+
+### T1-AC-248
+Given a booking is entered by staff as walk-in, cash, pay-later or comped, when no verified payment exists, then it cannot reach `confirmed` until the policy of OD-8 is approved and applied (BR-004). Interim rule, to be replaced when OD-8 is written. **[PROPOSED]**
+
+### T1-AC-249
+Given a booking has stored its quote and policy snapshots, when prices, rules, policies or fees change afterwards, then the booking's snapshots, price and refund outcome do not change and no role can edit them. **[PROPOSED]**
+
+### T1-AC-250
+Given the availability endpoint is called, when it returns intervals, then they exclude all blocking occupancy and treat expired holds as free (T1-AC-235), and every instant carries the venue timezone (T1-AC-097). **[PROPOSED]**
 
 ## 12. Test cases
 From `docs/QA/TEST_STRATEGY.md` booking suite: simultaneous overlapping holds; adjacent intervals and buffers; hold-expiry vs payment race; duplicate booking/checkout; timezone boundaries; maintenance conflict; policy snapshot. Plus: expiry-on-write without worker; late payment per OD-2; idempotency payload mismatch; state-transition table (all valid/invalid pairs); load test of popular evening slots; availability-query latency against p95 target; cross-tenant booking access.
