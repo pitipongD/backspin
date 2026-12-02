@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Documentation
+- Draft `docs/OPERATIONS/DR-52-PLAYWRIGHT-AXE-DRAFT.md`: Playwright and axe proposal with a registry version check, limits of automated accessibility evidence for T1-AC-189, and decisions needed (browser download, viewports pending REQ-023 OD-2). Nothing installed or run.
 - Draft `docs/OPERATIONS/DR-52-FRONTEND-LINT-TEST-DRAFT.md`: ESLint and Vitest proposal with a registry compatibility check. Finding: `typescript-eslint` 8.74.0 declares support for TypeScript below 6.1 (repo uses 7.0.2) and `eslint-plugin-jsx-a11y` does not list ESLint 10; options recorded. Nothing installed or changed under `frontend/`.
 - Added `scripts/check-traceability` (bash, no dependencies): duplicate and undefined AC IDs, unknown `@T1-AC-nnn` test tags, and untagged ACs in Approved requirements. Run result: 220 ACs, 0 tagged, passes because no requirement is Approved; negative controls (unknown tag, duplicate ID, Approved requirement with no tags) each exit 1. Now a step of `check.sh`.
 - Draft DR-52 proposal (`docs/OPERATIONS/DR-52-QA-CI-PROPOSAL.md`): test tooling per layer, CI platform options, pipeline stages and gating. Proposal only; nothing installed, no versions checked.
