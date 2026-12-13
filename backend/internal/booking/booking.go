@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/pricing"
 )
@@ -111,7 +112,13 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 		versions[r.ID] = r.Version
 	}
 	quote, _ := json.Marshal(quoteSnapshot{Lines: toQuoteLines(lines, versions), TotalMinor: total, Currency: currency})
-	policy, _ := json.Marshal(policySnapshot{SlotMinutes: slot, BufferMinutes: buffer, HoldTTLSeconds: ttl, BookingHorizonDays: horizon, Cancellation: "not_defined"})
+	cancel := cancellation.NotDefined // no published policy: refunds after payment are refused until a person decides
+	if cp, err := cancellation.LoadPublished(ctx, tx, venue, in.Now); err != nil {
+		return Booking{}, err
+	} else if cp != nil {
+		cancel = cp.Snapshot()
+	}
+	policy, _ := json.Marshal(policySnapshot{SlotMinutes: slot, BufferMinutes: buffer, HoldTTLSeconds: ttl, BookingHorizonDays: horizon, Cancellation: cancel})
 
 	h, err := occupancy.CreateHold(ctx, tx, occupancy.HoldInput{CourtID: in.CourtID, SourceID: bookingID, Start: in.Start, End: in.End, Now: in.Now})
 	if err != nil {
@@ -274,11 +281,11 @@ type quoteSnapshot struct {
 }
 
 type policySnapshot struct {
-	SlotMinutes        int    `json:"slot_minutes"`
-	BufferMinutes      int    `json:"buffer_minutes"`
-	HoldTTLSeconds     int    `json:"hold_ttl_seconds"`
-	BookingHorizonDays int    `json:"booking_horizon_days"`
-	Cancellation       string `json:"cancellation"` // "not_defined" until REQ-006 cancellation policies exist
+	SlotMinutes        int             `json:"slot_minutes"`
+	BufferMinutes      int             `json:"buffer_minutes"`
+	HoldTTLSeconds     int             `json:"hold_ttl_seconds"`
+	BookingHorizonDays int             `json:"booking_horizon_days"`
+	Cancellation       json.RawMessage `json:"cancellation"` // the cancellation policy version in force, or "not_defined"
 }
 
 func toQuoteLines(lines []pricing.Line, versions map[string]int) []quoteLine {

@@ -117,7 +117,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN DELETE FROM payment_intents; RAISE EXCEPTION 'runtime role deleted a payment';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  BEGIN UPDATE payment_exceptions SET status = 'resolved'; RAISE EXCEPTION 'runtime role updated an exception';
+  BEGIN UPDATE payment_exceptions SET kind = 'amount_mismatch'; RAISE EXCEPTION 'runtime role changed an exception kind';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN DELETE FROM payment_exceptions; RAISE EXCEPTION 'runtime role deleted an exception';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;

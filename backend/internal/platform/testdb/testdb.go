@@ -22,8 +22,8 @@ const (
 // tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
-	"payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
-	"booking_events", "idempotency_keys", "bookings",
+	"refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
+	"booking_events", "idempotency_keys", "bookings", "cancellation_policies",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
 

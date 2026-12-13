@@ -1,0 +1,132 @@
+// Package cancellation holds versioned venue cancellation policies (BR-007, T1-REQ-006). A published version is
+// immutable; a change is a new version selected by its effective date (T1-AC-254). Bookings copy the version in force
+// into their policy snapshot (T1-AC-100), and refunds are calculated from that snapshot only.
+package cancellation
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// ErrInvalidPolicy is returned for a policy that fails Validate.
+var ErrInvalidPolicy = errors.New("cancellation: invalid policy")
+
+// NotDefined is the snapshot stored on a booking made while its venue had no published policy.
+var NotDefined = json.RawMessage(`"not_defined"`)
+
+// Tier says: when at least MinHoursBefore whole hours remain before the start, RefundPercent of the amount paid is
+// refunded to the customer.
+type Tier struct {
+	MinHoursBefore int `json:"min_hours_before"`
+	RefundPercent  int `json:"refund_percent"`
+}
+
+// Policy is one version of a venue's cancellation policy. CustomerTiers are ordered by MinHoursBefore, highest first.
+type Policy struct {
+	ID, VenueID, OrganizationID string
+	Version                     int
+	EffectiveFrom               time.Time
+	CustomerTiers               []Tier
+	VenueCancelRefundPercent    int
+}
+
+// Validate checks tier order and ranges.
+func Validate(p Policy) error {
+	if len(p.CustomerTiers) == 0 {
+		return fmt.Errorf("%w: at least one tier", ErrInvalidPolicy)
+	}
+	for i, t := range p.CustomerTiers {
+		if t.MinHoursBefore < 0 || t.RefundPercent < 0 || t.RefundPercent > 100 {
+			return fmt.Errorf("%w: tier %d out of range", ErrInvalidPolicy, i)
+		}
+		if i > 0 && t.MinHoursBefore >= p.CustomerTiers[i-1].MinHoursBefore {
+			return fmt.Errorf("%w: tiers must be strictly descending by hours", ErrInvalidPolicy)
+		}
+	}
+	if p.VenueCancelRefundPercent < 0 || p.VenueCancelRefundPercent > 100 {
+		return fmt.Errorf("%w: venue percent out of range", ErrInvalidPolicy)
+	}
+	return nil
+}
+
+type snapshot struct {
+	ID                       string `json:"policy_id"`
+	Version                  int    `json:"version"`
+	CustomerTiers            []Tier `json:"customer_tiers"`
+	VenueCancelRefundPercent int    `json:"venue_cancel_refund_percent"`
+}
+
+// Snapshot is the JSON stored in bookings.policy_snapshot.cancellation.
+func (p Policy) Snapshot() json.RawMessage {
+	b, _ := json.Marshal(snapshot{ID: p.ID, Version: p.Version, CustomerTiers: p.CustomerTiers, VenueCancelRefundPercent: p.VenueCancelRefundPercent})
+	return b
+}
+
+// ParseSnapshot reads a stored snapshot. The NotDefined marker gives a nil policy and no error.
+func ParseSnapshot(raw json.RawMessage) (*Policy, error) {
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		if s == "not_defined" {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("%w: unknown snapshot marker %q", ErrInvalidPolicy, s)
+	}
+	var sn snapshot
+	if err := json.Unmarshal(raw, &sn); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidPolicy, err)
+	}
+	p := Policy{ID: sn.ID, Version: sn.Version, CustomerTiers: sn.CustomerTiers, VenueCancelRefundPercent: sn.VenueCancelRefundPercent}
+	if p.Version <= 0 {
+		return nil, fmt.Errorf("%w: snapshot has no version", ErrInvalidPolicy)
+	}
+	if err := Validate(p); err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// Publish stores p as the next version of its venue's policy. Concurrent publishes serialise on the venue row. A zero
+// EffectiveFrom means now.
+func Publish(ctx context.Context, tx pgx.Tx, p Policy) (Policy, error) {
+	if err := Validate(p); err != nil {
+		return Policy{}, err
+	}
+	if p.EffectiveFrom.IsZero() {
+		p.EffectiveFrom = time.Now()
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM venues WHERE id = $1 FOR UPDATE`, p.VenueID); err != nil {
+		return Policy{}, err
+	}
+	tiers, _ := json.Marshal(p.CustomerTiers)
+	err := tx.QueryRow(ctx, `
+INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent)
+VALUES ($1, $2, (SELECT COALESCE(max(version), 0) + 1 FROM cancellation_policies WHERE venue_id = $2), 'published', $3, $4, $5)
+RETURNING id::text, version`, p.OrganizationID, p.VenueID, p.EffectiveFrom, tiers, p.VenueCancelRefundPercent).Scan(&p.ID, &p.Version)
+	return p, err
+}
+
+// LoadPublished returns the latest version whose effective date is not after at, or nil when there is none.
+func LoadPublished(ctx context.Context, tx pgx.Tx, venueID string, at time.Time) (*Policy, error) {
+	var p Policy
+	var tiers []byte
+	err := tx.QueryRow(ctx, `
+SELECT id::text, venue_id::text, organization_id::text, version, effective_from, customer_tiers, venue_cancel_refund_percent
+FROM cancellation_policies
+WHERE venue_id = $1 AND status = 'published' AND effective_from <= $2
+ORDER BY version DESC LIMIT 1`, venueID, at).Scan(&p.ID, &p.VenueID, &p.OrganizationID, &p.Version, &p.EffectiveFrom, &tiers, &p.VenueCancelRefundPercent)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(tiers, &p.CustomerTiers); err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
