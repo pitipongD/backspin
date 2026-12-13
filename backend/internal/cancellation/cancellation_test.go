@@ -115,3 +115,46 @@ func TestSnapshotRescheduleRoundTripAndOldFormat(t *testing.T) {
 		t.Fatalf("half-set snapshot: %v", err)
 	}
 }
+
+func TestValidate_CheckInWindow(t *testing.T) {
+	base := pol(Tier{0, 0})
+	ok := base
+	ok.CheckInOpensMinutes, ok.CheckInClosesMinutes = ip(30), ip(15)
+	if err := Validate(ok); err != nil {
+		t.Fatalf("valid window rejected: %v", err)
+	}
+	for name, mod := range map[string]func(p *Policy){
+		"only opens":      func(p *Policy) { p.CheckInOpensMinutes = ip(30) },
+		"only closes":     func(p *Policy) { p.CheckInClosesMinutes = ip(15) },
+		"negative opens":  func(p *Policy) { p.CheckInOpensMinutes, p.CheckInClosesMinutes = ip(-1), ip(15) },
+		"negative closes": func(p *Policy) { p.CheckInOpensMinutes, p.CheckInClosesMinutes = ip(30), ip(-1) },
+	} {
+		p := base
+		mod(&p)
+		if err := Validate(p); !errors.Is(err, ErrInvalidPolicy) {
+			t.Errorf("%s: want ErrInvalidPolicy, got %v", name, err)
+		}
+	}
+}
+
+func TestSnapshotCheckInWindowRoundTripAndOldFormat(t *testing.T) {
+	p := pol(Tier{0, 0})
+	p.ID, p.Version = "id", 5
+	if p.HasCheckInWindow() {
+		t.Fatal("no window set")
+	}
+	p.CheckInOpensMinutes, p.CheckInClosesMinutes = ip(30), ip(15)
+	got, err := ParseSnapshot(p.Snapshot())
+	if err != nil || got == nil || !got.HasCheckInWindow() || *got.CheckInOpensMinutes != 30 || *got.CheckInClosesMinutes != 15 {
+		t.Fatalf("round trip: %+v %v", got, err)
+	}
+	old := json.RawMessage(`{"policy_id":"x","version":1,"customer_tiers":[{"min_hours_before":0,"refund_percent":0}],"venue_cancel_refund_percent":100}`)
+	got, err = ParseSnapshot(old)
+	if err != nil || got == nil || got.HasCheckInWindow() {
+		t.Fatalf("old format: %+v %v", got, err)
+	}
+	bad := json.RawMessage(`{"policy_id":"x","version":1,"customer_tiers":[{"min_hours_before":0,"refund_percent":0}],"venue_cancel_refund_percent":100,"check_in_opens_minutes_before":30}`)
+	if _, err := ParseSnapshot(bad); !errors.Is(err, ErrInvalidPolicy) {
+		t.Fatalf("half-set snapshot: %v", err)
+	}
+}

@@ -41,10 +41,11 @@ ON CONFLICT (id) DO NOTHING;
 
 -- PLACEHOLDER cancellation policy for local development only (slice 3). The refund percentages and hours are
 -- invented to exercise the flow; the venue has not stated any. Replace with the venue's real values. The reschedule
--- values (once, 24 hours' notice) come from the Journey PDF and are also unconfirmed.
-INSERT INTO cancellation_policies (id, organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours)
+-- values (once, 24 hours' notice) come from the Journey PDF and are also unconfirmed. The check-in window (opens 30
+-- minutes before the start, closes 15 minutes after) is invented for local testing (OD-3 has no value).
+INSERT INTO cancellation_policies (id, organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours, check_in_opens_minutes_before, check_in_closes_minutes_after)
 VALUES ('5eed0000-0000-4000-8000-000000000031', '5eed0000-0000-4000-8000-000000000001', '5eed0000-0000-4000-8000-000000000002', 1, 'published', TIMESTAMPTZ '2026-01-01 00:00+07',
-        '[{"min_hours_before": 24, "refund_percent": 100}, {"min_hours_before": 0, "refund_percent": 0}]', 100, 1, 24)
+        '[{"min_hours_before": 24, "refund_percent": 100}, {"min_hours_before": 0, "refund_percent": 0}]', 100, 1, 24, 30, 15)
 ON CONFLICT (id) DO NOTHING;
 
 COMMIT;

@@ -74,6 +74,31 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
   END;
+  -- Slice 5: the check-in window is both-or-neither, non-negative and immutable once published.
+  BEGIN
+    INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, check_in_opens_minutes_before)
+      VALUES ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 4, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, 30);
+    RAISE EXCEPTION 'half-set check-in window accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, check_in_opens_minutes_before, check_in_closes_minutes_after)
+      VALUES ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 4, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, -1, 15);
+    RAISE EXCEPTION 'negative check-in window accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  INSERT INTO cancellation_policies (id, organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, check_in_opens_minutes_before, check_in_closes_minutes_after)
+    VALUES ('a8000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 4, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, 30, 15);
+  BEGIN
+    UPDATE cancellation_policies SET check_in_opens_minutes_before = 60 WHERE id = 'a8000000-0000-0000-0000-000000000004';
+    RAISE EXCEPTION 'published check-in window edited';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE cancellation_policies SET check_in_closes_minutes_after = 60 WHERE id = 'a8000000-0000-0000-0000-000000000004';
+    RAISE EXCEPTION 'published check-in close edited';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+  END;
   UPDATE cancellation_policies SET status = 'retired' WHERE id = 'a8000000-0000-0000-0000-000000000001';
   BEGIN
     UPDATE cancellation_policies SET status = 'published' WHERE id = 'a8000000-0000-0000-0000-000000000001';
