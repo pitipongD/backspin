@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/ledger"
@@ -66,6 +67,9 @@ func CancelBooking(ctx context.Context, tx pgx.Tx, in CancelInput) (CancelResult
 		if _, err := tx.Exec(ctx, `UPDATE payment_intents SET status = 'cancelled' WHERE booking_id = $1 AND status = 'created'`, b.ID); err != nil {
 			return CancelResult{}, err
 		}
+		if err := auditCancel(ctx, tx, b, in, map[string]any{"previous_status": string(b.Status)}); err != nil {
+			return CancelResult{}, err
+		}
 		return CancelResult{BookingStatus: booking.Cancelled}, nil
 	case booking.Confirmed:
 		var raw []byte
@@ -101,10 +105,23 @@ func CancelBooking(ctx context.Context, tx pgx.Tx, in CancelInput) (CancelResult
 				return CancelResult{}, err
 			}
 		}
+		detail := map[string]any{"previous_status": string(booking.Confirmed), "paid_minor": paid, "refund_amount_minor": calc.AmountMinor, "refund_percent": calc.Percent, "policy_version": policy.Version}
+		if res.RefundID != "" {
+			detail["refund_id"] = res.RefundID
+		}
+		if err := auditCancel(ctx, tx, b, in, detail); err != nil {
+			return CancelResult{}, err
+		}
 		return res, nil
 	default:
 		return CancelResult{}, fmt.Errorf("%w: %s -> %s", booking.ErrInvalidTransition, b.Status, booking.Cancelled)
 	}
+}
+
+func auditCancel(ctx context.Context, tx pgx.Tx, b booking.Booking, in CancelInput, detail map[string]any) error {
+	detail["initiator"] = string(in.Initiator)
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: b.OrganizationID, ActorID: in.ActorID, Action: audit.BookingCancel, TargetType: "booking",
+		TargetID: b.ID, Reason: in.Reason, At: in.Now, Detail: detail})
 }
 
 // RefundForException requests a full refund of a receipt that could not confirm its booking (late_payment
@@ -192,10 +209,14 @@ func CompleteRefund(ctx context.Context, tx pgx.Tx, refundID, staffID, transferR
 		return err
 	}
 	if r.kind == "late_payment" {
-		_, err = tx.Exec(ctx, `UPDATE payment_exceptions SET status = 'resolved', resolved_at = $3, resolution = $4
-WHERE payment_id = $1 AND organization_id = $2 AND kind = 'late_payment' AND status = 'open'`, r.paymentID, r.orgID, now, "refunded by refund "+r.id)
+		if _, err := tx.Exec(ctx, `UPDATE payment_exceptions SET status = 'resolved', resolved_at = $3, resolution = $4
+WHERE payment_id = $1 AND organization_id = $2 AND kind = 'late_payment' AND status = 'open'`, r.paymentID, r.orgID, now, "refunded by refund "+r.id); err != nil {
+			return err
+		}
 	}
-	return err
+	// The bank transfer reference stays in the refund row; it is deliberately not copied into the audit event.
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: r.orgID, ActorID: staffID, Action: audit.RefundComplete, TargetType: "refund", TargetID: r.id,
+		Reason: "refund transferred to the customer", At: now, Detail: map[string]any{"booking_id": r.bookingID, "amount_minor": r.amount, "kind": r.kind}})
 }
 
 type refundRecord struct {
@@ -238,12 +259,18 @@ func decide(ctx context.Context, tx pgx.Tx, refundID, deciderID, rejection strin
 	if deciderID == r.requestedBy {
 		return ErrSelfApproval
 	}
+	action, reason := audit.RefundApprove, "refund approved by a second person"
 	if approve {
 		_, err = tx.Exec(ctx, `UPDATE refunds SET status = 'approved', decided_by = $2, decided_at = $3 WHERE id = $1`, r.id, deciderID, now)
 	} else {
 		_, err = tx.Exec(ctx, `UPDATE refunds SET status = 'rejected', decided_by = $2, decided_at = $3, rejection_reason = $4 WHERE id = $1`, r.id, deciderID, now, rejection)
+		action, reason = audit.RefundReject, rejection
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: r.orgID, ActorID: deciderID, Action: action, TargetType: "refund", TargetID: r.id, Reason: reason, At: now,
+		Detail: map[string]any{"booking_id": r.bookingID, "amount_minor": r.amount, "kind": r.kind, "requested_by": r.requestedBy}})
 }
 
 type newRefund struct {
@@ -268,7 +295,11 @@ func insertRefund(ctx context.Context, tx pgx.Tx, n newRefund) (string, error) {
 INSERT INTO refunds (organization_id, payment_id, booking_id, kind, initiator, status, amount_minor, currency, percent, explanation, policy_version, reason, requested_by, requested_at)
 VALUES ($1, $2, $3, $4, $5, 'requested', $6, 'THB', $7, $8, $9, $10, $11, $12) RETURNING id::text`,
 		n.OrgID, n.PaymentID, n.BookingID, n.Kind, n.Initiator, n.Amount, n.Percent, n.Explanation, n.PolicyVersion, n.Reason, n.RequestedBy, n.Now).Scan(&id)
-	return id, err
+	if err != nil {
+		return "", err
+	}
+	return id, audit.Record(ctx, tx, audit.Event{OrganizationID: n.OrgID, ActorID: n.RequestedBy, Action: audit.RefundRequest, TargetType: "refund", TargetID: id,
+		Reason: n.Reason, At: n.Now, Detail: map[string]any{"booking_id": n.BookingID, "kind": n.Kind, "initiator": n.Initiator, "amount_minor": n.Amount, "percent": n.Percent}})
 }
 
 // liveRefundID returns the booking's refund of this kind that has not been rejected, or "".

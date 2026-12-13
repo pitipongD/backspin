@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/audit"
 	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/platform/database"
@@ -144,6 +145,11 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 	}
 	actor := in.ActorID
 	if err = event(ctx, sp, b.ID, b.OrganizationID, Confirmed, Confirmed, &actor, "rescheduled: "+in.Reason, in.Now); err != nil {
+		return err
+	}
+	if err = audit.Record(ctx, sp, audit.Event{OrganizationID: b.OrganizationID, ActorID: in.ActorID, Action: audit.BookingResched, TargetType: "booking", TargetID: b.ID,
+		Reason: in.Reason, At: in.Now, Detail: map[string]any{"reschedule_no": no, "from_court_id": b.CourtID, "from_starts_at": b.Start.UTC(), "from_ends_at": b.End.UTC(),
+			"to_court_id": in.NewCourtID, "to_starts_at": in.NewStart.UTC(), "to_ends_at": in.NewEnd.UTC()}}); err != nil {
 		return err
 	}
 	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "reschedule_no": no, "from_court_id": b.CourtID, "from_starts_at": b.Start.UTC(), "from_ends_at": b.End.UTC(),

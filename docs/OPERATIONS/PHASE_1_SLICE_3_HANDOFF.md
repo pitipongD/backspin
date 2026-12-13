@@ -20,6 +20,7 @@
 - 10 parallel cancellations of one booking: one refund, one cancellation event. 10 parallel completions of one refund: one ledger transaction.
 
 ## Not built, not verified
+- *Update 2026-12-18: audit events for the actions of this slice were added in slice 6 (`PHASE_1_SLICE_6_HANDOFF.md`); the audit-related items below are therefore no longer entirely open, but the actor is still unchecked (DR-04).*
 - No HTTP, identity, authorization, audit events (requester, approver, amount, reason and time are stored on the refund row only), notifications, OpenAPI.
 - Not built: reschedule and the per-customer cancellation count (TJ-R3; the counting period is undefined), coach and package cancellation, rain closures, no-show and check-in, provider refunds and webhooks, refund approval thresholds (every refund needs a second person), reconciliation, settlement, refunds for amount-mismatch exceptions, partial refunds outside policy tiers, a way to re-request a refund after a rejected cancellation refund.
 - Not run: load tests, vulnerability scan beyond `npm audit`, SAST, frontend lint.

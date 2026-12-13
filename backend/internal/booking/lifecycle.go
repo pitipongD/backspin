@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/audit"
 	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/outbox"
@@ -39,7 +40,7 @@ type LifecycleResult struct {
 // CheckIn moves a confirmed booking to checked_in from (start - opens) to (start + closes), both ends included, using
 // the window in the booking's own policy snapshot (T1-AC-096). The court stays held.
 func CheckIn(ctx context.Context, tx pgx.Tx, in LifecycleInput) (LifecycleResult, error) {
-	return step(ctx, tx, in, CheckedIn, "booking.checked_in", "checked in", func(b Booking, w *window) error {
+	return step(ctx, tx, in, CheckedIn, "booking.checked_in", audit.BookingCheckIn, "checked in", func(b Booking, w *window) error {
 		if w == nil {
 			return ErrCheckInNotConfigured
 		}
@@ -52,7 +53,7 @@ func CheckIn(ctx context.Context, tx pgx.Tx, in LifecycleInput) (LifecycleResult
 
 // Complete moves a checked-in booking to completed at or after its booked end and releases the court.
 func Complete(ctx context.Context, tx pgx.Tx, in LifecycleInput) (LifecycleResult, error) {
-	return step(ctx, tx, in, Completed, "booking.completed", "completed", func(b Booking, _ *window) error {
+	return step(ctx, tx, in, Completed, "booking.completed", audit.BookingComplete, "completed", func(b Booking, _ *window) error {
 		if in.Now.Before(b.End) {
 			return ErrNotYetEnded
 		}
@@ -66,7 +67,7 @@ func MarkNoShow(ctx context.Context, tx pgx.Tx, in LifecycleInput) (LifecycleRes
 	if strings.TrimSpace(in.Reason) == "" {
 		return LifecycleResult{}, ErrInvalidInput
 	}
-	return step(ctx, tx, in, NoShow, "booking.no_show", in.Reason, func(b Booking, w *window) error {
+	return step(ctx, tx, in, NoShow, "booking.no_show", audit.BookingNoShow, in.Reason, func(b Booking, w *window) error {
 		if w == nil {
 			return ErrCheckInNotConfigured
 		}
@@ -81,7 +82,7 @@ type window struct{ opens, closes time.Duration }
 
 // step is the shared body: validate, lock the booking, no-op when already in the target state, check the source
 // status, check the time rule, then apply the transition and queue the event.
-func step(ctx context.Context, tx pgx.Tx, in LifecycleInput, to Status, eventType, reason string, timeRule func(Booking, *window) error) (LifecycleResult, error) {
+func step(ctx context.Context, tx pgx.Tx, in LifecycleInput, to Status, eventType, auditAction, reason string, timeRule func(Booking, *window) error) (LifecycleResult, error) {
 	if !database.IsUUID(in.BookingID) || !database.IsUUID(in.ActorID) {
 		return LifecycleResult{}, ErrInvalidInput
 	}
@@ -112,6 +113,10 @@ func step(ctx context.Context, tx pgx.Tx, in LifecycleInput, to Status, eventTyp
 	}
 	actor := in.ActorID
 	if err := apply(ctx, tx, b, to, &actor, reason, in.Now); err != nil {
+		return LifecycleResult{}, err
+	}
+	if err := audit.Record(ctx, tx, audit.Event{OrganizationID: b.OrganizationID, ActorID: in.ActorID, Action: auditAction, TargetType: "booking", TargetID: b.ID,
+		Reason: reason, At: in.Now, Detail: map[string]any{"previous_status": string(b.Status), "status": string(to)}}); err != nil {
 		return LifecycleResult{}, err
 	}
 	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(), "status": string(to)})

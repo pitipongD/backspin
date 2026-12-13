@@ -23,6 +23,7 @@
 - A failed move (target taken) leaves the caller's transaction usable and the booking, occupancy and history unchanged.
 
 ## Not built, not verified
+- *Update 2026-12-18: audit events for the actions of this slice were added in slice 6 (`PHASE_1_SLICE_6_HANDOFF.md`); the audit-related items below are therefore no longer entirely open, but the actor is still unchecked (DR-04).*
 - No HTTP, identity, authorization, audit events (actor, reason and times are stored in the history row and the booking event only), notifications to affected participants, OpenAPI.
 - Not built: staff override of the limit or notice (TJ-AC-10 says "unless staff override"; needs permission, reason and audit), extra charge or refund for a different price, rescheduling before payment, coach, package and tournament reschedule, the per-customer cancellation count.
 - Not run: load tests, vulnerability scan beyond `npm audit`, SAST, frontend lint. No fresh-context code review has been done on this slice yet.
