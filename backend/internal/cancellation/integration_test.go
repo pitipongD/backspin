@@ -104,3 +104,25 @@ func TestPolicy_ReschedulePersistedAndLoaded(t *testing.T) {
 		t.Fatalf("loaded policy lost the reschedule values: %+v", got)
 	}
 }
+
+func TestPolicy_CheckInWindowPersistedAndLoaded(t *testing.T) {
+	env := testdb.Setup(t)
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	var p Policy
+	err := inTx(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		p, err = Publish(context.Background(), tx, Policy{VenueID: f.Venue.ID, OrganizationID: testdb.OrgA, EffectiveFrom: time.Now().Add(-time.Hour),
+			CustomerTiers: []Tier{{0, 0}}, VenueCancelRefundPercent: 100, CheckInOpensMinutes: ip(30), CheckInClosesMinutes: ip(15)})
+		return
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got *Policy
+	_ = inTx(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		got, err = LoadPublished(context.Background(), tx, f.Venue.ID, time.Now())
+		return
+	})
+	if got == nil || got.ID != p.ID || !got.HasCheckInWindow() || *got.CheckInOpensMinutes != 30 || *got.CheckInClosesMinutes != 15 {
+		t.Fatalf("loaded policy lost the window: %+v", got)
+	}
+}

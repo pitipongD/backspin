@@ -21,6 +21,7 @@ Not waived and not started: item 3 onward except the extension above (identity a
 - **Extension 3 (2026-12-14):** slice 2, items 8 and 9 on the manual slip path, see `2026-12-14-phase-1-slice-2-waiver-extension.md`.
 - **Extension 4 (2026-12-15):** slice 3, cancellation policy and manual refund, see `2026-12-15-phase-1-slice-3-waiver-extension.md`.
 - **Extension 5 (2026-12-16):** slice 4, reschedule of a confirmed booking, see `2026-12-16-phase-1-slice-4-waiver-extension.md`.
+- **Extension 6 (2026-12-17):** slice 5, check-in, completion and no-show, see `2026-12-17-phase-1-slice-5-waiver-extension.md`.
 
 ## Conditions that still apply
 - Versions are proposals in ADR-015 (status In review) until the approver accepts them; dependencies are added only after they are listed for approval (CLAUDE.md).
