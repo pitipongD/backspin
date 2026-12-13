@@ -1,0 +1,1556 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BACKSPIN API (draft)",
+    "version": "0.1.0-draft",
+    "description": "PROPOSAL for the API review, covering the booking lifecycle built in Phase 1 slices 2 to 5. Nothing here is approved. Only /healthz and /readyz are implemented. Identity (DR-04) is undecided: bearerAuth is a placeholder, and the acting person and the tenant always come from the authenticated identity, never from a request body."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/booking-holds": {
+      "post": {
+        "operationId": "createBookingHold",
+        "summary": "Hold a court for an interval and return the booking with its server-side quote",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}": {
+      "get": {
+        "operationId": "getBooking",
+        "summary": "Read one booking",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "cancelBooking",
+        "summary": "Cancel a booking; a paid one gets a policy-based refund request",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/reschedule": {
+      "post": {
+        "operationId": "rescheduleBooking",
+        "summary": "Move a confirmed booking to another interval or court at the same price",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RescheduleResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/check-in": {
+      "post": {
+        "operationId": "checkInBooking",
+        "summary": "Check a confirmed booking in, inside the policy's window",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/complete": {
+      "post": {
+        "operationId": "completeBooking",
+        "summary": "Complete a checked-in booking after its end",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{id}/no-show": {
+      "post": {
+        "operationId": "markBookingNoShow",
+        "summary": "Mark a confirmed booking as no-show once the window has closed",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LifecycleResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payment-intents": {
+      "post": {
+        "operationId": "createPaymentIntent",
+        "summary": "Create the payment intent for a held booking",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payment-intents/{id}/slip": {
+      "post": {
+        "operationId": "submitSlip",
+        "summary": "Attach a bank transfer slip reference and hash to a payment intent",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Payment intent id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlipRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}/verify": {
+      "post": {
+        "operationId": "verifySlip",
+        "summary": "Staff: record that money arrived; may confirm the booking, report a late receipt or an amount mismatch",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Payment id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}/reject": {
+      "post": {
+        "operationId": "rejectSlip",
+        "summary": "Staff: reject a slip with a reason",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Payment id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequired"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds/{id}/approve": {
+      "post": {
+        "operationId": "approveRefund",
+        "summary": "Staff: approve a refund; the approver must differ from the requester",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Refund id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/refunds/{id}/reject": {
+      "post": {
+        "operationId": "rejectRefund",
+        "summary": "Staff: reject a refund with a reason",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Refund id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequired"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/refunds/{id}/complete": {
+      "post": {
+        "operationId": "completeRefund",
+        "summary": "Staff: record that the approved refund was transferred",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Refund id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundCompleteRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "operationId": "getLiveness",
+        "summary": "Liveness probe",
+        "x-implemented": true,
+        "responses": {
+          "200": {
+            "description": "Alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "servers": [
+        {
+          "url": "/"
+        }
+      ],
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Readiness probe; the body never names dependencies",
+        "x-implemented": true,
+        "responses": {
+          "200": {
+            "description": "Ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Placeholder until DR-04 / ADR-004 decides bearer or session credentials."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Client-chosen key; a repeat with the same key and request returns the first outcome, a different request with the same key is IDEMPOTENCY_KEY_REUSED.",
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Standard error envelope; the correlation_id matches the X-Request-ID response header.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Money": {
+        "type": "object",
+        "required": [
+          "amount_minor",
+          "currency"
+        ],
+        "properties": {
+          "amount_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "THB"
+            ]
+          }
+        }
+      },
+      "BookingStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "held",
+          "awaiting_payment",
+          "confirmed",
+          "checked_in",
+          "completed",
+          "expired",
+          "cancelled",
+          "rejected",
+          "no_show",
+          "disputed"
+        ]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "field_errors",
+              "correlation_id"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "field_errors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field",
+                    "code"
+                  ],
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "correlation_id": {
+                "type": "string",
+                "description": "Echo of X-Request-ID, or a generated value"
+              }
+            }
+          }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "required": [
+          "id",
+          "court_id",
+          "status",
+          "starts_at",
+          "ends_at",
+          "total"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "court_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "hold_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "BookingResult": {
+        "type": "object",
+        "required": [
+          "booking"
+        ],
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/Booking"
+          }
+        }
+      },
+      "HoldRequest": {
+        "type": "object",
+        "required": [
+          "court_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          }
+        }
+      },
+      "ReasonRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReasonRequired": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "CancelRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "RefundPreview": {
+        "type": "object",
+        "required": [
+          "amount",
+          "percent",
+          "tier",
+          "explanation"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        }
+      },
+      "CancelResult": {
+        "type": "object",
+        "required": [
+          "booking_status"
+        ],
+        "properties": {
+          "booking_status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "refund": {
+            "$ref": "#/components/schemas/RefundPreview"
+          }
+        }
+      },
+      "RescheduleRequest": {
+        "type": "object",
+        "required": [
+          "new_court_id",
+          "new_starts_at",
+          "new_ends_at",
+          "reason"
+        ],
+        "properties": {
+          "new_court_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "new_starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "new_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "RescheduleResult": {
+        "type": "object",
+        "required": [
+          "booking",
+          "reschedule_no",
+          "changed"
+        ],
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/Booking"
+          },
+          "reschedule_no": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "false when the same request was already applied"
+          }
+        }
+      },
+      "LifecycleResult": {
+        "type": "object",
+        "required": [
+          "booking",
+          "changed"
+        ],
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/Booking"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingActionResult": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/Booking"
+          }
+        }
+      },
+      "IntentRequest": {
+        "type": "object",
+        "required": [
+          "booking_id"
+        ],
+        "properties": {
+          "booking_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PaymentIntent": {
+        "type": "object",
+        "required": [
+          "id",
+          "booking_id",
+          "amount",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "pending",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          }
+        }
+      },
+      "SlipRequest": {
+        "type": "object",
+        "required": [
+          "slip_reference",
+          "slip_sha256"
+        ],
+        "properties": {
+          "slip_reference": {
+            "type": "string"
+          },
+          "slip_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "required": [
+          "received"
+        ],
+        "properties": {
+          "received": {
+            "$ref": "#/components/schemas/Money"
+          }
+        }
+      },
+      "VerifyResult": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "booking_status"
+        ],
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "late_receipt",
+              "already_verified",
+              "amount_mismatch"
+            ]
+          },
+          "booking_status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          }
+        }
+      },
+      "RefundCompleteRequest": {
+        "type": "object",
+        "required": [
+          "transfer_reference"
+        ],
+        "properties": {
+          "transfer_reference": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Bank transfer reference; stored on the refund, never echoed or logged"
+          }
+        }
+      },
+      "RefundResult": {
+        "type": "object",
+        "required": [
+          "refund_id",
+          "status"
+        ],
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "rejected",
+              "completed"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "x-domain-errors": {
+    "booking.ErrCheckInNotConfigured": {
+      "status": 409,
+      "code": "CHECK_IN_NOT_CONFIGURED"
+    },
+    "booking.ErrIdempotencyMismatch": {
+      "status": 422,
+      "code": "IDEMPOTENCY_KEY_REUSED"
+    },
+    "booking.ErrInvalidInput": {
+      "status": 400,
+      "code": "INVALID_REQUEST"
+    },
+    "booking.ErrInvalidTransition": {
+      "status": 409,
+      "code": "BOOKING_STATE_CONFLICT"
+    },
+    "booking.ErrNotFound": {
+      "status": 404,
+      "code": "BOOKING_NOT_FOUND"
+    },
+    "booking.ErrNotYetEnded": {
+      "status": 409,
+      "code": "BOOKING_NOT_ENDED"
+    },
+    "booking.ErrOutsideCheckInWindow": {
+      "status": 422,
+      "code": "OUTSIDE_CHECK_IN_WINDOW"
+    },
+    "booking.ErrPriceDiffers": {
+      "status": 422,
+      "code": "RESCHEDULE_PRICE_DIFFERS"
+    },
+    "booking.ErrRescheduleLimit": {
+      "status": 409,
+      "code": "RESCHEDULE_LIMIT_REACHED"
+    },
+    "booking.ErrRescheduleNotAllowed": {
+      "status": 409,
+      "code": "RESCHEDULE_NOT_ALLOWED"
+    },
+    "booking.ErrRescheduleNotice": {
+      "status": 422,
+      "code": "RESCHEDULE_NOTICE_TOO_SHORT"
+    },
+    "booking.ErrWindowStillOpen": {
+      "status": 409,
+      "code": "CHECK_IN_WINDOW_OPEN"
+    },
+    "booking.ErrWrongVenue": {
+      "status": 422,
+      "code": "RESCHEDULE_WRONG_VENUE"
+    },
+    "occupancy.ErrCourtNotBookable": {
+      "status": 422,
+      "code": "COURT_NOT_BOOKABLE"
+    },
+    "occupancy.ErrSlotUnavailable": {
+      "status": 409,
+      "code": "BOOKING_SLOT_UNAVAILABLE"
+    },
+    "payment.ErrBookingNotPayable": {
+      "status": 409,
+      "code": "BOOKING_NOT_PAYABLE"
+    },
+    "payment.ErrDuplicateSlip": {
+      "status": 409,
+      "code": "DUPLICATE_SLIP"
+    },
+    "payment.ErrHoldExpired": {
+      "status": 409,
+      "code": "HOLD_EXPIRED"
+    },
+    "payment.ErrInvalidInput": {
+      "status": 400,
+      "code": "INVALID_REQUEST"
+    },
+    "payment.ErrNoCancellationPolicy": {
+      "status": 422,
+      "code": "REFUND_NEEDS_MANUAL_DECISION"
+    },
+    "payment.ErrNotFound": {
+      "status": 404,
+      "code": "PAYMENT_NOT_FOUND"
+    },
+    "payment.ErrNotPending": {
+      "status": 409,
+      "code": "PAYMENT_NOT_PENDING"
+    },
+    "payment.ErrOverRefund": {
+      "status": 409,
+      "code": "REFUND_EXCEEDS_PAID"
+    },
+    "payment.ErrRefundState": {
+      "status": 409,
+      "code": "REFUND_STATE_CONFLICT"
+    },
+    "payment.ErrSelfApproval": {
+      "status": 403,
+      "code": "SELF_APPROVAL_FORBIDDEN"
+    },
+    "pricing.ErrCurrencyMismatch": {
+      "status": 422,
+      "code": "PRICE_CURRENCY_MISMATCH"
+    },
+    "pricing.ErrInvalidInterval": {
+      "status": 400,
+      "code": "INVALID_INTERVAL"
+    },
+    "pricing.ErrNoRule": {
+      "status": 422,
+      "code": "NO_PRICE_FOR_INTERVAL"
+    },
+    "refund.ErrNoPolicy": {
+      "status": 422,
+      "code": "REFUND_NEEDS_MANUAL_DECISION"
+    }
+  }
+}
