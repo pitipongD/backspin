@@ -33,6 +33,13 @@ type Policy struct {
 	EffectiveFrom               time.Time
 	CustomerTiers               []Tier
 	VenueCancelRefundPercent    int
+	// RescheduleLimit and RescheduleNoticeHours are both set or both nil (nil: the venue offers no reschedule).
+	RescheduleLimit, RescheduleNoticeHours *int
+}
+
+// CanReschedule reports whether a booking under this policy may be rescheduled at all.
+func (p Policy) CanReschedule() bool {
+	return p.RescheduleLimit != nil && p.RescheduleNoticeHours != nil && *p.RescheduleLimit > 0
 }
 
 // Validate checks tier order and ranges.
@@ -51,6 +58,12 @@ func Validate(p Policy) error {
 	if p.VenueCancelRefundPercent < 0 || p.VenueCancelRefundPercent > 100 {
 		return fmt.Errorf("%w: venue percent out of range", ErrInvalidPolicy)
 	}
+	if (p.RescheduleLimit == nil) != (p.RescheduleNoticeHours == nil) {
+		return fmt.Errorf("%w: reschedule limit and notice are set together", ErrInvalidPolicy)
+	}
+	if p.RescheduleLimit != nil && (*p.RescheduleLimit < 0 || *p.RescheduleNoticeHours < 0) {
+		return fmt.Errorf("%w: reschedule values must not be negative", ErrInvalidPolicy)
+	}
 	return nil
 }
 
@@ -59,11 +72,14 @@ type snapshot struct {
 	Version                  int    `json:"version"`
 	CustomerTiers            []Tier `json:"customer_tiers"`
 	VenueCancelRefundPercent int    `json:"venue_cancel_refund_percent"`
+	RescheduleLimit          *int   `json:"reschedule_limit,omitempty"`
+	RescheduleNoticeHours    *int   `json:"reschedule_notice_hours,omitempty"`
 }
 
 // Snapshot is the JSON stored in bookings.policy_snapshot.cancellation.
 func (p Policy) Snapshot() json.RawMessage {
-	b, _ := json.Marshal(snapshot{ID: p.ID, Version: p.Version, CustomerTiers: p.CustomerTiers, VenueCancelRefundPercent: p.VenueCancelRefundPercent})
+	b, _ := json.Marshal(snapshot{ID: p.ID, Version: p.Version, CustomerTiers: p.CustomerTiers, VenueCancelRefundPercent: p.VenueCancelRefundPercent,
+		RescheduleLimit: p.RescheduleLimit, RescheduleNoticeHours: p.RescheduleNoticeHours})
 	return b
 }
 
@@ -80,7 +96,8 @@ func ParseSnapshot(raw json.RawMessage) (*Policy, error) {
 	if err := json.Unmarshal(raw, &sn); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidPolicy, err)
 	}
-	p := Policy{ID: sn.ID, Version: sn.Version, CustomerTiers: sn.CustomerTiers, VenueCancelRefundPercent: sn.VenueCancelRefundPercent}
+	p := Policy{ID: sn.ID, Version: sn.Version, CustomerTiers: sn.CustomerTiers, VenueCancelRefundPercent: sn.VenueCancelRefundPercent,
+		RescheduleLimit: sn.RescheduleLimit, RescheduleNoticeHours: sn.RescheduleNoticeHours}
 	if p.Version <= 0 {
 		return nil, fmt.Errorf("%w: snapshot has no version", ErrInvalidPolicy)
 	}
@@ -104,9 +121,9 @@ func Publish(ctx context.Context, tx pgx.Tx, p Policy) (Policy, error) {
 	}
 	tiers, _ := json.Marshal(p.CustomerTiers)
 	err := tx.QueryRow(ctx, `
-INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent)
-VALUES ($1, $2, (SELECT COALESCE(max(version), 0) + 1 FROM cancellation_policies WHERE venue_id = $2), 'published', $3, $4, $5)
-RETURNING id::text, version`, p.OrganizationID, p.VenueID, p.EffectiveFrom, tiers, p.VenueCancelRefundPercent).Scan(&p.ID, &p.Version)
+INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours)
+VALUES ($1, $2, (SELECT COALESCE(max(version), 0) + 1 FROM cancellation_policies WHERE venue_id = $2), 'published', $3, $4, $5, $6, $7)
+RETURNING id::text, version`, p.OrganizationID, p.VenueID, p.EffectiveFrom, tiers, p.VenueCancelRefundPercent, p.RescheduleLimit, p.RescheduleNoticeHours).Scan(&p.ID, &p.Version)
 	return p, err
 }
 
@@ -115,10 +132,10 @@ func LoadPublished(ctx context.Context, tx pgx.Tx, venueID string, at time.Time)
 	var p Policy
 	var tiers []byte
 	err := tx.QueryRow(ctx, `
-SELECT id::text, venue_id::text, organization_id::text, version, effective_from, customer_tiers, venue_cancel_refund_percent
+SELECT id::text, venue_id::text, organization_id::text, version, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours
 FROM cancellation_policies
 WHERE venue_id = $1 AND status = 'published' AND effective_from <= $2
-ORDER BY version DESC LIMIT 1`, venueID, at).Scan(&p.ID, &p.VenueID, &p.OrganizationID, &p.Version, &p.EffectiveFrom, &tiers, &p.VenueCancelRefundPercent)
+ORDER BY version DESC LIMIT 1`, venueID, at).Scan(&p.ID, &p.VenueID, &p.OrganizationID, &p.Version, &p.EffectiveFrom, &tiers, &p.VenueCancelRefundPercent, &p.RescheduleLimit, &p.RescheduleNoticeHours)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

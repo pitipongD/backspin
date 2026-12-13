@@ -81,3 +81,35 @@ func Tomorrow(h int) time.Time {
 
 // ID returns a deterministic synthetic UUID.
 func ID(n int) string { return fmt.Sprintf("c0000000-0000-4000-8000-%012d", n) }
+
+// AddCourt adds a second active court to the fixture's venue, open 06:00-22:00 every day. It uses the venue's
+// existing flat price unless the caller publishes a court-specific rule.
+func AddCourt(t *testing.T, env *testdb.Env, f Fixture, name string) court.Court {
+	t.Helper()
+	ctx := context.Background()
+	var c court.Court
+	err := env.App.WithTenantTx(ctx, database.TenantContext{OrgIDs: []string{f.Venue.OrganizationID}}, func(tx pgx.Tx) error {
+		var err error
+		if c, err = court.CreateCourt(ctx, tx, court.NewCourt{VenueID: f.Venue.ID, OrganizationID: f.Venue.OrganizationID, Name: name, Surface: "hard", Capacity: 4}); err != nil {
+			return err
+		}
+		var ws []court.Window
+		for d := 0; d <= 6; d++ {
+			ws = append(ws, court.Window{Weekday: d, Open: "06:00", Close: "22:00"})
+		}
+		if err = court.ReplaceOperatingHours(ctx, tx, c.ID, f.Venue.OrganizationID, ws, time.Now().AddDate(0, 0, -1)); err != nil {
+			return err
+		}
+		return court.SetCourtStatus(ctx, tx, c.ID, court.StatusActive, time.Now())
+	})
+	if err != nil {
+		t.Fatalf("add court: %v", err)
+	}
+	return c
+}
+
+// Day returns the day offset days from today at hour h in the venue time zone.
+func Day(offset, h int) time.Time {
+	n := time.Now().In(BKK).AddDate(0, 0, offset)
+	return time.Date(n.Year(), n.Month(), n.Day(), h, 0, 0, 0, BKK)
+}

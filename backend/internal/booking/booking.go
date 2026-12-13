@@ -95,23 +95,10 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 	if err != nil {
 		return Booking{}, err
 	}
-	rules, err := pricing.LoadPublished(ctx, tx, venue)
+	quote, total, currency, err := priceQuote(ctx, tx, venue, in.CourtID, in.Start, in.End, tz)
 	if err != nil {
 		return Booking{}, err
 	}
-	lines, total, err := pricing.Resolve(rules, in.CourtID, in.Start, in.End, tz)
-	if err != nil {
-		return Booking{}, err
-	}
-	currency, err := singleCurrency(lines)
-	if err != nil {
-		return Booking{}, err
-	}
-	versions := map[string]int{}
-	for _, r := range rules {
-		versions[r.ID] = r.Version
-	}
-	quote, _ := json.Marshal(quoteSnapshot{Lines: toQuoteLines(lines, versions), TotalMinor: total, Currency: currency})
 	cancel := cancellation.NotDefined // no published policy: refunds after payment are refused until a person decides
 	if cp, err := cancellation.LoadPublished(ctx, tx, venue, in.Now); err != nil {
 		return Booking{}, err
@@ -307,4 +294,27 @@ func singleCurrency(lines []pricing.Line) (string, error) {
 		}
 	}
 	return c, nil
+}
+
+// priceQuote prices [start, end) on a court by the venue's published rules and returns the immutable quote snapshot,
+// the total in minor units and the currency. Create stores the snapshot; Reschedule compares the total.
+func priceQuote(ctx context.Context, tx pgx.Tx, venue, courtID string, start, end time.Time, tz *time.Location) (json.RawMessage, int64, string, error) {
+	rules, err := pricing.LoadPublished(ctx, tx, venue)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	lines, total, err := pricing.Resolve(rules, courtID, start, end, tz)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	currency, err := singleCurrency(lines)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	versions := map[string]int{}
+	for _, r := range rules {
+		versions[r.ID] = r.Version
+	}
+	quote, _ := json.Marshal(quoteSnapshot{Lines: toQuoteLines(lines, versions), TotalMinor: total, Currency: currency})
+	return quote, total, currency, nil
 }
