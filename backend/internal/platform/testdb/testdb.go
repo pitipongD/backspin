@@ -23,7 +23,7 @@ const (
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
 	"refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
-	"booking_events", "idempotency_keys", "bookings", "cancellation_policies",
+	"booking_reschedules", "booking_events", "idempotency_keys", "bookings", "cancellation_policies",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
 

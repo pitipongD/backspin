@@ -82,3 +82,25 @@ func TestPolicy_CrossTenantVenueRefused(t *testing.T) {
 		t.Fatal("org B published a policy for org A's venue")
 	}
 }
+
+func TestPolicy_ReschedulePersistedAndLoaded(t *testing.T) {
+	env := testdb.Setup(t)
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	var p Policy
+	err := inTx(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		p, err = Publish(context.Background(), tx, Policy{VenueID: f.Venue.ID, OrganizationID: testdb.OrgA, EffectiveFrom: time.Now().Add(-time.Hour),
+			CustomerTiers: []Tier{{0, 0}}, VenueCancelRefundPercent: 100, RescheduleLimit: ip(1), RescheduleNoticeHours: ip(24)})
+		return
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got *Policy
+	_ = inTx(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		got, err = LoadPublished(context.Background(), tx, f.Venue.ID, time.Now())
+		return
+	})
+	if got == nil || got.ID != p.ID || !got.CanReschedule() || *got.RescheduleNoticeHours != 24 {
+		t.Fatalf("loaded policy lost the reschedule values: %+v", got)
+	}
+}

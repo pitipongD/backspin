@@ -43,8 +43,8 @@
 | 002 | Organization & venue | 006–008, 081–085, 224–228 | Integration, authz, E2E owner onboarding | Not started |
 | 003 | Court inventory | 009–011, 086–090, 229–234 | Integration (constraints), Booking (maintenance), E2E | In progress (slice 1: AC-009, 010, 087) |
 | 004 | Discovery & search | 012–014, 123–128, 235–242 | Integration, performance, contract | Not started |
-| 005 | Availability & booking | 015–019, 091–097, 243–250 | Booking suite, concurrency, E2E player booking | In progress (slice 1: AC-015, 016, 018, 091, 094, 244; slice 2: AC-017, 021, 092, 093, 243; slice 3: AC-019, 245) |
-| 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | In progress (slice 1: AC-098; slice 2: AC-021 server total; slice 3: AC-019, 100, 254) |
+| 005 | Availability & booking | 015–019, 091–097, 243–250 | Booking suite, concurrency, E2E player booking | In progress (slice 1: AC-015, 016, 018, 091, 094, 244; slice 2: AC-017, 021, 092, 093, 243; slice 3: AC-019, 245; slice 4: reschedule, TJ-AC-9 to 11, no AC yet) |
+| 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | In progress (slice 1: AC-098; slice 2: AC-021 server total; slice 3: AC-019, 100, 254; slice 4: AC-100 for reschedule values in the snapshot) |
 | 007 | Payments & ledger | 023–026, 129–137, 258–266 | Payment suite, contract (webhooks), reconciliation | In progress (slice 2, manual slip path: AC-017, 092, 131, 132, 137, 258, 259, 261, 262; slice 3: AC-025, 134, 260, 264 at service level) |
 | 008 | Player profile | 027–029, 144–148, 293–298 | Authz, privacy | Not started |
 | 009 | Open match & community | 030–032, 191–196, 353–355 | Integration, moderation, concurrency | Not started |

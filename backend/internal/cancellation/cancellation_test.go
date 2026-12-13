@@ -56,3 +56,62 @@ func TestSnapshotNotDefined(t *testing.T) {
 		t.Fatal("an unknown string snapshot was accepted")
 	}
 }
+
+func ip(n int) *int { return &n }
+
+func TestValidate_RescheduleValues(t *testing.T) {
+	base := pol(Tier{0, 0})
+	ok := base
+	ok.RescheduleLimit, ok.RescheduleNoticeHours = ip(1), ip(24)
+	if err := Validate(ok); err != nil {
+		t.Fatalf("valid reschedule values rejected: %v", err)
+	}
+	for name, mod := range map[string]func(p *Policy){
+		"only limit":      func(p *Policy) { p.RescheduleLimit = ip(1) },
+		"only notice":     func(p *Policy) { p.RescheduleNoticeHours = ip(24) },
+		"negative limit":  func(p *Policy) { p.RescheduleLimit, p.RescheduleNoticeHours = ip(-1), ip(24) },
+		"negative notice": func(p *Policy) { p.RescheduleLimit, p.RescheduleNoticeHours = ip(1), ip(-1) },
+	} {
+		p := base
+		mod(&p)
+		if err := Validate(p); !errors.Is(err, ErrInvalidPolicy) {
+			t.Errorf("%s: want ErrInvalidPolicy, got %v", name, err)
+		}
+	}
+}
+
+func TestCanReschedule(t *testing.T) {
+	p := pol(Tier{0, 0})
+	if p.CanReschedule() {
+		t.Error("no values must not allow reschedule")
+	}
+	p.RescheduleLimit, p.RescheduleNoticeHours = ip(0), ip(24)
+	if p.CanReschedule() {
+		t.Error("limit 0 must not allow reschedule")
+	}
+	p.RescheduleLimit = ip(1)
+	if !p.CanReschedule() {
+		t.Error("limit 1 with notice must allow reschedule")
+	}
+}
+
+func TestSnapshotRescheduleRoundTripAndOldFormat(t *testing.T) {
+	p := pol(Tier{0, 0})
+	p.ID, p.Version = "id", 4
+	p.RescheduleLimit, p.RescheduleNoticeHours = ip(1), ip(24)
+	got, err := ParseSnapshot(p.Snapshot())
+	if err != nil || got == nil || !got.CanReschedule() || *got.RescheduleLimit != 1 || *got.RescheduleNoticeHours != 24 {
+		t.Fatalf("round trip: %+v %v", got, err)
+	}
+	// A snapshot written before this slice has no reschedule fields.
+	old := json.RawMessage(`{"policy_id":"x","version":1,"customer_tiers":[{"min_hours_before":0,"refund_percent":0}],"venue_cancel_refund_percent":100}`)
+	got, err = ParseSnapshot(old)
+	if err != nil || got == nil || got.CanReschedule() || got.RescheduleLimit != nil {
+		t.Fatalf("old format: %+v %v", got, err)
+	}
+	// A half-written snapshot is invalid, not silently "no reschedule".
+	bad := json.RawMessage(`{"policy_id":"x","version":1,"customer_tiers":[{"min_hours_before":0,"refund_percent":0}],"venue_cancel_refund_percent":100,"reschedule_limit":1}`)
+	if _, err := ParseSnapshot(bad); !errors.Is(err, ErrInvalidPolicy) {
+		t.Fatalf("half-set snapshot: %v", err)
+	}
+}

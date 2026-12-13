@@ -49,6 +49,31 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
   END;
+  -- Slice 4: reschedule values are both set or both null, non-negative, and immutable once published.
+  BEGIN
+    INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit)
+      VALUES ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 3, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, 1);
+    RAISE EXCEPTION 'half-set reschedule values accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours)
+      VALUES ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 3, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, -1, 24);
+    RAISE EXCEPTION 'negative reschedule limit accepted';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  INSERT INTO cancellation_policies (id, organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours)
+    VALUES ('a8000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 3, 'published', now(), '[{"min_hours_before": 0, "refund_percent": 0}]', 100, 1, 24);
+  BEGIN
+    UPDATE cancellation_policies SET reschedule_limit = 5 WHERE id = 'a8000000-0000-0000-0000-000000000003';
+    RAISE EXCEPTION 'published reschedule limit edited';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE cancellation_policies SET reschedule_min_notice_hours = 1 WHERE id = 'a8000000-0000-0000-0000-000000000003';
+    RAISE EXCEPTION 'published reschedule notice edited';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%immutable%' THEN RAISE; END IF;
+  END;
   UPDATE cancellation_policies SET status = 'retired' WHERE id = 'a8000000-0000-0000-0000-000000000001';
   BEGIN
     UPDATE cancellation_policies SET status = 'published' WHERE id = 'a8000000-0000-0000-0000-000000000001';
