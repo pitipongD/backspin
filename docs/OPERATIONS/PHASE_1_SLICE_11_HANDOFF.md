@@ -21,7 +21,7 @@
 
 ## Not built, not verified
 - Customer notification of the outcome; automatic refunds; a per-venue cut-off or maximum lateness (the owner chose none); a provider-webhook path; HTTP; re-pricing (the paid price is kept because verification already requires the amount to equal the intent).
-- The same lock-order hazard inside `booking.Create`'s own cleanup of expired holds (it deletes occupancy rows before locking bookings); the sweeper was fixed, `Create` was not.
+- The same lock-order hazard inside `booking.Create`'s own cleanup of expired holds (it deletes occupancy rows before locking bookings); the sweeper was fixed, `Create` was not. **Closed in slice 13** (`PHASE_1_SLICE_13_HANDOFF.md`).
 - No fresh-context review of the slice; the author reviewed their own work.
 
 ## Rulings made while building

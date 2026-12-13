@@ -78,22 +78,7 @@ func ApplyBlackout(ctx context.Context, tx pgx.Tx, in BlackoutInput) (BlackoutRe
 		return res, err
 	}
 
-	expired, err := tx.Query(ctx, `
-DELETE FROM court_occupancy WHERE court_id = $1 AND hold_expires_at IS NOT NULL AND hold_expires_at < $2
-  AND during && tstzrange($3, $4, '[)') RETURNING source_id::text`, in.CourtID, in.Now, in.Start, in.End)
-	if err != nil {
-		return res, err
-	}
-	for expired.Next() {
-		var s string
-		if err := expired.Scan(&s); err != nil {
-			expired.Close()
-			return res, err
-		}
-		res.ExpiredSourceIDs = append(res.ExpiredSourceIDs, s)
-	}
-	expired.Close()
-	if err := expired.Err(); err != nil {
+	if res.ExpiredSourceIDs, err = clearExpiredHolds(ctx, tx, in.CourtID, in.Now, in.Start, in.End, ""); err != nil {
 		return res, err
 	}
 
