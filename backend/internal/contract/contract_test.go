@@ -13,11 +13,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/identity"
 	"backspin/backend/internal/platform/httpapi"
 )
 
@@ -160,7 +162,7 @@ func TestContract_EveryOperationReferencesTheSharedErrorResponse(t *testing.T) {
 		if get(o.op, "responses", "default", "$ref") != "#/components/responses/Error" {
 			t.Errorf("%s %s: default response must be the shared Error response", o.method, o.path)
 		}
-		if get(o.op, "responses", "200") == nil && get(o.op, "responses", "201") == nil {
+		if get(o.op, "responses", "200") == nil && get(o.op, "responses", "201") == nil && get(o.op, "responses", "202") == nil && get(o.op, "responses", "204") == nil {
 			t.Errorf("%s %s: no success response", o.method, o.path)
 		}
 	}
@@ -171,6 +173,11 @@ func TestContract_MutatingEndpointsDeclareIdempotencyKey(t *testing.T) {
 	n := 0
 	for _, o := range operations(doc) {
 		if o.method != "POST" {
+			continue
+		}
+		// The credential exchange is not a booking or payment mutation: each sign-in is a new session by design, and
+		// repeats are limited by the identity throttle instead of an idempotency key.
+		if strings.HasPrefix(o.path, "/auth/") {
 			continue
 		}
 		n++
@@ -213,13 +220,30 @@ func TestContract_StatusEnumEqualsBookingStatuses(t *testing.T) {
 	}
 }
 
+// contractPath turns a served route into the contract's spelling: the /api/v1 base path is the contract's server,
+// and :name becomes {name}. Routes outside the base path (the probes) stay as they are.
+var paramPattern = regexp.MustCompile(`:([A-Za-z_]+)`)
+
+func contractPath(p string) string {
+	rest, ok := strings.CutPrefix(p, "/api/v1")
+	if !ok {
+		return p
+	}
+	return paramPattern.ReplaceAllString(rest, "{$1}")
+}
+
 func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t *testing.T) {
 	doc := load(t)
-	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	sink, err := identity.NewLocalSink("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The auth routes need a pool only when a request arrives; registering them does not touch it.
+	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
 		if r.Method == "GET" || r.Method == "POST" {
-			served[r.Method+" "+r.Path] = true
+			served[r.Method+" "+contractPath(r.Path)] = true
 		}
 	}
 	documented := map[string]bool{}

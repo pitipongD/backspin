@@ -61,6 +61,12 @@ func (h *authHarness) rebuild() {
 	h.app = New(Options{Logger: slog.New(slog.NewTextHandler(h.logs, &slog.HandlerOptions{Level: slog.LevelDebug})), Auth: h.opts})
 }
 
+func (h *authHarness) setNow(t time.Time) {
+	h.mu.Lock()
+	h.now = t.UTC()
+	h.mu.Unlock()
+}
+
 func (h *authHarness) advance(d time.Duration) {
 	h.mu.Lock()
 	h.now = h.now.Add(d)
@@ -127,7 +133,7 @@ func TestMe_ReturnsUserAndActiveOrganizations(t *testing.T) {
 	uid := h.user(t, "me@example.com")
 	h.member(t, uid, testdb.OrgA, "owner", "", nil)
 	creds := h.signIn(t, "me@example.com")
-	resp, body := do(t, h.app, http.MethodGet, "/v1/me", bearer(creds.Access))
+	resp, body := do(t, h.app, http.MethodGet, "/api/v1/me", bearer(creds.Access))
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("%d %s", resp.StatusCode, body)
 	}
@@ -158,7 +164,7 @@ func TestAuthenticator_EveryBadHeaderIsTheSame401(t *testing.T) {
 	}
 	var first string
 	for name, hdr := range cases {
-		resp, body := do(t, h.app, http.MethodGet, "/v1/me", hdr)
+		resp, body := do(t, h.app, http.MethodGet, "/api/v1/me", hdr)
 		if resp.StatusCode != http.StatusUnauthorized {
 			t.Fatalf("%s: status %d %s", name, resp.StatusCode, body)
 		}
@@ -170,7 +176,7 @@ func TestAuthenticator_EveryBadHeaderIsTheSame401(t *testing.T) {
 	}
 	// expired
 	h.advance(h.opts.Identity.AccessTTL + time.Second)
-	if resp, body := do(t, h.app, http.MethodGet, "/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized || stable(t, body) != first {
+	if resp, body := do(t, h.app, http.MethodGet, "/api/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized || stable(t, body) != first {
 		t.Fatalf("expired: %d %s", resp.StatusCode, body)
 	}
 }
@@ -180,13 +186,13 @@ func TestAuthenticator_RevocationAppliesOnTheNextRequest(t *testing.T) {
 	h := newAuthHarness(t)
 	h.user(t, "b@example.com")
 	creds := h.signIn(t, "b@example.com")
-	if resp, _ := do(t, h.app, http.MethodGet, "/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusOK {
+	if resp, _ := do(t, h.app, http.MethodGet, "/api/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusOK {
 		t.Fatal("must work before sign-out")
 	}
 	if err := identity.SignOut(context.Background(), h.env.App, h.opts.Now(), creds.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if resp, _ := do(t, h.app, http.MethodGet, "/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized {
+	if resp, _ := do(t, h.app, http.MethodGet, "/api/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("revoked session got %d", resp.StatusCode)
 	}
 }
@@ -198,7 +204,7 @@ func TestMe_DisabledUserIs401(t *testing.T) {
 	if _, err := h.env.Owner.Exec(context.Background(), `UPDATE users SET status = 'disabled' WHERE id = $1`, uid); err != nil {
 		t.Fatal(err)
 	}
-	if resp, _ := do(t, h.app, http.MethodGet, "/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized {
+	if resp, _ := do(t, h.app, http.MethodGet, "/api/v1/me", bearer(creds.Access)); resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("disabled user got %d", resp.StatusCode)
 	}
 }
@@ -207,7 +213,7 @@ func TestAuthenticator_RepeatedAuthorizationHeaderIs401(t *testing.T) {
 	h := newAuthHarness(t)
 	h.user(t, "dup@example.com")
 	creds := h.signIn(t, "dup@example.com")
-	req := httptest.NewRequest(http.MethodGet, "/v1/me", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/me", nil)
 	req.Header.Add("Authorization", "Bearer "+creds.Access)
 	req.Header.Add("Authorization", "Bearer "+creds.Access)
 	resp, err := h.app.Test(req)

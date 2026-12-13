@@ -7,8 +7,8 @@
 ## What was built
 | Area | Files |
 |---|---|
-| Bearer authenticator (exactly one header `Bearer <token>`, no spaces, at most 512 bytes; every failure the same 401), `GET /v1/me`, tenant context from memberships | `backend/internal/platform/httpapi/auth.go` |
-| Routes `/v1/auth/register`, `register/verify`, `sign-in`, `refresh`, `sign-out`; strict JSON (no unknown fields, no trailing data, 8 KiB cap); throttle source = peer address truncated to /24 (IPv4) or /48 (IPv6), proxy headers never read | `auth_routes.go` |
+| Bearer authenticator (exactly one header `Bearer <token>`, no spaces, at most 512 bytes; every failure the same 401), `GET /api/v1/me`, tenant context from memberships | `backend/internal/platform/httpapi/auth.go` |
+| Routes `/api/v1/auth/register`, `register/verify`, `sign-in`, `refresh`, `sign-out`; strict JSON (no unknown fields, no trailing data, 8 KiB cap); throttle source = peer address truncated to /24 (IPv4) or /48 (IPv6), proxy headers never read | `auth_routes.go` |
 | `RequireFunction` guard; refusal is 403 and one `authz.denied` row in `security_events` (user, session, org, venue, function, route, correlation id), written in its own transaction | `guard.go` |
 | Status codes 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 429 `TOO_MANY_REQUESTS` | `errors.go`, `server.go` |
 | Wiring: sign-in, refresh, sign-out, me work whenever a database is configured; register routes only where `identity.NewLocalSink(APP_ENV)` succeeds | `backend/cmd/api/main.go` |
@@ -34,4 +34,4 @@ No independent review; start with `auth.go` (header parsing) and `guard.go`.
 5. Handlers use the unmodified identity default configuration in `cmd/api` (provisional DR-29 values).
 
 ## Decisions that can force rework
-Whether refresh credentials should also be accepted as Bearer (they are not); the response shape of `/v1/me`; the OpenAPI naming; where organization comes from on routes that have no organization in the path.
+Whether refresh credentials should also be accepted as Bearer (they are not); the response shape of `/api/v1/me`; the OpenAPI naming; where organization comes from on routes that have no organization in the path.

@@ -7,7 +7,7 @@
 - **Requested by:** Product owner
 
 ## What changes
-`internal/platform/httpapi`: Bearer authenticator, `GET /v1/me`, routes `POST /v1/auth/register`, `register/verify`, `sign-in`, `refresh`, `sign-out`, the guard `RequireFunction` and `authz.denied` security events; wiring in `cmd/api` (register routes only where a local or test channel exists). Three error codes join the envelope (401, 403, 429). No migration, dependency, database role or external service.
+`internal/platform/httpapi`: Bearer authenticator, `GET /api/v1/me`, routes `POST /api/v1/auth/register`, `register/verify`, `sign-in`, `refresh`, `sign-out`, the guard `RequireFunction` and `authz.denied` security events; wiring in `cmd/api` (register routes only where a local or test channel exists). Three error codes join the envelope (401, 403, 429). No migration, dependency, database role or external service.
 
 Not waived and not started: MFA, platform roles, invitations, organization creation, IP-level throttling, a real verification channel, moving booking routes behind the guard, OpenAPI paths for auth, cookies and CORS.
 

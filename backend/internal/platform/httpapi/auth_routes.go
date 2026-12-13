@@ -37,8 +37,13 @@ func decodeBody(c fiber.Ctx, out any) bool {
 }
 
 func writeFieldError(c fiber.Ctx, field, code string) error {
-	return c.Status(fiber.StatusBadRequest).JSON(ErrorBody{Error: ErrorDetail{
-		Code: "BAD_REQUEST", Message: "The request could not be processed.",
+	return writeFieldErrorStatus(c, fiber.StatusBadRequest, field, code)
+}
+
+func writeFieldErrorStatus(c fiber.Ctx, status int, field, code string) error {
+	ec, msg := statusCode(status)
+	return c.Status(status).JSON(ErrorBody{Error: ErrorDetail{
+		Code: ec, Message: msg,
 		FieldErrors: []FieldError{{Field: field, Code: code}}, CorrelationID: CorrelationID(c),
 	}})
 }
@@ -91,7 +96,7 @@ func registerAuthRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) 
 		app.Add([]string{method}, path, h[0], rest...)
 	}
 	if a.Channel != nil {
-		add("POST", "/v1/auth/register", func(c fiber.Ctx) error {
+		add("POST", "/api/v1/auth/register", func(c fiber.Ctx) error {
 			var in struct{ Identifier, Password string }
 			if !decodeBody(c, &in) {
 				return nil
@@ -109,7 +114,7 @@ func registerAuthRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) 
 			}
 			return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"status": "accepted"})
 		})
-		add("POST", "/v1/auth/register/verify", func(c fiber.Ctx) error {
+		add("POST", "/api/v1/auth/register/verify", func(c fiber.Ctx) error {
 			var in struct{ Identifier, Code string }
 			if !decodeBody(c, &in) {
 				return nil
@@ -126,7 +131,7 @@ func registerAuthRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) 
 			return c.Status(fiber.StatusCreated).JSON(fiber.Map{"user_id": id})
 		})
 	}
-	add("POST", "/v1/auth/sign-in", func(c fiber.Ctx) error {
+	add("POST", "/api/v1/auth/sign-in", func(c fiber.Ctx) error {
 		var in struct{ Identifier, Password, Device string }
 		if !decodeBody(c, &in) {
 			return nil
@@ -137,7 +142,7 @@ func registerAuthRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) 
 		}
 		return c.JSON(credentialsJSON(cr))
 	})
-	add("POST", "/v1/auth/refresh", func(c fiber.Ctx) error {
+	add("POST", "/api/v1/auth/refresh", func(c fiber.Ctx) error {
 		var in struct{ Refresh string }
 		if !decodeBody(c, &in) {
 			return nil
@@ -148,7 +153,7 @@ func registerAuthRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) 
 		}
 		return c.JSON(credentialsJSON(cr))
 	})
-	add("POST", "/v1/auth/sign-out", Authenticator(a), func(c fiber.Ctx) error {
+	add("POST", "/api/v1/auth/sign-out", Authenticator(a), func(c fiber.Ctx) error {
 		p, _ := PrincipalOf(c)
 		if err := identity.SignOut(c.Context(), a.Pool, a.now(), p.SessionID); err != nil {
 			return err

@@ -71,9 +71,10 @@ func New(opts Options) *fiber.App {
 		return c.SendString(b.String())
 	})
 	if opts.Auth != nil {
-		routes["GET /v1/me"] = true
-		app.Get("/v1/me", Authenticator(opts.Auth), meHandler)
+		routes["GET /api/v1/me"] = true
+		app.Get("/api/v1/me", Authenticator(opts.Auth), meHandler)
 		registerAuthRoutes(app, opts.Auth, routes)
+		registerStaffRoutes(app, opts.Auth, routes)
 	}
 	return app
 }

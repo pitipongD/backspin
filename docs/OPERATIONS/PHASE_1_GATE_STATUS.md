@@ -38,6 +38,7 @@
 | Slice 15 organization memberships | migration 0019; `internal/membership` (2026-12-24) | `scripts/check.sh` exit 0; 347 Go tests passed (17 new), 16 SQL test files (1 new); negative controls failed as expected and were restored; RLS policy variants checked on a scratch table; no independent review; see the handoff |
 | Slice 16 court lock for late re-claim | `booking.Reclaim`; ADR-014 note (2026-12-24) | see `PHASE_1_SLICE_16_HANDOFF.md` for the verified counts; no independent review |
 | Slice 17 HTTP authentication and authorization | `internal/platform/httpapi` (2026-12-24) | `scripts/check.sh` exit 0; 370 Go tests passed (22 new), 0 failed, 0 skipped; negative controls failed as expected; no independent review, no real-client or proxy test; see the handoff |
+| Slice 18 staff routes | `internal/platform/httpapi`, OpenAPI contract (2026-12-24) | `scripts/check.sh` exit 0; 390 Go tests passed (20 new), 0 failed, 0 skipped; negative controls failed as expected; no independent review, no real-client test; see the handoff |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

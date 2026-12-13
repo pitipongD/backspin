@@ -13,7 +13,7 @@ import (
 	"backspin/backend/internal/platform/database"
 )
 
-// AuthOptions switches on authentication and the /v1/auth routes. Channel may be nil: the register routes are then
+// AuthOptions switches on authentication and the /api/v1/auth routes. Channel may be nil: the register routes are then
 // not registered (only a local or test process has a channel today).
 type AuthOptions struct {
 	Pool     *database.Pool

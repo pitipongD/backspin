@@ -15,10 +15,10 @@ import (
 	"backspin/backend/internal/testfixture"
 )
 
-const guardedPath = "/v1/test/orgs/:org/venues/:venue/bookings"
+const guardedPath = "/api/v1/test/orgs/:org/venues/:venue/bookings"
 
 func guardedURL(org, venue string) string {
-	return "/v1/test/orgs/" + org + "/venues/" + venue + "/bookings"
+	return "/api/v1/test/orgs/" + org + "/venues/" + venue + "/bookings"
 }
 
 func (h *authHarness) guarded(function string) {
@@ -108,13 +108,13 @@ func TestGuard_RefusesAndRecordsEachDenial(t *testing.T) {
 
 func TestGuard_WrongFunctionIsDenied(t *testing.T) {
 	w := newGuardWorld(t)
-	w.h.app.Get("/v1/test/finance/:org/:venue", Authenticator(w.h.opts), RequireFunction(w.h.opts, "finance.view", func(c fiber.Ctx) (string, string) {
+	w.h.app.Get("/api/v1/test/finance/:org/:venue", Authenticator(w.h.opts), RequireFunction(w.h.opts, "finance.view", func(c fiber.Ctx) (string, string) {
 		return c.Params("org"), c.Params("venue")
 	}), func(c fiber.Ctx) error { return c.SendString("ok") })
-	if resp, _ := do(t, w.h.app, http.MethodGet, "/v1/test/finance/"+testdb.OrgA+"/"+w.v1, bearer(w.staff)); resp.StatusCode != http.StatusForbidden {
+	if resp, _ := do(t, w.h.app, http.MethodGet, "/api/v1/test/finance/"+testdb.OrgA+"/"+w.v1, bearer(w.staff)); resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("staff without finance.view got %d", resp.StatusCode)
 	}
-	if resp, _ := do(t, w.h.app, http.MethodGet, "/v1/test/finance/"+testdb.OrgA+"/"+w.v1, bearer(w.owner)); resp.StatusCode != http.StatusOK {
+	if resp, _ := do(t, w.h.app, http.MethodGet, "/api/v1/test/finance/"+testdb.OrgA+"/"+w.v1, bearer(w.owner)); resp.StatusCode != http.StatusOK {
 		t.Fatalf("owner got %d", resp.StatusCode)
 	}
 }

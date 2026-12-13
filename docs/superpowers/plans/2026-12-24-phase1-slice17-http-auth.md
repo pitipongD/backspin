@@ -34,7 +34,7 @@
 
 ---
 
-### Task 1: Authenticator middleware and `GET /v1/me`
+### Task 1: Authenticator middleware and `GET /api/v1/me`
 
 **Files:** Create `auth.go`, `auth_integration_test.go`; Modify `errors.go`, `server.go`.
 
@@ -44,7 +44,7 @@
 
 - [ ] **Step 1: Write the failing tests** in `auth_integration_test.go` (uses `testdb.Setup`, seeds a user via `identity` register/sign-in with `PBKDF2Iterations = 1000`, a membership via `env.Owner`): `TestMe_ReturnsUserAndActiveOrganizations` (200, user id, `organizations` = [OrgA]); `TestAuthenticator_EveryBadHeaderIsTheSame401` (table over the variants in Review Focus 1 plus unknown token, expired token via now func, revoked session; assert status 401 and identical body modulo `correlation_id`); `TestAuthenticator_RevocationAppliesOnTheNextRequest` (sign out through the service, same token → 401); `TestMe_DisabledUserIs401`.
 - [ ] **Step 2: Run** `go test -p 1 ./internal/platform/httpapi -run 'Me|Authenticator' -count=1`. Expected: FAIL (build: undefined `AuthOptions`).
-- [ ] **Step 3: Implement** the middleware: parse `Authorization` exactly as `Bearer <token>` (case-sensitive scheme, single space, non-empty, ≤ 512 bytes), call `Authenticate`, then `TenantContextFor`; any failure → `writeError(c, 401)`; store principal and tenant context with `c.Locals`. Register `GET /v1/me` behind it returning `{"user_id", "organizations": [...]}`. Add the three status codes. Add the new route patterns to the metrics allowlist.
+- [ ] **Step 3: Implement** the middleware: parse `Authorization` exactly as `Bearer <token>` (case-sensitive scheme, single space, non-empty, ≤ 512 bytes), call `Authenticate`, then `TenantContextFor`; any failure → `writeError(c, 401)`; store principal and tenant context with `c.Locals`. Register `GET /api/v1/me` behind it returning `{"user_id", "organizations": [...]}`. Add the three status codes. Add the new route patterns to the metrics allowlist.
 - [ ] **Step 4: Run** the same command. Expected: PASS. Then run the whole `httpapi` package: PASS.
 
 ### Task 2: Auth routes
@@ -52,7 +52,7 @@
 **Files:** Create `auth_routes.go`; extend `auth_integration_test.go`.
 
 **Interfaces:**
-- Produces: `POST /v1/auth/register` `{identifier, password}` → 202 always (same body whether or not the identifier exists); `POST /v1/auth/register/verify` `{identifier, code}` → 201 `{user_id}`; `POST /v1/auth/sign-in` `{identifier, password, device}` → 200 `{access, refresh, access_expires_at, refresh_expires_at}`; `POST /v1/auth/refresh` `{refresh}` → same body; `POST /v1/auth/sign-out` (needs Bearer) → 204.
+- Produces: `POST /api/v1/auth/register` `{identifier, password}` → 202 always (same body whether or not the identifier exists); `POST /api/v1/auth/register/verify` `{identifier, code}` → 201 `{user_id}`; `POST /api/v1/auth/sign-in` `{identifier, password, device}` → 200 `{access, refresh, access_expires_at, refresh_expires_at}`; `POST /api/v1/auth/refresh` `{refresh}` → same body; `POST /api/v1/auth/sign-out` (needs Bearer) → 204.
 - Consumes: `identity.StartRegistration`, `CompleteRegistration`, `SignIn`, `Refresh`, `SignOut`. `source` for sign-in is the peer address truncated to /24 (IPv4) or /48 (IPv6), never a proxy header.
 
 - [ ] **Step 1: Write the failing tests:** `TestRegisterThenVerifyThenSignInThenMe` (end to end through `app.Test` with the `LocalSink`); `TestRegister_ExistingIdentifierLooksTheSame` (Review Focus 4); `TestSignIn_UnknownAndWrongPasswordAreIdentical` (3); `TestSignIn_ThrottledIs429AfterThreshold` (config threshold lowered); `TestRefresh_RotatesAndReuseIs401`; `TestSignOut_RevokesOnlyThatSession` (two sign-ins, one token still works); `TestAuthRoutes_BadJSONAndOversizedBodiesAre400` (no body echoed); `TestAuthRoutes_AbsentWithoutChannel` (register routes 404 when `Channel` is nil, sign-in still present); `TestAuthRoutes_NothingSecretInTheLog` (capture the logger output across all calls, assert no password, code or token substring).
@@ -68,7 +68,7 @@
 - Produces: `func RequireFunction(a *AuthOptions, function string, scope func(c fiber.Ctx) (orgID, venueID string)) fiber.Handler` (runs after the Authenticator; calls `membership.Can` inside `Pool.WithTenantTx`; refusal → 403 and one `security_events` row with kind `authz.denied`, `user_id`, `session_id`, and `detail` = `{organization_id, venue_id, function, route, correlation_id}`). A scope that cannot be parsed as UUIDs is a refusal, not a 400, so nothing is revealed.
 - Consumes: `membership.Can`, the principal from Task 1.
 
-- [ ] **Step 1: Write the failing tests** with a throwaway route registered in the test (`GET /v1/test/orgs/:org/venues/:venue/bookings` guarded by `bookings.view`): `TestGuard_AllowsAnOwnerManagerAndGrantedStaff`; `TestGuard_RefusesWrongVenueWrongFunctionAndExpired` (each 403, one event per refusal, none for allowed); `TestGuard_OtherOrganizationInThePathIs403` (Review Focus 2); `TestGuard_DeniedEventHoldsNoSecrets` (detail keys exactly as listed; no token); `TestGuard_UnauthenticatedWritesNoEvent` (401, zero rows); `TestGuard_RevokedMembershipDeniesOnTheNextRequest`.
+- [ ] **Step 1: Write the failing tests** with a throwaway route registered in the test (`GET /api/v1/test/orgs/:org/venues/:venue/bookings` guarded by `bookings.view`): `TestGuard_AllowsAnOwnerManagerAndGrantedStaff`; `TestGuard_RefusesWrongVenueWrongFunctionAndExpired` (each 403, one event per refusal, none for allowed); `TestGuard_OtherOrganizationInThePathIs403` (Review Focus 2); `TestGuard_DeniedEventHoldsNoSecrets` (detail keys exactly as listed; no token); `TestGuard_UnauthenticatedWritesNoEvent` (401, zero rows); `TestGuard_RevokedMembershipDeniesOnTheNextRequest`.
 - [ ] **Step 2: Run** with `-run Guard`. Expected: FAIL (undefined `RequireFunction`).
 - [ ] **Step 3: Implement** the guard and the event insert (separate transaction so the event commits although the request ends in 403).
 - [ ] **Step 4: Run** the same command and then the whole package. Expected: PASS.

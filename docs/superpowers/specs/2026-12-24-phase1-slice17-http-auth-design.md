@@ -6,7 +6,7 @@ Status: awaiting approval, 2026-12-24. Builds on slice 14 (identity) and slice 1
 The services can say who a caller is and what they may do, but nothing is reachable over HTTP. This slice puts the identity and authorization services behind routes and middleware, and records refused attempts (the missing half of T1-AC-003). It is the base every later route (booking, venue, report) needs.
 
 ## Goals
-1. Auth routes under `/v1/auth/`: `POST register`, `POST register/verify`, `POST sign-in`, `POST refresh`, `POST sign-out`; and `GET /v1/me` (the caller's user id and active organizations).
+1. Auth routes under `/api/v1/auth/`: `POST register`, `POST register/verify`, `POST sign-in`, `POST refresh`, `POST sign-out`; and `GET /api/v1/me` (the caller's user id and active organizations).
 2. Bearer-only client model: `Authorization: Bearer <access token>`. No cookies, so no CSRF surface; CORS is not enabled.
 3. Middleware `Authenticate`: resolves the token with `identity.Authenticate` on every request (revocation applies at once), derives the tenant context with `membership.TenantContextFor`, and puts `Principal` and `TenantContext` in the request context. Handlers get a helper that runs a function in `Pool.WithTenantTx`.
 4. Guard `RequireFunction(function, orgFrom, venueFrom)`: calls `membership.Can` inside the tenant transaction; refusal is 403 with the standard error envelope and a generic body.
