@@ -262,7 +262,7 @@ var internal = map[string]string{
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {
@@ -416,4 +416,41 @@ func TestContract_MoneyAndTimestampShapes(t *testing.T) {
 		t.Fatal("no timestamp properties found")
 	}
 	_ = fmt.Sprint
+}
+
+func TestContract_AvailabilityOperation(t *testing.T) {
+	doc := load(t)
+	op, _ := get(doc, "paths", "/courts/{id}/availability", "get").(obj)
+	if op == nil || op["operationId"] != "getCourtAvailability" {
+		t.Fatal("GET /courts/{id}/availability / getCourtAvailability is missing")
+	}
+	var dateParam obj
+	for _, p := range op["parameters"].([]any) {
+		if m := p.(obj); m["name"] == "date" {
+			dateParam = m
+		}
+	}
+	if dateParam == nil || dateParam["in"] != "query" || dateParam["required"] != true {
+		t.Fatalf("the date query parameter must be required: %v", dateParam)
+	}
+	if get(op, "responses", "200", "content", "application/json", "schema", "$ref") != "#/components/schemas/AvailabilityGrid" {
+		t.Fatal("200 must return AvailabilityGrid")
+	}
+	enum, _ := get(doc, "components", "schemas", "AvailabilitySlot", "properties", "reason", "enum").([]any)
+	var got []string
+	for _, e := range enum {
+		got = append(got, e.(string))
+	}
+	sort.Strings(got)
+	if want := []string{"beyond_horizon", "no_price", "occupied", "past"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("reason enum %v, want %v", got, want)
+	}
+	for _, name := range []string{"AvailabilityGrid", "AvailabilitySlot"} {
+		props, _ := get(doc, "components", "schemas", name, "properties").(obj)
+		for _, bad := range []string{"booking_id", "source_id", "user_id", "organization_id", "source_type"} {
+			if _, found := props[bad]; found {
+				t.Errorf("%s exposes %s", name, bad)
+			}
+		}
+	}
 }

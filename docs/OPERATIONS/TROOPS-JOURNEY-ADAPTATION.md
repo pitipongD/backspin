@@ -46,6 +46,7 @@ Fills the policy gap named in BR-004 (staff-entered and manual payments, DR-10, 
 ### TJ-R2 Booking horizon by actor **[PROPOSED]**
 Horizon is a policy value per role: walk-in customer (Troops: 10 days; the PDF also says 1 week, **[CONFIRM WITH VENUE]**), coach (1 month ahead) and a coach monthly deadline (next month's booking complete by day 20).
 - TJ-AC-5: Given a walk-in customer, when they request a slot beyond their horizon, then it is not offered and the quote or grid states why.
+  - **Implementation status (2026-12-22, slice 10):** the venue-level horizon is applied by `internal/availability` and the grid states `beyond_horizon`; the horizon per role (walk-in, coach) is not built (DR-04).
 - TJ-AC-6: Given a coach with an extended horizon, when a customer and a coach book at the boundary instant, then only the coach may book inside the extended window (same shape as REQ-015 T1-AC-361).
 - TJ-AC-7: Given the coach monthly deadline passes, when a coach tries to add a next-month booking, then it is refused or sent for staff override with reason and audit.
 

@@ -26,6 +26,7 @@ Not waived and not started: item 3 onward except the extension above (identity a
 - **Extension 8 (2026-12-19):** slice 7, observability baseline, see `2026-12-19-phase-1-slice-7-waiver-extension.md`.
 - **Extension 9 (2026-12-20):** slice 8, OpenAPI contract draft, see `2026-12-20-phase-1-slice-8-waiver-extension.md`.
 - **Extension 10 (2026-12-21):** slice 9, scheduled expiry sweeper, see `2026-12-21-phase-1-slice-9-waiver-extension.md`.
+- **Extension 11 (2026-12-22):** slice 10, daily availability grid with prices, see `2026-12-22-phase-1-slice-10-waiver-extension.md`.
 
 ## Conditions that still apply
 - Versions are proposals in ADR-015 (status In review) until the approver accepts them; dependencies are added only after they are listed for approval (CLAUDE.md).
