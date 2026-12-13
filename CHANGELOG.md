@@ -3,6 +3,8 @@
 All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
+### Added
+- Phase 1 slice 1 for the Troops pilot (items 5 to 7, data and service level), under `CHANGE_RECORDS/2026-12-13-phase-1-slice-1-waiver-extension.md`: migrations `0004_venues_courts`, `0005_price_rules`, `0006_court_occupancy`, `0007_court_blackouts`; Go packages `internal/court`, `internal/pricing`, `internal/occupancy` and `internal/platform/testdb`; SQL tests for RLS, immutability and privileges; dev seed `backend/seeds/troops_sukumwit_dev.sql` and `scripts/db.sh seed`. `scripts/check.sh` exit 0; 34 new Go tests pass. No HTTP API, no booking table, no payment. See `docs/OPERATIONS/PHASE_1_SLICE_1_HANDOFF.md`.
 ### Changed
 - Renamed the project from TENNIS ONE to BACKSPIN everywhere: display names, Go module path (`backspin/backend`), frontend package name, Docker container and volume names, database name and runtime roles (`backspin_app`, `backspin_worker`, `backspin_owner`), also inside migrations 0001 to 0003. A local database created before the rename must be recreated (new volume name; regenerate `.env` with the new names); no shared or production database exists.
 ### Documentation
