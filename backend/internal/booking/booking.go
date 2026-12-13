@@ -24,6 +24,9 @@ var (
 	ErrIdempotencyMismatch = errors.New("booking: idempotency key reused with a different request")
 	ErrInvalidInput        = errors.New("booking: invalid input")
 	ErrNotFound            = errors.New("booking: not found")
+	// Soft refusals of Reclaim: the caller keeps the late receipt and the refund path (DR-09, DR-55 part B).
+	ErrReclaimTooLate    = errors.New("booking: the booking has started, a late payment cannot re-claim it")
+	ErrReclaimNotAllowed = errors.New("booking: this status does not allow a late-payment re-claim")
 )
 
 const idempotencyScope = "booking.create"
@@ -192,11 +195,103 @@ func apply(ctx context.Context, tx pgx.Tx, b Booking, to Status, actor *string, 
 	return nil
 }
 
-// ExpireDue removes expired holds and marks their bookings expired (ADR-014 item 8). Correctness never depends on
-// it: Create also expires bookings whose holds are in its way.
-func ExpireDue(ctx context.Context, tx pgx.Tx, now time.Time) (int, error) {
-	ids, err := occupancy.ExpireDue(ctx, tx, now)
+// Reclaim confirms a booking whose slip was verified after its hold ran out (DR-09, DR-55 part B option 1). The
+// caller has already recorded the succeeded payment and, for an expired booking, the open late_payment exception
+// that the database guard requires. It works only while now is before the booking's start. A booking still
+// awaiting payment keeps its row (made permanent) or gets a fresh one; an expired booking gets a fresh row and
+// the guarded expired -> confirmed update. Everything runs in a savepoint: any error leaves the surrounding
+// transaction usable and unchanged. The caller treats ErrReclaimTooLate, ErrReclaimNotAllowed and the
+// occupancy.ErrSlotUnavailable, ErrCourtNotBookable, ErrSourceConflict and *occupancy.PolicyError errors as "not
+// re-claimable"; any other error is a failure.
+func Reclaim(ctx context.Context, tx pgx.Tx, bookingID string, verifier *string, now time.Time) (err error) {
+	b, err := load(ctx, tx, bookingID, true)
 	if err != nil {
+		return err
+	}
+	if b.Status != AwaitingPayment && b.Status != Expired {
+		return ErrReclaimNotAllowed
+	}
+	if !now.Before(b.Start) {
+		return ErrReclaimTooLate
+	}
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = sp.Rollback(ctx)
+		}
+	}()
+	const reason = "slip payment verified after the hold expired"
+	needRow := true
+	if b.Status == AwaitingPayment {
+		tag, uerr := sp.Exec(ctx, `UPDATE court_occupancy SET hold_expires_at = NULL WHERE source_type = 'booking' AND source_id = $1`, b.ID)
+		if uerr != nil {
+			return uerr
+		}
+		needRow = tag.RowsAffected() == 0
+	}
+	if needRow {
+		if err = occupancy.Reclaim(ctx, sp, occupancy.ReclaimInput{CourtID: b.CourtID, SourceID: b.ID, Start: b.Start, End: b.End}); err != nil {
+			return err
+		}
+	}
+	if b.Status == AwaitingPayment {
+		err = ConfirmPaid(ctx, sp, b.ID, verifier, now)
+	} else {
+		err = apply(ctx, sp, b, Confirmed, verifier, reason, now)
+	}
+	if err != nil {
+		return err
+	}
+	return sp.Commit(ctx)
+}
+
+// ExpireDue removes expired holds and marks their bookings expired (ADR-014 item 8). Correctness never depends on
+// it: Create also expires bookings whose holds are in its way. Lock order is booking first, then occupancy, the
+// same as a slip verification: the bookings that own expired holds are locked in id order with SKIP LOCKED, so a
+// booking that a verification is working on is left for the next run instead of deadlocking with it (slice 11).
+// Occupancy rows of other sources (tournament holds) are removed as before.
+func ExpireDue(ctx context.Context, tx pgx.Tx, now time.Time) (int, error) {
+	rows, err := tx.Query(ctx, `
+SELECT b.id::text FROM bookings b
+WHERE b.id IN (SELECT source_id FROM court_occupancy WHERE source_type = 'booking' AND hold_expires_at IS NOT NULL AND hold_expires_at < $1)
+ORDER BY b.id FOR UPDATE OF b SKIP LOCKED`, now)
+	if err != nil {
+		return 0, err
+	}
+	var locked []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		locked = append(locked, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	del, err := tx.Query(ctx, `
+DELETE FROM court_occupancy
+WHERE hold_expires_at IS NOT NULL AND hold_expires_at < $1 AND (source_type <> 'booking' OR source_id::text = ANY($2::text[]))
+RETURNING source_id::text`, now, locked)
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for del.Next() {
+		var id string
+		if err := del.Scan(&id); err != nil {
+			del.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	del.Close()
+	if err := del.Err(); err != nil {
 		return 0, err
 	}
 	return len(ids), markExpired(ctx, tx, ids, now)

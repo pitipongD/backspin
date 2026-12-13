@@ -41,6 +41,7 @@ Fills the policy gap named in BR-004 (staff-entered and manual payments, DR-10, 
 - TJ-AC-1: Given a booking awaiting payment, when a slip is uploaded and not yet verified, then the booking is not confirmed and the court stays blocked until the hold expires.
 - TJ-AC-2: Given the same slip image or reference is attached to two bookings, when staff verify, then only one payment is accepted and the other is rejected with a reason.
 - TJ-AC-3: Given staff verify a slip after the hold expired, when the interval is taken, then the booking is not confirmed and the refund path is started (REQ-005 T1-AC-092, REQ-007 T1-AC-137).
+  - **Implementation status (2026-12-23, slice 11):** the other half of DR-09 is built: when the slot is still free and the booking has not started, a late verification confirms the booking (`confirmed_late`) at the price paid. The cut-off is the start of the booking, with no maximum lateness (product owner); a per-venue limit is not built.
 - TJ-AC-4: Given staff verify a slip, when it commits, then a ledger entry and an audit event with the staff identity exist and verification is idempotent on retry.
 
 ### TJ-R2 Booking horizon by actor **[PROPOSED]**

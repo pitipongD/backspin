@@ -49,7 +49,7 @@ _Historical: this describes the position before acceptance; `SYSTEM_ARCHITECTURE
 ## Open points
 - Whether completed bookings keep or drop occupancy rows (storage vs simplicity). BR-004 says all states outside `held`, `awaiting_payment`, `confirmed`, `checked_in` release the court, so keeping a row for `completed` needs either a BR-004 clarification or removal of the row.
 - Occupancy for `disputed` bookings (BR-004 treats `disputed` as non-blocking). T1-REQ-005 therefore allows `disputed` only after the interval has ended; whether a dispute before play should block the slot needs a BR-004 decision.
-- Late payment after hold expiry (DR-09): item 5 rejects confirmation when `hold_expires_at <= now()` even if the interval is still free. If DR-09 keeps "re-validate and confirm if still free", define a re-claim step that inserts a fresh occupancy row under the exclusion constraint.
+- Late payment after hold expiry (DR-09): item 5 rejects confirmation when `hold_expires_at <= now()` even if the interval is still free. If DR-09 keeps "re-validate and confirm if still free", define a re-claim step that inserts a fresh occupancy row under the exclusion constraint. **Note (2026-12-23, slice 11):** DR-09 keeps "re-validate and confirm if still free"; the slip path does it through `occupancy.Reclaim` and a trigger-guarded `expired -> confirmed` (proposal in `CHANGE_RECORDS/2026-12-23-phase-1-slice-11-waiver-extension.md`); item 5 still rejects a plain confirmation of a booking whose hold ran out.
 - Maximum retry/backoff when a blackout application races with new holds.
 - Behaviour for multi-court bookings (not in launch scope).
 

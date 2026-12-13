@@ -1442,6 +1442,7 @@
             "type": "string",
             "enum": [
               "confirmed",
+              "confirmed_late",
               "late_receipt",
               "already_verified",
               "amount_mismatch"

@@ -253,12 +253,12 @@ func TestPayment_T1_AC_262_ParallelVerifyOneConfirmation(t *testing.T) {
 
 // @T1-AC-137
 // @T1-AC-092
-func TestPayment_T1_AC_137_LateSlipAfterExpiryNeverConfirms(t *testing.T) {
+func TestPayment_T1_AC_137_LateSlipAfterStartNeverConfirms(t *testing.T) {
 	env := testdb.Setup(t)
 	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 	t0 := time.Now()
 	b, in := ready(t, env, f, "k", t0)
-	r, err := verify(env, t, testdb.OrgA, in.ID, 60000, t0.Add(20*time.Minute)) // hold is 15 minutes
+	r, err := verify(env, t, testdb.OrgA, in.ID, 60000, b.Start.Add(time.Minute)) // the interval began; DR-09 cut-off
 	if err != nil || r.Outcome != "late_receipt" || r.BookingStatus != booking.Expired {
 		t.Fatalf("late verification: %+v %v", r, err)
 	}

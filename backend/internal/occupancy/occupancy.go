@@ -85,11 +85,9 @@ type Hold struct {
 	ExpiredSourceIDs []string
 }
 
-// CreateHold implements ADR-014 item 4: lock the court row FOR SHARE, validate the request against the venue
-// policy and operating hours, remove expired holds that overlap, and insert the occupancy row. A concurrent
-// overlapping insert loses on the exclusion constraint and gets ErrSlotUnavailable. A repeated request for the
-// same SourceID and interval returns the existing hold.
-func CreateHold(ctx context.Context, tx pgx.Tx, in HoldInput) (Hold, error) {
+// lockBookableCourt locks the court row FOR SHARE and returns the venue policy and time zone. A court that is
+// missing, hidden by RLS, not active, or in a venue that is not published (or has no policy) is not bookable.
+func lockBookableCourt(ctx context.Context, tx pgx.Tx, courtID string) (Policy, *time.Location, error) {
 	var status, venueStatus, tzName string
 	var pol Policy
 	var ttlSeconds int
@@ -98,19 +96,68 @@ SELECT c.status, v.status, v.timezone, p.slot_minutes, p.booking_horizon_days, p
 FROM courts c
 JOIN venues v ON v.id = c.venue_id AND v.organization_id = c.organization_id
 JOIN venue_policies p ON p.venue_id = v.id
-WHERE c.id = $1 FOR SHARE OF c`, in.CourtID).
+WHERE c.id = $1 FOR SHARE OF c`, courtID).
 		Scan(&status, &venueStatus, &tzName, &pol.SlotMinutes, &pol.BookingHorizonDays, &pol.BufferMinutes, &ttlSeconds)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Hold{}, ErrCourtNotBookable // missing, hidden by RLS, or the venue has no policy
+		return Policy{}, nil, ErrCourtNotBookable // missing, hidden by RLS, or the venue has no policy
 	}
 	if err != nil {
-		return Hold{}, err
+		return Policy{}, nil, err
 	}
 	pol.HoldTTL = time.Duration(ttlSeconds) * time.Second
 	if status != "active" || venueStatus != "published" {
-		return Hold{}, ErrCourtNotBookable
+		return Policy{}, nil, ErrCourtNotBookable
 	}
 	tz, err := time.LoadLocation(tzName)
+	if err != nil {
+		return Policy{}, nil, err
+	}
+	return pol, tz, nil
+}
+
+// ReclaimInput is a request to re-insert the permanent occupancy of a booking whose hold lapsed (DR-55 part B).
+type ReclaimInput struct {
+	CourtID, SourceID string
+	Start, End        time.Time
+}
+
+// Reclaim inserts a permanent (no expiry) occupancy row for [start, end + buffer) after re-validating the court,
+// the venue and the operating hours. The exclusion constraint decides against every other hold, booking and
+// blackout. The cut-off (the booking has not started) belongs to the caller. An exclusion violation aborts the
+// surrounding transaction, so callers run Reclaim inside a savepoint.
+func Reclaim(ctx context.Context, tx pgx.Tx, in ReclaimInput) error {
+	pol, tz, err := lockBookableCourt(ctx, tx, in.CourtID)
+	if err != nil {
+		return err
+	}
+	if err := withinOperatingHours(ctx, tx, in.CourtID, tz, in.Start, in.End); err != nil {
+		return err
+	}
+	lo, hi := PaddedRange(pol, in.Start, in.End)
+	_, err = tx.Exec(ctx, `
+INSERT INTO court_occupancy (court_id, organization_id, source_type, source_id, during, hold_expires_at)
+SELECT c.id, c.organization_id, 'booking', $2, tstzrange($3, $4, '[)'), NULL FROM courts c WHERE c.id = $1`, in.CourtID, in.SourceID, lo, hi)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23P01":
+			return ErrSlotUnavailable
+		case "23505":
+			return ErrSourceConflict
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("occupancy: reclaim: %w", err)
+	}
+	return nil
+}
+
+// CreateHold implements ADR-014 item 4: lock the court row FOR SHARE, validate the request against the venue
+// policy and operating hours, remove expired holds that overlap, and insert the occupancy row. A concurrent
+// overlapping insert loses on the exclusion constraint and gets ErrSlotUnavailable. A repeated request for the
+// same SourceID and interval returns the existing hold.
+func CreateHold(ctx context.Context, tx pgx.Tx, in HoldInput) (Hold, error) {
+	pol, tz, err := lockBookableCourt(ctx, tx, in.CourtID)
 	if err != nil {
 		return Hold{}, err
 	}

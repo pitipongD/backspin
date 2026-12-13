@@ -364,8 +364,8 @@ func TestRefund_LatePaymentExceptionRefundResolvesException(t *testing.T) {
 	env := testdb.Setup(t)
 	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 	t0 := time.Now()
-	_, in := ready(t, env, f, "k", t0)
-	if r, err := verify(env, t, testdb.OrgA, in.ID, in.AmountMinor, t0.Add(20*time.Minute)); err != nil || r.Outcome != "late_receipt" {
+	b, in := ready(t, env, f, "k", t0)
+	if r, err := verify(env, t, testdb.OrgA, in.ID, in.AmountMinor, b.Start.Add(time.Minute)); err != nil || r.Outcome != "late_receipt" {
 		t.Fatalf("late verification: %+v %v", r, err)
 	}
 	var exID string
@@ -412,7 +412,7 @@ func TestRefund_RejectedFreesPaymentAndMismatchNotRefundable(t *testing.T) {
 	env := testdb.Setup(t)
 	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 	t0 := time.Now()
-	_, in := ready(t, env, f, "k", t0)
+	b, in := ready(t, env, f, "k", t0)
 	// An amount mismatch exception is not refunded through this path.
 	if _, err := verify(env, t, testdb.OrgA, in.ID, in.AmountMinor-1, t0); err != nil {
 		t.Fatal(err)
@@ -427,7 +427,7 @@ func TestRefund_RejectedFreesPaymentAndMismatchNotRefundable(t *testing.T) {
 		t.Fatalf("mismatch exception: %v", err)
 	}
 	// Late receipt, refund, rejection, then a new request.
-	if _, err := verify(env, t, testdb.OrgA, in.ID, in.AmountMinor, t0.Add(20*time.Minute)); err != nil {
+	if _, err := verify(env, t, testdb.OrgA, in.ID, in.AmountMinor, b.Start.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	var exID string

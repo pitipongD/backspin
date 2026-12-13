@@ -1,8 +1,9 @@
 // Package payment implements the manual bank-transfer slip path (TJ-R1, T1-REQ-007). A customer submits a slip
 // reference; authorised venue staff verify it; verification posts one balanced ledger transaction and confirms the
 // booking in the same database transaction. A slip alone is never payment (BR-006). A receipt that arrives after the
-// booking can no longer be confirmed is ledgered once and parked as an open exception: this slice never confirms a
-// booking late (DR-55 part B is not implemented).
+// hold ran out is re-validated (DR-09, DR-55 part B option 1): while the booking has not started and its slot is
+// still free the booking is confirmed ("confirmed_late"); otherwise the receipt is ledgered once and parked as an
+// open late_payment exception for the refund path ("late_receipt").
 package payment
 
 import (
@@ -20,6 +21,7 @@ import (
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/ledger"
+	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/outbox"
 )
@@ -221,7 +223,31 @@ func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) 
 	}
 
 	if b.Status != booking.AwaitingPayment || expired(b, in.Now) {
-		// Too late: the receipt is ledgered, the booking is not confirmed, finance gets an exception (T1-AC-137).
+		// Too late for a plain confirmation (T1-AC-137). The receipt is ledgered; try the DR-09 re-claim first.
+		if b.Status == booking.Expired {
+			// The database guard allows expired -> confirmed only with this exception open.
+			if _, err := openException(ctx, tx, p, "late_payment"); err != nil {
+				return Result{}, err
+			}
+		}
+		verifier := in.VerifierID
+		rerr := booking.Reclaim(ctx, tx, b.ID, &verifier, in.Now)
+		if rerr == nil {
+			if _, err := tx.Exec(ctx, `UPDATE payment_exceptions SET status = 'resolved', resolved_at = $3, resolution = 'reclaimed'
+WHERE payment_id = $1 AND organization_id = $2 AND kind = 'late_payment' AND status = 'open'`, p.ID, p.OrganizationID, in.Now); err != nil {
+				return Result{}, err
+			}
+			if err := enqueueConfirmed(ctx, tx, b, p, true); err != nil {
+				return Result{}, err
+			}
+			if err := auditVerify(ctx, tx, p, in.VerifierID, in.Now, "confirmed_late", map[string]any{"amount_minor": p.AmountMinor, "booking_id": b.ID}); err != nil {
+				return Result{}, err
+			}
+			return Result{Outcome: "confirmed_late", BookingStatus: booking.Confirmed}, nil
+		}
+		if !notReclaimable(rerr) {
+			return Result{}, rerr
+		}
 		if b.Status == booking.AwaitingPayment {
 			if err := booking.TransitionAt(ctx, tx, b.ID, booking.Expired, nil, "hold expired before the slip was verified", in.Now); err != nil {
 				return Result{}, err
@@ -244,10 +270,7 @@ func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) 
 	if _, err := tx.Exec(ctx, `UPDATE court_occupancy SET hold_expires_at = NULL WHERE source_type = 'booking' AND source_id = $1`, b.ID); err != nil {
 		return Result{}, err
 	}
-	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "payment_id": p.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
-		"amount_minor": p.AmountMinor, "currency": p.Currency})
-	if _, err := outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.confirmed",
-		Payload: payload, DedupeKey: "booking.confirmed:" + b.ID}); err != nil {
+	if err := enqueueConfirmed(ctx, tx, b, p, false); err != nil {
 		return Result{}, err
 	}
 	if err := auditVerify(ctx, tx, p, in.VerifierID, in.Now, "confirmed", map[string]any{"amount_minor": p.AmountMinor, "booking_id": b.ID}); err != nil {
@@ -300,4 +323,27 @@ func auditVerify(ctx context.Context, tx pgx.Tx, p Intent, verifierID string, at
 func openException(ctx context.Context, tx pgx.Tx, p Intent, kind string) (bool, error) {
 	tag, err := tx.Exec(ctx, `INSERT INTO payment_exceptions (organization_id, payment_id, kind, status) VALUES ($1, $2, $3, 'open') ON CONFLICT DO NOTHING`, p.OrganizationID, p.ID, kind)
 	return tag.RowsAffected() == 1, err
+}
+
+// enqueueConfirmed writes the booking.confirmed outbox event of a verified payment. late marks a confirmation after
+// the hold ran out (DR-55 part B); the event name and dedupe key stay the same, so a consumer sees one catalogue entry.
+func enqueueConfirmed(ctx context.Context, tx pgx.Tx, b booking.Booking, p Intent, late bool) error {
+	payload := map[string]any{"booking_id": b.ID, "payment_id": p.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
+		"amount_minor": p.AmountMinor, "currency": p.Currency}
+	if late {
+		payload["late"] = true
+	}
+	raw, _ := json.Marshal(payload)
+	_, err := outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.confirmed",
+		Payload: raw, DedupeKey: "booking.confirmed:" + b.ID})
+	return err
+}
+
+// notReclaimable reports whether a booking.Reclaim error means "keep the receipt and the refund path" rather than a
+// failure of the verification itself.
+func notReclaimable(err error) bool {
+	var pe *occupancy.PolicyError
+	return errors.Is(err, booking.ErrReclaimTooLate) || errors.Is(err, booking.ErrReclaimNotAllowed) ||
+		errors.Is(err, occupancy.ErrSlotUnavailable) || errors.Is(err, occupancy.ErrCourtNotBookable) ||
+		errors.Is(err, occupancy.ErrSourceConflict) || errors.As(err, &pe)
 }

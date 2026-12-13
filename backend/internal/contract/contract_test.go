@@ -257,6 +257,8 @@ var internal = map[string]string{
 	"refund.ErrInvalidAmount":        "derived from stored data, not from a request",
 	"occupancy.ErrSourceConflict":    "an internal consistency error, never a client mistake",
 	"booking.ErrConfirmNeedsPayment": "confirmation is a result of slip verification, not an endpoint",
+	"booking.ErrReclaimTooLate":      "answered inside slip verification as the late_receipt outcome, never returned to a client",
+	"booking.ErrReclaimNotAllowed":   "answered inside slip verification as the late_receipt outcome, never returned to a client",
 }
 
 func scanErrors(t *testing.T) []string {
