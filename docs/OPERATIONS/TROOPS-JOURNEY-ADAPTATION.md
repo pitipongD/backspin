@@ -52,6 +52,7 @@ Horizon is a policy value per role: walk-in customer (Troops: 10 days; the PDF a
 ### TJ-R3 Cancellation count and reschedule **[PROPOSED]**
 - Cancellation: a per-customer count limit (Troops: 3, **[CONFIGURABLE]**) evaluated from the policy snapshot; what happens above the limit (fee, block, staff approval) is a venue value.
 - Reschedule (G-03): limit per booking (Troops: 1), minimum notice (Troops: 24 h), and the court and coach are re-selected, so a reschedule is a new hold plus release of the old one in one transaction; the old interval is released only if the new hold succeeds.
+- **Implementation status (2026-12-15, slice 3):** cancellation with a policy snapshot, a deterministic refund and a manual refund path are built at service and database level (`internal/cancellation`, `internal/refund`, `internal/payment/refund.go`). Not built: the per-customer count limit (its counting period is undefined) and reschedule (TJ-AC-9 to 11). Draft policy: `CANCELLATION-REFUND-POLICY-DRAFT.md`.
 - TJ-AC-8: Given a customer has reached the cancellation limit, when they cancel again, then the rule configured for that case applies and the reason is shown before confirmation.
 - TJ-AC-9: Given a booking was already rescheduled once, when the customer requests another reschedule, then it is refused with the policy reason.
 - TJ-AC-10: Given a reschedule request less than the notice window before start, when it is processed, then it is refused unless staff override with reason and audit.

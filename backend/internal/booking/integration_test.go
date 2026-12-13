@@ -2,6 +2,7 @@ package booking
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/platform/database"
@@ -339,5 +341,66 @@ func TestBooking_EmptyIdempotencyKeyRejected(t *testing.T) {
 	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 	if _, err := create(t, env, testdb.OrgA, input(f, "", 17, 18, time.Now())); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("want ErrInvalidInput, got %v", err)
+	}
+}
+
+func snapshotOf(t *testing.T, env *testdb.Env, id string) json.RawMessage {
+	t.Helper()
+	var raw []byte
+	if err := env.Owner.QueryRow(context.Background(), "SELECT policy_snapshot->'cancellation' FROM bookings WHERE id = $1", id).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func publishPolicy(t *testing.T, env *testdb.Env, venue string, from time.Time, tiers ...cancellation.Tier) cancellation.Policy {
+	t.Helper()
+	var p cancellation.Policy
+	err := tx(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		p, err = cancellation.Publish(context.Background(), tx, cancellation.Policy{VenueID: venue, OrganizationID: testdb.OrgA, EffectiveFrom: from, CustomerTiers: tiers, VenueCancelRefundPercent: 100})
+		return
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestBooking_NoPolicySnapshotsNotDefined(t *testing.T) {
+	env := testdb.Setup(t)
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	b, err := create(t, env, testdb.OrgA, input(f, "np", 17, 18, time.Now()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := cancellation.ParseSnapshot(snapshotOf(t, env, b.ID))
+	if err != nil || p != nil {
+		t.Fatalf("want not_defined, got %v %v", p, err)
+	}
+}
+
+// @T1-AC-100
+func TestPolicy_T1_AC_100_BookingSnapshotUnaffectedByLaterPolicy(t *testing.T) {
+	env := testdb.Setup(t)
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	now := time.Now()
+	publishPolicy(t, env, f.Venue.ID, now.Add(-time.Hour), cancellation.Tier{MinHoursBefore: 24, RefundPercent: 100}, cancellation.Tier{MinHoursBefore: 0, RefundPercent: 0})
+	b, err := create(t, env, testdb.OrgA, input(f, "v1", 17, 18, now))
+	if err != nil {
+		t.Fatal(err)
+	}
+	publishPolicy(t, env, f.Venue.ID, now.Add(-time.Minute), cancellation.Tier{MinHoursBefore: 0, RefundPercent: 10})
+	p, err := cancellation.ParseSnapshot(snapshotOf(t, env, b.ID))
+	if err != nil || p == nil || p.Version != 1 || len(p.CustomerTiers) != 2 {
+		t.Fatalf("the booking's snapshot changed with the new version: %+v %v", p, err)
+	}
+	in := input(f, "v2", 19, 20, now)
+	in.UserID = user2
+	b2, err := create(t, env, testdb.OrgA, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p2, _ := cancellation.ParseSnapshot(snapshotOf(t, env, b2.ID)); p2 == nil || p2.Version != 2 {
+		t.Fatalf("a new booking must snapshot version 2: %+v", p2)
 	}
 }
