@@ -35,6 +35,7 @@
 | Slice 12 daily venue report | `internal/report`; contract operation `getVenueDailyReport` (2026-12-24) | `scripts/check.sh` exit 0; 297 Go tests passed (15 new), 14 SQL test files (no migration); five negative controls failed as expected and were restored; money figures checked against sums taken straight from the ledger; see the handoff |
 | Slice 13 hold lock order | `occupancy.clearExpiredHolds` used by `CreateHold` and `ApplyBlackout` (2026-12-24) | `scripts/check.sh` exit 0; 302 Go tests passed (5 new), 14 SQL test files (no migration); the race test deadlocked three runs of three before the change and passed after; two negative controls failed as expected and were restored; see the handoff |
 | Slice 14 identity core | migration 0018; `internal/identity` (2026-12-24) | `scripts/check.sh` exit 0; 330 Go tests passed in one race run (28 new) and 329 passed with 1 failure in another (the slice 13 race test, an insert-versus-update deadlock that remains; see the handoff), 15 SQL test files (1 new); negative controls failed as expected and were restored |
+| Slice 15 organization memberships | migration 0019; `internal/membership` (2026-12-24) | `scripts/check.sh` exit 0; 347 Go tests passed (17 new), 16 SQL test files (1 new); negative controls failed as expected and were restored; RLS policy variants checked on a scratch table; no independent review; see the handoff |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)
@@ -55,7 +56,7 @@ Frontend lint and unit tests; Go vulnerability scan; SAST; an active CI platform
 
 ## 6. Risks created by starting under the waiver
 - Requirements and decisions are unapproved, so tables and code may be reworked. The scaffold is small: three migrations and four Go packages.
-- `organizations` has no INSERT path and no identity link, so tenant creation and `app.org_ids` derivation are unspecified until DR-04 is decided.
+- `organizations` has no INSERT path and no identity link, so tenant creation and `app.org_ids` derivation are unspecified until DR-04 is decided. **Update 2026-12-24 (slices 14 and 15):** DR-04 is decided in part and `membership.TenantContextFor` derives `app.org_ids` from memberships; `organizations` still has no INSERT path, so the first owner is inserted by an operator.
 - The outbox ordering approach, the treatment of `dead` events and the provisional tuning values are proposals (DR-54).
 - The reviews found points that touch tables and states Phase 1 will create: occupancy semantics (DR-53), the late-payment re-claim step (DR-55), the booking `disputed` state, event names (REQ-017 catalogue) and the retention versus append-only question. Deciding them after the code exists means rework.
 - The Go module path `backspin/backend` is a placeholder. Local `.env` holds random synthetic passwords and is ignored by git (`git check-ignore` confirms); it must never be committed.

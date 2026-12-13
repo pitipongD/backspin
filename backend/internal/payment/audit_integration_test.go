@@ -11,6 +11,7 @@ import (
 
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/membership"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/pricing"
 	"backspin/backend/internal/refund"
@@ -42,10 +43,12 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 			t.Fatal(err)
 		}
 	},
-	"refund.request":  func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
-	"refund.approve":  func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
-	"refund.reject":   func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
-	"refund.complete": func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
+	"membership.grant":  func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
+	"membership.revoke": func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
+	"refund.request":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
+	"refund.approve":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
+	"refund.reject":     func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
+	"refund.complete":   func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
 	"booking.reschedule": func(t *testing.T, env *testdb.Env) {
 		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 		publishReschedulePolicy(t, env, f.Venue.ID, 1, 24)
@@ -371,5 +374,38 @@ func TestAudit_RefusedActionWritesNoEvent(t *testing.T) {
 	}
 	if auditCount(t, env, audit.BookingCancel) != 0 {
 		t.Fatal("a refused action wrote an audit event")
+	}
+}
+
+// membershipFlow seeds an owner of organization A with the owner connection (the first owner has no runtime path),
+// then grants a staff role through the service and, when revoke is set, ends it.
+func membershipFlow(t *testing.T, env *testdb.Env, revoke bool) {
+	t.Helper()
+	ctx := context.Background()
+	ownerID, staffID := testfixture.ID(970), testfixture.ID(971)
+	for i, id := range []string{ownerID, staffID} {
+		if _, err := env.Owner.Exec(ctx, `INSERT INTO users (id, email_normalized, email_verified_at, password_hash) VALUES ($1, $2, now(), 'pbkdf2-sha256$1$a$b')`,
+			id, []string{"owner-audit@example.com", "staff-audit@example.com"}[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	if _, err := env.Owner.Exec(ctx, `INSERT INTO memberships (user_id, organization_id, role, granted_by, granted_at) VALUES ($1, $2, 'owner', $1, now())`, ownerID, testdb.OrgA); err != nil {
+		t.Fatal(err)
+	}
+	var mid string
+	if err := run(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		mid, err = membership.GrantMembership(ctx, tx, ownerID, membership.Grant{UserID: staffID, OrganizationID: testdb.OrgA,
+			Role: membership.RoleStaff, VenueID: f.Venue.ID, Functions: []string{"checkin"}}, "audit coverage", time.Now())
+		return
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if revoke {
+		if err := run(t, env, testdb.OrgA, func(tx pgx.Tx) error {
+			return membership.RevokeMembership(ctx, tx, ownerID, mid, "audit coverage", time.Now())
+		}); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
