@@ -25,7 +25,7 @@ Not covered yet: Guardian (ADR-011), Referee/Scorer and Coach (later requirement
 
 **Venue staff functions [PROPOSED]:** `bookings.view`, `bookings.manage`, `checkin`, `courts.manage`, `hours.manage`, `blackouts.manage`, `pricing.manage`, `staff.manage`, `finance.view`, `reports.view`. MGR holds all functions for their venue; OWN holds all for the organization; STF holds only those granted.
 
-**Implementation status (2026-12-24, slice 15):** the organization roles OWN, MGR and STF and the ten functions above are implemented at service level in `internal/membership` (`Can`, grant and revoke with audit). Platform roles, MFA and elevation are not.
+**Implementation status (2026-12-24, slice 15):** the organization roles OWN, MGR and STF and the ten functions above are implemented at service level in `internal/membership` (`Can`, grant and revoke with audit). Platform roles, MFA and elevation are not. **Update (slice 17):** the functions are enforceable per HTTP route through `httpapi.RequireFunction`; no booking route uses it yet.
 
 ## 3. Legend
 | Symbol | Meaning |

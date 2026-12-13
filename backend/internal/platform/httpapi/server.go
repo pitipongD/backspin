@@ -26,6 +26,8 @@ type Options struct {
 	// RemoteAddrOf returns the caller's peer address for the internal-only check on /metrics. The default is the
 	// connection's address; proxy headers are never trusted. Tests replace it.
 	RemoteAddrOf func(fiber.Ctx) string
+	// Auth enables the Bearer authenticator and the /v1 routes; nil leaves them out.
+	Auth *AuthOptions
 }
 
 const readinessTimeout = 2 * time.Second
@@ -68,6 +70,11 @@ func New(opts Options) *fiber.App {
 		metrics.write(&b)
 		return c.SendString(b.String())
 	})
+	if opts.Auth != nil {
+		routes["GET /v1/me"] = true
+		app.Get("/v1/me", Authenticator(opts.Auth), meHandler)
+		registerAuthRoutes(app, opts.Auth, routes)
+	}
 	return app
 }
 
