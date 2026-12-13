@@ -1,0 +1,279 @@
+// Package payment implements the manual bank-transfer slip path (TJ-R1, T1-REQ-007). A customer submits a slip
+// reference; authorised venue staff verify it; verification posts one balanced ledger transaction and confirms the
+// booking in the same database transaction. A slip alone is never payment (BR-006). A receipt that arrives after the
+// booking can no longer be confirmed is ledgered once and parked as an open exception: this slice never confirms a
+// booking late (DR-55 part B is not implemented).
+package payment
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"backspin/backend/internal/booking"
+	"backspin/backend/internal/ledger"
+	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/platform/outbox"
+)
+
+// Errors returned by this package.
+var (
+	ErrNotFound          = errors.New("payment: not found")
+	ErrNotPending        = errors.New("payment: intent is not awaiting verification")
+	ErrDuplicateSlip     = errors.New("payment: this slip was already submitted")
+	ErrHoldExpired       = errors.New("payment: the booking hold has expired")
+	ErrBookingNotPayable = errors.New("payment: booking cannot take a payment")
+	ErrInvalidInput      = errors.New("payment: invalid input")
+)
+
+var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// Intent is a payment intent for a booking.
+type Intent struct {
+	ID, OrganizationID, BookingID string
+	AmountMinor                   int64
+	Currency, Status              string
+}
+
+// SlipInput is a customer's slip submission. SlipSHA256 is the lowercase hex SHA-256 of the slip file.
+type SlipInput struct {
+	BookingID, SlipRef, SlipSHA256 string
+	Now                            time.Time
+}
+
+// VerifyInput is a staff verification. ReceivedMinor is the amount the staff member saw on the slip and the bank.
+type VerifyInput struct {
+	PaymentID, VerifierID string
+	ReceivedMinor         int64
+	Now                   time.Time
+}
+
+// Result of a verification. Outcome is "confirmed", "late_receipt", "already_verified" or "amount_mismatch".
+type Result struct {
+	Outcome       string
+	BookingStatus booking.Status
+}
+
+const intentColumns = `id::text, organization_id::text, booking_id::text, amount_minor, currency, status`
+
+func scanIntent(row pgx.Row) (Intent, error) {
+	var in Intent
+	err := row.Scan(&in.ID, &in.OrganizationID, &in.BookingID, &in.AmountMinor, &in.Currency, &in.Status)
+	return in, err
+}
+
+func expired(b booking.Booking, now time.Time) bool { return now.After(b.HoldExpiresAt) }
+
+// CreateIntent creates the booking's payment intent for the booking's quote total (T1-AC-259) and moves a held
+// booking to awaiting_payment. It never extends the hold. A booking with an active intent gets that intent back
+// (T1-AC-261).
+func CreateIntent(ctx context.Context, tx pgx.Tx, bookingID string, now time.Time) (Intent, error) {
+	b, err := booking.LockForUpdate(ctx, tx, bookingID)
+	if err != nil {
+		return Intent{}, err
+	}
+	if b.Status != booking.Held && b.Status != booking.AwaitingPayment {
+		return Intent{}, ErrBookingNotPayable
+	}
+	if expired(b, now) {
+		return Intent{}, ErrHoldExpired
+	}
+	if b.Currency != "THB" || b.TotalMinor <= 0 {
+		return Intent{}, fmt.Errorf("%w: booking total %d %s", ErrBookingNotPayable, b.TotalMinor, b.Currency)
+	}
+	active, err := scanIntent(tx.QueryRow(ctx, `SELECT `+intentColumns+` FROM payment_intents WHERE booking_id = $1 AND status IN ('created', 'pending')`, bookingID))
+	if err == nil {
+		return active, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Intent{}, err
+	}
+	in, err := scanIntent(tx.QueryRow(ctx, `
+INSERT INTO payment_intents (organization_id, booking_id, method, amount_minor, currency, status)
+VALUES ($1, $2, 'bank_transfer_slip', $3, $4, 'created') RETURNING `+intentColumns, b.OrganizationID, bookingID, b.TotalMinor, b.Currency))
+	if err != nil {
+		return Intent{}, err
+	}
+	if b.Status == booking.Held {
+		if err := booking.TransitionAt(ctx, tx, bookingID, booking.AwaitingPayment, nil, "payment intent created", now); err != nil {
+			return Intent{}, err
+		}
+	}
+	return in, nil
+}
+
+// SubmitSlip attaches a slip to the booking's active intent (created -> pending). Submitting is not payment.
+func SubmitSlip(ctx context.Context, tx pgx.Tx, in SlipInput) (Intent, error) {
+	if strings.TrimSpace(in.SlipRef) == "" || !sha256Pattern.MatchString(in.SlipSHA256) {
+		return Intent{}, ErrInvalidInput
+	}
+	b, err := booking.LockForUpdate(ctx, tx, in.BookingID)
+	if err != nil {
+		return Intent{}, err
+	}
+	if b.Status != booking.AwaitingPayment {
+		return Intent{}, ErrBookingNotPayable
+	}
+	if expired(b, in.Now) {
+		return Intent{}, ErrHoldExpired
+	}
+	cur, err := scanIntent(tx.QueryRow(ctx, `SELECT `+intentColumns+` FROM payment_intents WHERE booking_id = $1 AND status IN ('created', 'pending') FOR UPDATE`, in.BookingID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Intent{}, ErrNotFound
+	}
+	if err != nil {
+		return Intent{}, err
+	}
+	if cur.Status == "pending" {
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT slip_sha256 = $2 FROM payment_intents WHERE id = $1`, cur.ID, in.SlipSHA256).Scan(&same); err != nil {
+			return Intent{}, err
+		}
+		if same {
+			return cur, nil // a retried submission
+		}
+		return Intent{}, ErrNotPending
+	}
+	var dup bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM payment_intents WHERE organization_id = $1 AND slip_sha256 = $2 AND status <> 'failed')`,
+		b.OrganizationID, in.SlipSHA256).Scan(&dup); err != nil {
+		return Intent{}, err
+	}
+	if dup {
+		return Intent{}, ErrDuplicateSlip
+	}
+	if _, err := tx.Exec(ctx, `UPDATE payment_intents SET status = 'pending', slip_ref = $2, slip_sha256 = $3, submitted_at = $4 WHERE id = $1`,
+		cur.ID, in.SlipRef, in.SlipSHA256, in.Now); err != nil {
+		var pg *pgconn.PgError
+		if errors.As(err, &pg) && pg.Code == "23505" {
+			return Intent{}, ErrDuplicateSlip // lost a race with a concurrent submission; the caller's transaction is aborted
+		}
+		return Intent{}, err
+	}
+	cur.Status = "pending"
+	return cur, nil
+}
+
+// VerifySlip is the staff decision that money arrived. See the package comment for the three outcomes. Locks are
+// taken in the order booking, then payment intent, so concurrent verifications and booking writes serialise.
+func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) {
+	if !database.IsUUID(in.VerifierID) {
+		return Result{}, ErrInvalidInput
+	}
+	if !database.IsUUID(in.PaymentID) {
+		return Result{}, ErrNotFound
+	}
+	var bookingID string
+	if err := tx.QueryRow(ctx, `SELECT booking_id::text FROM payment_intents WHERE id = $1`, in.PaymentID).Scan(&bookingID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Result{}, ErrNotFound
+		}
+		return Result{}, err
+	}
+	b, err := booking.LockForUpdate(ctx, tx, bookingID)
+	if err != nil {
+		return Result{}, err
+	}
+	p, err := scanIntent(tx.QueryRow(ctx, `SELECT `+intentColumns+` FROM payment_intents WHERE id = $1 FOR UPDATE`, in.PaymentID))
+	if err != nil {
+		return Result{}, err
+	}
+	switch p.Status {
+	case "succeeded":
+		return Result{Outcome: "already_verified", BookingStatus: b.Status}, nil
+	case "pending":
+	default:
+		return Result{}, ErrNotPending
+	}
+	if in.ReceivedMinor != p.AmountMinor {
+		if err := openException(ctx, tx, p, "amount_mismatch"); err != nil {
+			return Result{}, err
+		}
+		return Result{Outcome: "amount_mismatch", BookingStatus: b.Status}, nil
+	}
+
+	if _, err := tx.Exec(ctx, `UPDATE payment_intents SET status = 'succeeded', verified_by = $2, verified_at = $3 WHERE id = $1`, p.ID, in.VerifierID, in.Now); err != nil {
+		return Result{}, err
+	}
+	if _, _, err := ledger.Post(ctx, tx, ledger.Posting{
+		OrganizationID: p.OrganizationID, Kind: "receipt", ReferenceType: "payment_intent", ReferenceID: p.ID,
+		Description: "bank transfer slip verified", Currency: p.Currency,
+		Lines: []ledger.Line{
+			{AccountType: "bank_received", Debit: true, AmountMinor: p.AmountMinor},
+			{AccountType: "booking_funds_held", Debit: false, AmountMinor: p.AmountMinor},
+		},
+	}); err != nil {
+		return Result{}, err
+	}
+
+	if b.Status != booking.AwaitingPayment || expired(b, in.Now) {
+		// Too late: the receipt is ledgered, the booking is not confirmed, finance gets an exception (T1-AC-137).
+		if b.Status == booking.AwaitingPayment {
+			if err := booking.TransitionAt(ctx, tx, b.ID, booking.Expired, nil, "hold expired before the slip was verified", in.Now); err != nil {
+				return Result{}, err
+			}
+			b.Status = booking.Expired
+		}
+		if err := openException(ctx, tx, p, "late_payment"); err != nil {
+			return Result{}, err
+		}
+		return Result{Outcome: "late_receipt", BookingStatus: b.Status}, nil
+	}
+
+	verifier := in.VerifierID
+	if err := booking.ConfirmPaid(ctx, tx, b.ID, &verifier, in.Now); err != nil {
+		return Result{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE court_occupancy SET hold_expires_at = NULL WHERE source_type = 'booking' AND source_id = $1`, b.ID); err != nil {
+		return Result{}, err
+	}
+	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "payment_id": p.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
+		"amount_minor": p.AmountMinor, "currency": p.Currency})
+	if _, err := outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.confirmed",
+		Payload: payload, DedupeKey: "booking.confirmed:" + b.ID}); err != nil {
+		return Result{}, err
+	}
+	return Result{Outcome: "confirmed", BookingStatus: booking.Confirmed}, nil
+}
+
+// RejectSlip is the staff decision that a slip is not acceptable. The intent fails; the booking stays
+// awaiting_payment until its hold ends, and a new intent and slip may follow.
+func RejectSlip(ctx context.Context, tx pgx.Tx, paymentID, verifierID, reason string) error {
+	if !database.IsUUID(verifierID) || strings.TrimSpace(reason) == "" {
+		return ErrInvalidInput
+	}
+	if !database.IsUUID(paymentID) {
+		return ErrNotFound
+	}
+	var bookingID string
+	if err := tx.QueryRow(ctx, `SELECT booking_id::text FROM payment_intents WHERE id = $1`, paymentID).Scan(&bookingID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if _, err := booking.LockForUpdate(ctx, tx, bookingID); err != nil {
+		return err
+	}
+	p, err := scanIntent(tx.QueryRow(ctx, `SELECT `+intentColumns+` FROM payment_intents WHERE id = $1 FOR UPDATE`, paymentID))
+	if err != nil {
+		return err
+	}
+	if p.Status != "pending" {
+		return ErrNotPending
+	}
+	_, err = tx.Exec(ctx, `UPDATE payment_intents SET status = 'failed', rejection_reason = $2, verified_by = $3, verified_at = now() WHERE id = $1`, paymentID, reason, verifierID)
+	return err
+}
+
+func openException(ctx context.Context, tx pgx.Tx, p Intent, kind string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO payment_exceptions (organization_id, payment_id, kind, status) VALUES ($1, $2, $3, 'open') ON CONFLICT DO NOTHING`, p.OrganizationID, p.ID, kind)
+	return err
+}

@@ -22,6 +22,7 @@
 | Outbox and worker | Enqueue, ordered claiming, idempotent consumers, retry and dead status, lease fencing; no handlers | Integration tests with the race detector; ordering guard removed on purpose makes two tests fail |
 | Frontend | React/TypeScript/Vite skeleton with Thai resource keys | `npm run build` |
 | Slice 1 inventory, pricing, occupancy | Migrations 0004 to 0007; `court`, `pricing`, `occupancy` packages (2026-12-13) | `scripts/check.sh` exit 0; 34 tests; negative control on the exclusion constraint |
+| Slice 2 booking, slip payment, ledger | Migrations 0008 to 0010; `ledger`, `booking`, `payment` packages, occupancy consistency check (2026-12-14) | `scripts/check.sh` exit 0; 118 Go tests passed (40 new), 8 SQL test files; negative control on the verification locks |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

@@ -22,6 +22,8 @@ const (
 // tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
+	"payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
+	"booking_events", "idempotency_keys", "bookings",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
 
@@ -68,6 +70,17 @@ func Setup(t *testing.T) *Env {
 func (e *Env) cleanup(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
+	// outbox_events has no tenant column; remove the events that the test bookings queued so they do not leak into
+	// the outbox tests, which expect to see only their own events.
+	var hasBookings bool
+	if err := e.Owner.QueryRow(ctx, "SELECT to_regclass('bookings') IS NOT NULL").Scan(&hasBookings); err != nil {
+		t.Fatalf("cleanup lookup: %v", err)
+	}
+	if hasBookings {
+		if _, err := e.Owner.Exec(ctx, "DELETE FROM outbox_events WHERE aggregate_type = 'booking' AND aggregate_id IN (SELECT id FROM bookings WHERE organization_id IN ($1, $2))", OrgA, OrgB); err != nil {
+			t.Fatalf("cleanup outbox: %v", err)
+		}
+	}
 	for _, table := range tenantTables {
 		var exists bool
 		if err := e.Owner.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", table).Scan(&exists); err != nil {

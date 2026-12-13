@@ -85,9 +85,20 @@ BEGIN
   INSERT INTO court_occupancy (court_id, organization_id, source_type, source_id, during, hold_expires_at)
     VALUES ('a2000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'booking',
             'c0000000-0000-0000-0000-000000000009', tstzrange('2026-12-25 03:00+00', '2026-12-25 04:00+00', '[)'), now());
+  -- Slice 2: the runtime role may clear hold_expires_at (confirmation) and nothing else.
+  UPDATE court_occupancy SET hold_expires_at = NULL WHERE source_id = 'c0000000-0000-0000-0000-000000000009';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 1 THEN RAISE EXCEPTION 'runtime role could not clear hold_expires_at'; END IF;
+  UPDATE court_occupancy SET hold_expires_at = NULL WHERE court_id = 'b2000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 0 THEN RAISE EXCEPTION 'cross-tenant occupancy update succeeded'; END IF;
   BEGIN
-    UPDATE court_occupancy SET hold_expires_at = NULL;
-    RAISE EXCEPTION 'runtime role updated occupancy';
+    UPDATE court_occupancy SET during = tstzrange('2026-12-26 03:00+00', '2026-12-26 04:00+00', '[)');
+    RAISE EXCEPTION 'runtime role moved an occupancy interval';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    UPDATE court_occupancy SET source_id = gen_random_uuid();
+    RAISE EXCEPTION 'runtime role re-pointed an occupancy row';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   DELETE FROM court_occupancy WHERE source_id = 'c0000000-0000-0000-0000-000000000009';
   GET DIAGNOSTICS n = ROW_COUNT;
