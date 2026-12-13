@@ -6,10 +6,10 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/middleware/recover"
 )
 
 // ReadinessCheck is one dependency probe, for example the database. Check must honour ctx.
@@ -22,6 +22,10 @@ type ReadinessCheck struct {
 type Options struct {
 	Logger    *slog.Logger
 	Readiness []ReadinessCheck
+	Metrics   *Metrics // optional; New creates one
+	// RemoteAddrOf returns the caller's peer address for the internal-only check on /metrics. The default is the
+	// connection's address; proxy headers are never trusted. Tests replace it.
+	RemoteAddrOf func(fiber.Ctx) string
 }
 
 const readinessTimeout = 2 * time.Second
@@ -40,13 +44,30 @@ func New(opts Options) *fiber.App {
 		IdleTimeout:  60 * time.Second,
 		BodyLimit:    1 << 20,
 	})
+	metrics := opts.Metrics
+	if metrics == nil {
+		metrics = NewMetrics()
+	}
+	remote := opts.RemoteAddrOf
+	if remote == nil {
+		remote = func(c fiber.Ctx) string { return c.RequestCtx().RemoteIP().String() }
+	}
+	// Route patterns that may appear as metric labels; anything else is "unmatched".
+	routes := map[string]bool{"GET /healthz": true, "GET /readyz": true, "GET /metrics": true}
 	app.Use(correlationMiddleware)
-	app.Use(recover.New())
+	app.Use(observabilityMiddleware(logger, metrics, routes))
+	app.Use(recoverMiddleware(logger, metrics))
 
 	app.Get("/healthz", func(c fiber.Ctx) error {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 	app.Get("/readyz", readyHandler(logger, opts.Readiness))
+	app.Get("/metrics", internalOnly(remote), func(c fiber.Ctx) error {
+		c.Set(fiber.HeaderContentType, "text/plain; version=0.0.4; charset=utf-8")
+		var b strings.Builder
+		metrics.write(&b)
+		return c.SendString(b.String())
+	})
 	return app
 }
 

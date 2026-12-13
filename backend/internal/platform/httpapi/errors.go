@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 
@@ -71,8 +72,7 @@ func newErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 			logger.Error("request failed",
 				slog.String("correlation_id", CorrelationID(c)),
 				slog.String("method", c.Method()),
-				slog.String("path", c.Path()),
-				slog.String("error", err.Error()))
+				slog.String("error_type", fmt.Sprintf("%T", err)))
 		}
 		return writeError(c, status)
 	}

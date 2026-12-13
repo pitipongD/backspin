@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
 
 	"github.com/gofiber/fiber/v3"
+
+	"backspin/backend/internal/platform/correlation"
 )
 
 // CorrelationHeader carries the request correlation ID on requests and responses.
@@ -21,6 +24,9 @@ func CorrelationID(c fiber.Ctx) string {
 	return ""
 }
 
+// Context returns the request's context with the correlation ID in it, for passing to services, audit and the outbox.
+func Context(c fiber.Ctx) context.Context { return c.Context() }
+
 // correlationMiddleware keeps a caller-supplied ID only if it is a short, safe token; otherwise it makes a new one.
 // The ID is returned on every response and used in logs and in the error envelope.
 func correlationMiddleware(c fiber.Ctx) error {
@@ -29,6 +35,7 @@ func correlationMiddleware(c fiber.Ctx) error {
 		id = newCorrelationID()
 	}
 	c.Locals(correlationKey{}, id)
+	c.SetContext(correlation.With(c.Context(), id))
 	c.Set(CorrelationHeader, id)
 	return c.Next()
 }

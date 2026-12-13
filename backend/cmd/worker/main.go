@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With(slog.String("service", "backspin-worker"))
 	if err := run(logger); err != nil {
 		logger.Error("worker stopped with an error", slog.String("error", err.Error()))
 		os.Exit(1)

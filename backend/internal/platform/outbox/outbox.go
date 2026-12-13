@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/platform/correlation"
 	"backspin/backend/internal/platform/database"
 )
 
@@ -71,6 +72,13 @@ func (e NewEvent) validate() error {
 // The caller must hold the aggregate's row lock (for example SELECT ... FOR UPDATE on the booking) so events of
 // one aggregate are numbered in commit order.
 func Enqueue(ctx context.Context, tx pgx.Tx, e NewEvent) (inserted bool, err error) {
+	if e.CorrelationID == "" {
+		// The request's ID travels in the context; an explicit ID on the event wins. An ID that is too long is not stored.
+		e.CorrelationID = correlation.From(ctx)
+		if len(e.CorrelationID) > 64 {
+			e.CorrelationID = ""
+		}
+	}
 	if err := e.validate(); err != nil {
 		return false, err
 	}
