@@ -36,6 +36,7 @@
 | Slice 13 hold lock order | `occupancy.clearExpiredHolds` used by `CreateHold` and `ApplyBlackout` (2026-12-24) | `scripts/check.sh` exit 0; 302 Go tests passed (5 new), 14 SQL test files (no migration); the race test deadlocked three runs of three before the change and passed after; two negative controls failed as expected and were restored; see the handoff |
 | Slice 14 identity core | migration 0018; `internal/identity` (2026-12-24) | `scripts/check.sh` exit 0; 330 Go tests passed in one race run (28 new) and 329 passed with 1 failure in another (the slice 13 race test, an insert-versus-update deadlock that remains; see the handoff), 15 SQL test files (1 new); negative controls failed as expected and were restored |
 | Slice 15 organization memberships | migration 0019; `internal/membership` (2026-12-24) | `scripts/check.sh` exit 0; 347 Go tests passed (17 new), 16 SQL test files (1 new); negative controls failed as expected and were restored; RLS policy variants checked on a scratch table; no independent review; see the handoff |
+| Slice 16 court lock for late re-claim | `booking.Reclaim`; ADR-014 note (2026-12-24) | see `PHASE_1_SLICE_16_HANDOFF.md` for the verified counts; no independent review |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

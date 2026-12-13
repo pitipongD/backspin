@@ -223,6 +223,12 @@ func Reclaim(ctx context.Context, tx pgx.Tx, bookingID string, verifier *string,
 			_ = sp.Rollback(ctx)
 		}
 	}()
+	// Take the court row exclusively before touching its occupancy rows. A booking creation holds it FOR SHARE for its
+	// whole transaction, so the two queue here instead of waiting on each other's uncommitted occupancy rows
+	// (ADR-014 item 5). The booking is already locked, so the order is booking, court, occupancy.
+	if _, err = sp.Exec(ctx, `SELECT 1 FROM courts WHERE id = $1 FOR UPDATE`, b.CourtID); err != nil {
+		return err
+	}
 	const reason = "slip payment verified after the hold expired"
 	needRow := true
 	if b.Status == AwaitingPayment {
