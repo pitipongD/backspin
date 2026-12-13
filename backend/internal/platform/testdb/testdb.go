@@ -1,0 +1,94 @@
+// Package testdb gives integration tests a local database with two synthetic organizations. It is test support
+// only: it refuses any host other than the local machine and skips when the test URLs are not set.
+package testdb
+
+import (
+	"context"
+	"net/url"
+	"os"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"backspin/backend/internal/platform/database"
+)
+
+// Synthetic organization IDs used by integration tests.
+const (
+	OrgA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	OrgB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+)
+
+// tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
+// exist yet (a later migration) is skipped.
+var tenantTables = []string{
+	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
+}
+
+// Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
+// for seeding and inspection).
+type Env struct {
+	App   *database.Pool
+	Owner *pgx.Conn
+}
+
+// Setup opens the pools, seeds OrgA and OrgB and registers cleanup. Call from the test goroutine.
+func Setup(t *testing.T) *Env {
+	t.Helper()
+	appURL, ownerURL := os.Getenv("TEST_DATABASE_URL"), os.Getenv("TEST_DATABASE_OWNER_URL")
+	if appURL == "" || ownerURL == "" {
+		t.Skip("TEST_DATABASE_URL and TEST_DATABASE_OWNER_URL not set; skipping database integration tests")
+	}
+	requireLocal(t, appURL)
+	requireLocal(t, ownerURL)
+	ctx := context.Background()
+	app, err := database.Open(ctx, appURL, "backspin-test")
+	if err != nil {
+		t.Fatalf("open app pool: %v", err)
+	}
+	owner, err := pgx.Connect(ctx, ownerURL)
+	if err != nil {
+		t.Fatalf("connect owner: %v", err)
+	}
+	e := &Env{App: app, Owner: owner}
+	e.cleanup(t)
+	if _, err := owner.Exec(ctx,
+		"INSERT INTO organizations (id, legal_name, display_name) VALUES ($1, 'Club A Co', 'Club A'), ($2, 'Club B Co', 'Club B')",
+		OrgA, OrgB); err != nil {
+		t.Fatalf("seed organizations: %v", err)
+	}
+	t.Cleanup(func() {
+		e.cleanup(t)
+		app.Close()
+		_ = owner.Close(ctx)
+	})
+	return e
+}
+
+func (e *Env) cleanup(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	for _, table := range tenantTables {
+		var exists bool
+		if err := e.Owner.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", table).Scan(&exists); err != nil {
+			t.Fatalf("cleanup lookup: %v", err)
+		}
+		if !exists {
+			continue
+		}
+		if _, err := e.Owner.Exec(ctx, "DELETE FROM "+table+" WHERE organization_id IN ($1, $2)", OrgA, OrgB); err != nil {
+			t.Fatalf("cleanup %s: %v", table, err)
+		}
+	}
+	if _, err := e.Owner.Exec(ctx, "DELETE FROM organizations WHERE id IN ($1, $2)", OrgA, OrgB); err != nil {
+		t.Fatalf("cleanup organizations: %v", err)
+	}
+}
+
+func requireLocal(t *testing.T, raw string) {
+	t.Helper()
+	u, err := url.Parse(raw)
+	if err != nil || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
+		t.Fatalf("integration tests only run against a local database")
+	}
+}

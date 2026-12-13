@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local development database helper (Docker, synthetic data only). Draft for Phase 1 item 2.
-# Usage: scripts/db.sh up | down | migrate | roles | test | psql [psql args]
+# Usage: scripts/db.sh up | down | migrate | roles | test | seed | psql [psql args]
 # Requires: Docker with the compose plugin, and a .env file at the repository root (copy .env.example).
 set -euo pipefail
 
@@ -67,6 +67,15 @@ cmd_roles() {
   echo "roles  login enabled for backspin_app and backspin_worker"
 }
 
+cmd_seed() {
+  # Synthetic development data only (backend/seeds); idempotent. Never run against a shared database.
+  local file
+  for file in "$ROOT"/backend/seeds/*.sql; do
+    echo "seed   $(basename "$file")"
+    psql_owner < "$file"
+  done
+}
+
 cmd_test() {
   local file
   for file in "$TESTS_DIR"/*.sql; do
@@ -81,6 +90,7 @@ case "${1:-}" in
   migrate) cmd_migrate ;;
   roles)   cmd_roles ;;
   test)    cmd_test ;;
+  seed)    cmd_seed ;;
   psql)    shift; psql_owner "$@" ;;
-  *)       echo "usage: $0 up|down|migrate|roles|test|psql" >&2; exit 2 ;;
+  *)       echo "usage: $0 up|down|migrate|roles|test|seed|psql" >&2; exit 2 ;;
 esac

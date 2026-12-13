@@ -41,10 +41,10 @@
 |---|---|---|---|---|
 | 001 | Identity & access | 001–005, 075–080, 221–223 | Security (authz matrix, tenant escape, auth abuse), integration | Not started |
 | 002 | Organization & venue | 006–008, 081–085, 224–228 | Integration, authz, E2E owner onboarding | Not started |
-| 003 | Court inventory | 009–011, 086–090, 229–234 | Integration (constraints), Booking (maintenance), E2E | Not started |
+| 003 | Court inventory | 009–011, 086–090, 229–234 | Integration (constraints), Booking (maintenance), E2E | In progress (slice 1: AC-009, 010, 087) |
 | 004 | Discovery & search | 012–014, 123–128, 235–242 | Integration, performance, contract | Not started |
-| 005 | Availability & booking | 015–019, 091–097, 243–250 | Booking suite, concurrency, E2E player booking | Not started |
-| 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | Not started |
+| 005 | Availability & booking | 015–019, 091–097, 243–250 | Booking suite, concurrency, E2E player booking | In progress (slice 1: AC-015, 016, 018, 091, 094, 244) |
+| 006 | Pricing & policy | 020–022, 098–103, 251–257 | Unit (property-based money), Booking | In progress (slice 1: AC-098) |
 | 007 | Payments & ledger | 023–026, 129–137, 258–266 | Payment suite, contract (webhooks), reconciliation | Not started |
 | 008 | Player profile | 027–029, 144–148, 293–298 | Authz, privacy | Not started |
 | 009 | Open match & community | 030–032, 191–196, 353–355 | Integration, moderation, concurrency | Not started |

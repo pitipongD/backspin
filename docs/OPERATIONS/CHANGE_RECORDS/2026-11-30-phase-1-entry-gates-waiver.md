@@ -16,6 +16,8 @@
 
 Not waived and not started: item 3 onward except the extension above (identity and authorization, audit log, venue/court CRUD, hours and pricing, occupancy and booking, payments, notifications delivery, observability, OpenAPI). In particular nothing may depend on DR-04, DR-13, the workshop decisions or approval of any P0 requirement.
 
+- **Extension 2 (2026-12-13):** slice 1 of items 5 to 7, see `2026-12-13-phase-1-slice-1-waiver-extension.md`.
+
 ## Conditions that still apply
 - Versions are proposals in ADR-015 (status In review) until the approver accepts them; dependencies are added only after they are listed for approval (CLAUDE.md).
 - No claim that anything builds or passes until the commands have actually been run on installed tools; unrun files are labelled unverified.
