@@ -23,6 +23,8 @@
 - Use ETag/version for conflict-sensitive edits.
 - Never expose internal IDs unnecessarily, provider secrets or stack traces.
 
+> *Note 2026-12-20: a draft OpenAPI contract for the booking lifecycle exists at `contracts/openapi/openapi-v1.json` (`docs/OPERATIONS/PHASE_1_SLICE_8_HANDOFF.md`). It differs from the map below: no `/bookings/{id}/confirm`, refund decisions under `/refunds/{id}`, added `reschedule`, `complete` and `no-show`. Nothing in this standard has changed.*
+
 ## Endpoint map (initial proposal)
 | Domain | Method | Path |
 |---|---|---|

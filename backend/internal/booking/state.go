@@ -21,6 +21,11 @@ const (
 	Disputed        Status = "disputed"
 )
 
+// Statuses returns the eleven statuses in a fixed order. The OpenAPI contract test compares its status list with it.
+func Statuses() []Status {
+	return []Status{Draft, Held, AwaitingPayment, Confirmed, CheckedIn, Completed, Expired, Cancelled, Rejected, NoShow, Disputed}
+}
+
 // transitions is the [PROPOSED] table of T1-REQ-005 section 5. It is mirrored by booking_transition_allowed in
 // migration 0009; a test keeps the two equal. Transitions out of disputed wait for DR-53.
 var transitions = map[Status][]Status{

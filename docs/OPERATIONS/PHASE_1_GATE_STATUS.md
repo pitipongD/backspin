@@ -28,6 +28,7 @@
 | Slice 5 check-in, completion and no-show | Migration 0014; `booking/lifecycle.go`; check-in window in the snapshot (2026-12-17) | `scripts/check.sh` exit 0; 187 Go tests passed (19 new), 11 SQL test files; negative control on the booking lock (racing test failed without it, 25 of 25 passed with it) |
 | Slice 6 audit events | Migration 0015; `internal/audit`; audit calls in the slice 2 to 5 services (2026-12-18) | `scripts/check.sh` exit 0; 205 Go tests passed (18 new), 12 SQL test files; negative control: removing a call failed the coverage test; ignoring the error did not fail the fail-closed test (aborted transaction), see the handoff |
 | Slice 7 observability baseline | Correlation propagation, access log, metrics, `/metrics` internal only (2026-12-19) | `scripts/check.sh` exit 0; 221 Go tests passed (16 new); five negative controls failed as expected and were restored; traces, alerts, backups and restore drills not built, see the handoff |
+| Slice 8 OpenAPI contract draft | `contracts/openapi/openapi-v1.json`, `internal/contract` tests (2026-12-20) | `scripts/check.sh` exit 0; 230 Go tests passed (9 new); seven negative controls failed as expected and were restored; no handlers, no generated client, no OpenAPI validator, see the handoff |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

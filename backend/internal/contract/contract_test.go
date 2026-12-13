@@ -1,0 +1,419 @@
+// Package contract holds tests only. They keep the draft OpenAPI contract (contracts/openapi/openapi-v1.json)
+// consistent with the code: error envelope, booking statuses, served routes and the domain errors of the services.
+package contract
+
+import (
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
+	"backspin/backend/internal/booking"
+	"backspin/backend/internal/platform/httpapi"
+)
+
+type obj = map[string]any
+
+func load(t *testing.T) obj {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "contracts", "openapi", "openapi-v1.json"))
+	if err != nil {
+		t.Fatalf("contract file: %v", err)
+	}
+	var doc obj
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatalf("contract is not valid JSON: %v", err)
+	}
+	return doc
+}
+
+func get(m any, keys ...string) any {
+	for _, k := range keys {
+		mm, ok := m.(obj)
+		if !ok {
+			return nil
+		}
+		m = mm[k]
+	}
+	return m
+}
+
+// resolve follows a "#/a/b/c" reference.
+func resolve(doc obj, ref string) any {
+	if !strings.HasPrefix(ref, "#/") {
+		return nil
+	}
+	return get(doc, strings.Split(ref[2:], "/")...)
+}
+
+type operation struct {
+	path, method string
+	op           obj
+}
+
+func operations(doc obj) []operation {
+	var out []operation
+	paths, _ := doc["paths"].(obj)
+	for p, item := range paths {
+		for m, op := range item.(obj) {
+			if o, ok := op.(obj); ok && (m == "get" || m == "post" || m == "patch" || m == "put" || m == "delete") {
+				out = append(out, operation{p, strings.ToUpper(m), o})
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].path+out[i].method < out[j].path+out[j].method })
+	return out
+}
+
+func walkRefs(v any, f func(ref string)) {
+	switch x := v.(type) {
+	case obj:
+		for k, c := range x {
+			if k == "$ref" {
+				if s, ok := c.(string); ok {
+					f(s)
+				}
+				continue
+			}
+			walkRefs(c, f)
+		}
+	case []any:
+		for _, c := range x {
+			walkRefs(c, f)
+		}
+	}
+}
+
+func TestContract_ParsesAndReferencesResolve(t *testing.T) {
+	doc := load(t)
+	if v, _ := doc["openapi"].(string); !strings.HasPrefix(v, "3.1") {
+		t.Fatalf("openapi version %q", v)
+	}
+	if get(doc, "info", "version") == nil || get(doc, "info", "description") == nil {
+		t.Fatal("info.version and info.description are required")
+	}
+	walkRefs(doc, func(ref string) {
+		if resolve(doc, ref) == nil {
+			t.Errorf("unresolved reference %s", ref)
+		}
+	})
+	seen := map[string]bool{}
+	ops := operations(doc)
+	if len(ops) < 16 {
+		t.Fatalf("only %d operations", len(ops))
+	}
+	for _, o := range ops {
+		id, _ := o.op["operationId"].(string)
+		if id == "" || seen[id] {
+			t.Errorf("%s %s: operationId %q missing or duplicate", o.method, o.path, id)
+		}
+		seen[id] = true
+		if _, ok := o.op["x-implemented"].(bool); !ok {
+			t.Errorf("%s %s: x-implemented must be set", o.method, o.path)
+		}
+	}
+}
+
+// @T1-AC-143
+func TestContract_ErrorEnvelopeMatchesHttpapi(t *testing.T) {
+	doc := load(t)
+	b, _ := json.Marshal(httpapi.ErrorBody{Error: httpapi.ErrorDetail{FieldErrors: []httpapi.FieldError{{}}}})
+	var env obj
+	_ = json.Unmarshal(b, &env)
+	code := env["error"].(obj)
+	var want []string
+	for k := range code {
+		want = append(want, k)
+	}
+	sort.Strings(want)
+	props, _ := get(doc, "components", "schemas", "ErrorBody", "properties", "error", "properties").(obj)
+	var got []string
+	for k := range props {
+		got = append(got, k)
+	}
+	sort.Strings(got)
+	if !reflect.DeepEqual(want, got) {
+		t.Fatalf("envelope fields: code %v, contract %v", want, got)
+	}
+	req, _ := get(doc, "components", "schemas", "ErrorBody", "properties", "error", "required").([]any)
+	if len(req) != len(want) {
+		t.Fatalf("all envelope fields must be required: %v", req)
+	}
+	fe, _ := get(doc, "components", "schemas", "ErrorBody", "properties", "error", "properties", "field_errors", "items", "properties").(obj)
+	if _, ok := fe["field"]; !ok || fe["code"] == nil {
+		t.Fatalf("field error items need field and code: %v", fe)
+	}
+}
+
+func TestContract_EveryOperationReferencesTheSharedErrorResponse(t *testing.T) {
+	doc := load(t)
+	for _, o := range operations(doc) {
+		if get(o.op, "responses", "default", "$ref") != "#/components/responses/Error" {
+			t.Errorf("%s %s: default response must be the shared Error response", o.method, o.path)
+		}
+		if get(o.op, "responses", "200") == nil && get(o.op, "responses", "201") == nil {
+			t.Errorf("%s %s: no success response", o.method, o.path)
+		}
+	}
+}
+
+func TestContract_MutatingEndpointsDeclareIdempotencyKey(t *testing.T) {
+	doc := load(t)
+	n := 0
+	for _, o := range operations(doc) {
+		if o.method != "POST" {
+			continue
+		}
+		n++
+		found := false
+		params, _ := o.op["parameters"].([]any)
+		for _, p := range params {
+			if get(p, "$ref") == "#/components/parameters/IdempotencyKey" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("POST %s lacks the Idempotency-Key parameter", o.path)
+		}
+		if get(o.op, "responses", "409") == nil && get(o.op, "responses", "422") == nil {
+			t.Errorf("POST %s declares neither 409 nor 422", o.path)
+		}
+	}
+	if n < 13 {
+		t.Fatalf("only %d POST operations", n)
+	}
+	if get(doc, "components", "parameters", "IdempotencyKey", "name") != "Idempotency-Key" {
+		t.Fatal("the parameter must be the Idempotency-Key header")
+	}
+}
+
+func TestContract_StatusEnumEqualsBookingStatuses(t *testing.T) {
+	doc := load(t)
+	enum, _ := get(doc, "components", "schemas", "BookingStatus", "enum").([]any)
+	var got, want []string
+	for _, e := range enum {
+		got = append(got, e.(string))
+	}
+	for _, s := range booking.Statuses() {
+		want = append(want, string(s))
+	}
+	sort.Strings(got)
+	sort.Strings(want)
+	if len(want) != 11 || !reflect.DeepEqual(got, want) {
+		t.Fatalf("contract statuses %v, code %v", got, want)
+	}
+}
+
+func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t *testing.T) {
+	doc := load(t)
+	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	served := map[string]bool{}
+	for _, r := range app.GetRoutes(true) {
+		if r.Method == "GET" || r.Method == "POST" {
+			served[r.Method+" "+r.Path] = true
+		}
+	}
+	documented := map[string]bool{}
+	for _, o := range operations(doc) {
+		key := o.method + " " + o.path
+		impl, _ := o.op["x-implemented"].(bool)
+		documented[key] = true
+		if impl && !served[key] {
+			t.Errorf("%s is marked implemented but the app does not serve it", key)
+		}
+		if !impl && served[key] {
+			t.Errorf("%s is served but marked not implemented", key)
+		}
+	}
+	for key := range served {
+		if key == "GET /metrics" { // internal only (T1-AC-289), deliberately not in the public contract
+			continue
+		}
+		if !documented[key] {
+			t.Errorf("served route %s is not in the contract", key)
+		}
+	}
+}
+
+// The services return these errors; each needs an HTTP status and code in the contract, or a reason why it never
+// reaches a client of this contract.
+var internal = map[string]string{
+	"pricing.ErrOverlap":             "price rule administration is not in this contract",
+	"pricing.ErrInvalidRule":         "price rule administration is not in this contract",
+	"cancellation.ErrInvalidPolicy":  "policy administration is not in this contract",
+	"occupancy.ErrCourtNotFound":     "blackout administration is not in this contract",
+	"occupancy.ErrReasonRequired":    "blackout administration is not in this contract",
+	"occupancy.ErrInvalidInterval":   "blackout administration is not in this contract",
+	"refund.ErrInvalidInitiator":     "the initiator is set by the server from the route, never by a client",
+	"refund.ErrInvalidAmount":        "derived from stored data, not from a request",
+	"occupancy.ErrSourceConflict":    "an internal consistency error, never a client mistake",
+	"booking.ErrConfirmNeedsPayment": "confirmation is a result of slip verification, not an endpoint",
+}
+
+func scanErrors(t *testing.T) []string {
+	t.Helper()
+	var out []string
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation"} {
+		fset := token.NewFileSet()
+		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range pkgs {
+			for _, f := range p.Files {
+				for _, d := range f.Decls {
+					gd, ok := d.(*ast.GenDecl)
+					if !ok || gd.Tok != token.VAR {
+						continue
+					}
+					for _, s := range gd.Specs {
+						for _, n := range s.(*ast.ValueSpec).Names {
+							if strings.HasPrefix(n.Name, "Err") {
+								out = append(out, pkg+"."+n.Name)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func TestContract_EveryDomainErrorHasAMapping(t *testing.T) {
+	doc := load(t)
+	mapped, _ := doc["x-domain-errors"].(obj)
+	errs := scanErrors(t)
+	if len(errs) < 30 {
+		t.Fatalf("scan found only %d errors: %v", len(errs), errs)
+	}
+	for _, name := range errs {
+		m, ok := mapped[name].(obj)
+		if reason, isInternal := internal[name]; isInternal && reason != "" {
+			if ok {
+				t.Errorf("%s is listed as internal (%s) and also mapped", name, reason)
+			}
+			continue
+		}
+		if !ok {
+			t.Errorf("%s has no mapping in x-domain-errors and is not in the internal list", name)
+			continue
+		}
+		status, _ := m["status"].(float64)
+		code, _ := m["code"].(string)
+		if status < 400 || status > 599 || code == "" || code != strings.ToUpper(code) || strings.ContainsAny(code, " -") {
+			t.Errorf("%s: bad mapping %v", name, m)
+		}
+	}
+	known := map[string]bool{}
+	for _, n := range errs {
+		known[n] = true
+	}
+	for name := range mapped {
+		if !known[name] {
+			t.Errorf("x-domain-errors maps %s, which no service defines", name)
+		}
+	}
+	if m, _ := mapped["occupancy.ErrSlotUnavailable"].(obj); m["code"] != "BOOKING_SLOT_UNAVAILABLE" || m["status"] != float64(409) {
+		t.Errorf("slot conflict must be 409 BOOKING_SLOT_UNAVAILABLE (the standards' example): %v", m)
+	}
+}
+
+func schemaProps(doc obj, v any, seen map[string]bool, f func(path, name string, prop any)) {
+	var walk func(v any, path string)
+	walk = func(v any, path string) {
+		m, ok := v.(obj)
+		if !ok {
+			return
+		}
+		if ref, ok := m["$ref"].(string); ok {
+			if seen[ref] {
+				return
+			}
+			seen[ref] = true
+			walk(resolve(doc, ref), path+">"+ref)
+			return
+		}
+		if props, ok := m["properties"].(obj); ok {
+			for n, p := range props {
+				f(path, n, p)
+				walk(p, path+"."+n)
+			}
+		}
+		walk(m["items"], path+"[]")
+		for _, k := range []string{"allOf", "oneOf", "anyOf"} {
+			if arr, ok := m[k].([]any); ok {
+				for _, a := range arr {
+					walk(a, path)
+				}
+			}
+		}
+	}
+	walk(v, "")
+}
+
+// @T1-AC-066
+func TestContract_NoActorOrTenantInRequestsAndNoSecretsInResponses(t *testing.T) {
+	doc := load(t)
+	forbiddenIn := map[string]bool{"actor_id": true, "organization_id": true, "user_id": true, "verifier_id": true, "approver_id": true, "decider_id": true, "staff_id": true, "requested_by": true}
+	forbiddenOut := map[string]bool{"slip_sha256": true, "slip_ref": true, "transfer_ref": true, "password": true, "secret": true, "token": true, "organization_id": true, "stack": true, "stack_trace": true}
+	for _, o := range operations(doc) {
+		if body := get(o.op, "requestBody", "content", "application/json", "schema"); body != nil {
+			schemaProps(doc, body, map[string]bool{}, func(path, name string, _ any) {
+				if forbiddenIn[name] {
+					t.Errorf("%s %s: request body names %q (the actor and tenant come from the authenticated identity)", o.method, o.path, name)
+				}
+			})
+		}
+		resp, _ := o.op["responses"].(obj)
+		for status, r := range resp {
+			if ref, ok := get(r, "$ref").(string); ok {
+				r = resolve(doc, ref)
+			}
+			if s := get(r, "content", "application/json", "schema"); s != nil {
+				schemaProps(doc, s, map[string]bool{}, func(path, name string, _ any) {
+					if forbiddenOut[name] {
+						t.Errorf("%s %s %s: response exposes %q", o.method, o.path, status, name)
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestContract_MoneyAndTimestampShapes(t *testing.T) {
+	doc := load(t)
+	money, _ := get(doc, "components", "schemas", "Money", "properties").(obj)
+	if get(money, "amount_minor", "type") != "integer" || money["currency"] == nil {
+		t.Fatalf("Money must be {amount_minor integer, currency}: %v", money)
+	}
+	checked := 0
+	schemas, _ := get(doc, "components", "schemas").(obj)
+	for name, s := range schemas {
+		schemaProps(doc, s, map[string]bool{}, func(path, prop string, p any) {
+			if strings.HasSuffix(prop, "_at") || prop == "starts_at" || prop == "ends_at" || prop == "new_starts_at" || prop == "new_ends_at" {
+				checked++
+				if get(p, "format") != "date-time" {
+					t.Errorf("%s%s.%s must be format date-time", name, path, prop)
+				}
+			}
+			if strings.HasSuffix(prop, "_minor") && get(p, "type") != "integer" {
+				t.Errorf("%s%s.%s must be an integer in minor units", name, path, prop)
+			}
+		})
+	}
+	if checked == 0 {
+		t.Fatal("no timestamp properties found")
+	}
+	_ = fmt.Sprint
+}
