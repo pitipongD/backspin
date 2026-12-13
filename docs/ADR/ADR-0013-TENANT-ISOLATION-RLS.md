@@ -47,5 +47,8 @@ The platform is multi-vendor. A venue manager of Club A must never read or write
 - Connection pooler choice and its transaction-mode behaviour (ADR-015); `LISTEN/NOTIFY` in ADR-007 needs session-level connections.
 - **RLS policy for cross-tenant writes:** `tournament_block` rows written for an organizer carry the venue owner's `organization_id` (ADR-014 item 7), which the organizer's `app.org_ids` does not include. Define the policy or controlled write path (for example a function that checks `tournament_court_grants` and runs with narrowly scoped rights) before the scheduler is built.
 
+## Implementation note: the worker's one cross-tenant read (slice 9, 2026-12-21)
+The worker role cannot list organizations under RLS, yet a sweep must visit every organization with due work. Migration 0016 adds `app.orgs_with_due_holds(timestamptz)`: `SECURITY DEFINER`, pinned `search_path`, `EXECUTE` for the worker role only, returning organization UUIDs and nothing else. The sweep then enters each organization through the normal tenant transaction. This is the first definer function and the only sanctioned cross-tenant read of a runtime role; opening `organizations` to the worker was rejected. The function reads `court_occupancy` as its owner, so the owner must bypass RLS (a superuser locally); the production owner role is open (ADR-015) and a bound owner would make the function return nothing. This is a finding, not a decision of this ADR; DR-55 stays open.
+
 ## Approval
 Approver: product owner (name to be recorded) Date: 2026-11-30 Decision: Accepted as drafted, no changes. Open points listed above remain to be resolved during schema review.

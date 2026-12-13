@@ -67,6 +67,23 @@ func Setup(t *testing.T) *Env {
 	return e
 }
 
+// OpenWorker opens a pool that connects as the worker role (backspin_worker) and closes it when the test ends. It
+// skips when TEST_DATABASE_WORKER_URL is not set. Tenant rows are visible through it only inside a tenant context.
+func OpenWorker(t *testing.T) *database.Pool {
+	t.Helper()
+	workerURL := os.Getenv("TEST_DATABASE_WORKER_URL")
+	if workerURL == "" {
+		t.Skip("TEST_DATABASE_WORKER_URL not set; skipping worker integration tests")
+	}
+	requireLocal(t, workerURL)
+	pool, err := database.Open(context.Background(), workerURL, "backspin-test-worker")
+	if err != nil {
+		t.Fatalf("open worker pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
 func (e *Env) cleanup(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
