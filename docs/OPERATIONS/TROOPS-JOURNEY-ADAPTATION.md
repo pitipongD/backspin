@@ -1,4 +1,4 @@
-# Troops Journey adaptation: mapping a venue's TO-BE journey to TENNIS ONE (draft proposal)
+# Troops Journey adaptation: mapping a venue's TO-BE journey to BACKSPIN (draft proposal)
 
 **Status:** Draft proposal written 2026-12-13. Nothing here is decided. It changes no BR, REQ, ADR or state list; every rule is **[PROPOSED]** and every venue-specific answer is **[CONFIRM WITH VENUE]**. Provisional IDs `TJ-R*` and `TJ-AC-*` are used so they cannot collide with real `T1-AC` numbers (highest seen: T1-AC-373); real numbers are assigned when a rule is merged.
 **Design:** `docs/superpowers/specs/2026-12-13-troops-journey-adaptation-design.md` (approach A, venue-configurable policy, plus C, two phases).

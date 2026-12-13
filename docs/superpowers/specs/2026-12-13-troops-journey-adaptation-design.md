@@ -1,4 +1,4 @@
-# Design: Adapt "Troops Journey" (AS-IS → TO-BE) to TENNIS ONE
+# Design: Adapt "Troops Journey" (AS-IS → TO-BE) to BACKSPIN
 
 Status: **Draft for approval** (2026-12-13). Docs-only; no code, no change to existing requirements until approved.
 Source: `~/Downloads/Troops Journey.pdf` (Troops – Sukumwit, 1 page, AS-IS and TO-BE journeys).

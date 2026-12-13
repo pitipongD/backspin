@@ -18,7 +18,7 @@ Rotation is routine and low-risk when planned, and disruptive when rushed: a wro
 | Secret | Where it lives today | Rotation approach | Status |
 |---|---|---|---|
 | Database owner password (migrations) | Local `.env` (git-ignored); production: secret manager | `ALTER ROLE ... PASSWORD`; used only by migration runs | Local exists; production **[when built]** |
-| Runtime role passwords: `tennisone_app`, `tennisone_worker` | Local `.env` via `scripts/db.sh roles`; connection strings embed them (`DATABASE_URL`, `WORKER_DATABASE_URL`) | See "Database role passwords" below | Local exists; production **[when built]** |
+| Runtime role passwords: `backspin_app`, `backspin_worker` | Local `.env` via `scripts/db.sh roles`; connection strings embed them (`DATABASE_URL`, `WORKER_DATABASE_URL`) | See "Database role passwords" below | Local exists; production **[when built]** |
 | Redis password | Local `.env`; embedded in `REDIS_URL` | Change in the server config, then every client | Local exists |
 | Payment webhook secret and provider API keys | Placeholders only (`PAYMENT_WEBHOOK_SECRET`, `PAYMENT_PROVIDER=mock`) | Provider-specific; usually a grace period with two valid secrets | **[when built]** (DR-13) |
 | Notification, SMS and identity provider credentials | Not defined | Provider-specific | **[when built]** (DR-18, DR-04) |

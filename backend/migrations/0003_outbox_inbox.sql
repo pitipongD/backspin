@@ -39,6 +39,6 @@ CREATE TABLE inbox_events (
 
 -- Least privilege: services that change domain state may add events but cannot read or alter the queue;
 -- the worker reads and updates events and records inbox rows. Neither role can delete.
-GRANT INSERT ON outbox_events TO tennisone_app;
-GRANT SELECT, UPDATE ON outbox_events TO tennisone_worker;
-GRANT INSERT, SELECT ON inbox_events TO tennisone_worker;
+GRANT INSERT ON outbox_events TO backspin_app;
+GRANT SELECT, UPDATE ON outbox_events TO backspin_worker;
+GRANT INSERT, SELECT ON inbox_events TO backspin_worker;

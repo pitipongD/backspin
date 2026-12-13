@@ -73,7 +73,7 @@ Gaps: no package is named for reviews/disputes (REQ-018) or open matches/communi
 
 ## 4. Suggested repository structure
 ```text
-TENNIS-ONE/
+backspin/
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── docs/

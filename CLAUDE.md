@@ -3,7 +3,7 @@
 Read `@AGENTS.md` first. Then read the relevant files in `docs/` before changing code.
 
 ## Project identity
-TENNIS ONE is a Thailand-first, multi-vendor tennis court marketplace with player, venue-owner, organizer, official/staff and platform-admin experiences. It includes booking, payment, community, coaching and a configurable tournament engine.
+BACKSPIN is a Thailand-first, multi-vendor tennis court marketplace with player, venue-owner, organizer, official/staff and platform-admin experiences. It includes booking, payment, community, coaching and a configurable tournament engine.
 
 ## Claude-specific operating procedure
 - Begin each task by summarizing the relevant requirement IDs and acceptance criteria.

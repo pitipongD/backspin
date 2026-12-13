@@ -54,7 +54,7 @@ Actual commands were run for the parts that could be run. Nothing about Go could
 | Local services | `scripts/db.sh up` started both containers and both reported healthy |
 | Migrations | `scripts/db.sh migrate` applied `0001` and `0002`; a second run skipped both (idempotent); `btree_gist` is available |
 | RLS tests | `scripts/db.sh test` exits 0 with all assertions passed; a negative control (RLS disabled) made the test exit 3 with `rows visible without tenant context`; RLS was re-enabled and the test passed again |
-| Runtime roles | `tennisone_app` logs in with its own password, has no superuser or BYPASSRLS, and sees 0 organizations without tenant context |
+| Runtime roles | `backspin_app` logs in with its own password, has no superuser or BYPASSRLS, and sees 0 organizations without tenant context |
 | Frontend | Node 26.13.1 and npm 11.20.0; installed React 19.3.1, react-dom 19.3.1, TypeScript 7.0.2, Vite 8.4.0, @vitejs/plugin-react 6.3.0, @types/react 19.3.3, @types/react-dom 19.3.0 (all pinned exactly); `npm run build` (typecheck then Vite build) succeeded; `npm audit --omit=dev` found 0 vulnerabilities |
 | Combined | `scripts/check.sh` (Go checks, frontend build and audit, database migrate and RLS tests) exits 0 |
 | Go and Fiber | Go 1.27.4 (darwin/arm64, installed by the owner in `/usr/local/go`) is used, not the 1.26.x proposed above; Fiber v3.7.0 declares `go 1.26.0`, so 1.27.4 satisfies it. `backend/go.mod` pins `go 1.27.4` and `github.com/gofiber/fiber/v3 v3.7.0`; scripts set `GOTOOLCHAIN=local` so no other toolchain is downloaded. `gofmt -l` is empty, `go vet ./...`, `go build ./...` and `go test -count=1 -race ./...` all exit 0 (tests: config, health and readiness endpoints, error envelope, panic handling, correlation ID). A built binary served `/healthz` (200), `/readyz` (200) and an envelope 404 echoing a safe caller `X-Request-ID`, and exited after SIGTERM |
@@ -62,7 +62,7 @@ Actual commands were run for the parts that could be run. Nothing about Go could
 
 Not covered by these results: the 24 requirement ACs (none implemented), identity, or any feature.
 
-Open from the verification: Go module path `tennisone/backend` is a placeholder for a local, unpublished module and should be confirmed; the PostgreSQL driver is not chosen, so readiness has no database check yet (the driver needs approval before it is added); Go vulnerability scanning, linting and secret scanning are not installed.
+Open from the verification: Go module path `backspin/backend` is a placeholder for a local, unpublished module and should be confirmed; the PostgreSQL driver is not chosen, so readiness has no database check yet (the driver needs approval before it is added); Go vulnerability scanning, linting and secret scanning are not installed.
 
 ## Proposal: PostgreSQL driver for Go (approved by the owner 2026-11-30 and added; see results below)
 Facts come from the Go module proxy and the projects' READMEs on 2026-11-30.
@@ -76,7 +76,7 @@ Facts come from the Go module proxy and the projects' READMEs on 2026-11-30.
 **Recommendation:** add `github.com/jackc/pgx/v5` v5.13.0 and use `pgxpool` directly (not an ORM or query builder). The only new transitive modules expected are `pgpassfile`, `pgservicefile`, `puddle/v2` and `golang.org/x/sync`; the exact list is confirmed by `go mod tidy` after approval.
 
 **Planned use if approved**
-- `internal/platform/database`: pool built from `DATABASE_URL` (runtime role `tennisone_app`; the worker uses `tennisone_worker`), a readiness check that pings the pool, and a transaction helper that sets tenant context with `SELECT set_config('app.org_ids', $1, true)` and `set_config('app.user_id', $2, true)`: parameterised and transaction-local, equivalent to `SET LOCAL` (ADR-013). No tenant value is ever taken from the request body.
+- `internal/platform/database`: pool built from `DATABASE_URL` (runtime role `backspin_app`; the worker uses `backspin_worker`), a readiness check that pings the pool, and a transaction helper that sets tenant context with `SELECT set_config('app.org_ids', $1, true)` and `set_config('app.user_id', $2, true)`: parameterised and transaction-local, equivalent to `SET LOCAL` (ADR-013). No tenant value is ever taken from the request body.
 - A Go integration test that runs against the local container and repeats the SQL RLS assertions through the pool (cross-tenant isolation, no rows without context), run by `scripts/check.sh` when the database is up.
 - `/readyz` registers the database check. `DATABASE_URL` becomes required outside `APP_ENV=test`.
 
@@ -85,7 +85,7 @@ Facts come from the Go module proxy and the projects' READMEs on 2026-11-30.
 ### Driver verification results (2026-11-30)
 - `go.mod` now requires `github.com/jackc/pgx/v5 v5.13.0`; indirect additions are `pgpassfile`, `pgservicefile`, `puddle/v2 v2.2.3` and `golang.org/x/sync v0.24.0` (matches the proposal; `x/sync` resolved to a newer version than pgx declares).
 - Added `internal/platform/database` (pool, ping, `WithTenantTx` using `set_config(..., true)`), `DATABASE_URL` in config (required unless `APP_ENV=test`, redacted from `Config` output), and a database readiness check in `cmd/api`.
-- Unit tests pass (UUID validation rejects injection-like input, the URL does not appear in `Open` errors, config never prints the URL). Six integration tests run through the pool as `tennisone_app` and pass: runtime role is not superuser/BYPASSRLS, no rows without context, org A sees only org A, the context does not leak after the transaction, a cross-tenant update changes nothing, rollback on error, invalid context sends nothing.
+- Unit tests pass (UUID validation rejects injection-like input, the URL does not appear in `Open` errors, config never prints the URL). Six integration tests run through the pool as `backspin_app` and pass: runtime role is not superuser/BYPASSRLS, no rows without context, org A sees only org A, the context does not leak after the transaction, a cross-tenant update changes nothing, rollback on error, invalid context sends nothing.
 - Negative control: with RLS disabled the Go integration tests fail (rows visible without tenant context); with RLS restored they pass.
 - API run against the local database: `/readyz` 200 with the database up, 503 `NOT_READY` envelope (no internal detail) with the database container stopped, 200 again after restart; the application password does not appear in the API log; without `DATABASE_URL` in `APP_ENV=local` the process refuses to start.
 - `scripts/check.sh` exits 0 (migrate, roles, gofmt, vet, build, `go test -race`, frontend build and audit, SQL RLS tests).

@@ -87,10 +87,10 @@ func integrationPools(t *testing.T) (app *Pool, owner *Pool) {
 	requireLocal(t, ownerURL)
 	ctx := context.Background()
 	var err error
-	if app, err = Open(ctx, appURL, "tennisone-test"); err != nil {
+	if app, err = Open(ctx, appURL, "backspin-test"); err != nil {
 		t.Fatalf("open app pool: %v", err)
 	}
-	if owner, err = Open(ctx, ownerURL, "tennisone-test-owner"); err != nil {
+	if owner, err = Open(ctx, ownerURL, "backspin-test-owner"); err != nil {
 		t.Fatalf("open owner pool: %v", err)
 	}
 	t.Cleanup(func() { app.Close(); owner.Close() })
@@ -131,7 +131,7 @@ func TestIntegrationRuntimeRoleAndPing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("role query: %v", err)
 	}
-	if user != "tennisone_app" || super || bypass {
+	if user != "backspin_app" || super || bypass {
 		t.Fatalf("pool must use the non-owner runtime role, got %s super=%v bypassrls=%v", user, super, bypass)
 	}
 }

@@ -18,7 +18,7 @@ set -a
 . "$ROOT/.env"
 set +a
 export TEST_DATABASE_URL="$DATABASE_URL"
-export TEST_DATABASE_WORKER_URL="postgres://tennisone_worker:${DB_WORKER_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}?sslmode=disable"
+export TEST_DATABASE_WORKER_URL="postgres://backspin_worker:${DB_WORKER_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}?sslmode=disable"
 export TEST_DATABASE_OWNER_URL="postgres://${POSTGRES_OWNER_USER}:${POSTGRES_OWNER_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB}?sslmode=disable"
 
 echo "== secret scan (working tree)"

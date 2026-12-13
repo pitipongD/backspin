@@ -79,7 +79,7 @@ jobs:
           app="$(sed -n 's/^DB_APP_PASSWORD=//p' .env)"
           worker="$(sed -n 's/^DB_WORKER_PASSWORD=//p' .env)"
           redis="$(sed -n 's/^REDIS_PASSWORD=//p' .env)"
-          sed -i "s#tennisone_app:CHANGE_ME#tennisone_app:${app}#; s#tennisone_worker:CHANGE_ME#tennisone_worker:${worker}#; s#redis://:CHANGE_ME#redis://:${redis}#" .env
+          sed -i "s#backspin_app:CHANGE_ME#backspin_app:${app}#; s#backspin_worker:CHANGE_ME#backspin_worker:${worker}#; s#redis://:CHANGE_ME#redis://:${redis}#" .env
           if grep -q CHANGE_ME .env; then echo "placeholder left in .env" >&2; exit 1; fi
 
       - name: Secret scan of full history

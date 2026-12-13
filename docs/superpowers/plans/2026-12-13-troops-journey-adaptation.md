@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Produce one docs-only deliverable, `docs/OPERATIONS/TROOPS-JOURNEY-ADAPTATION.md`, that maps Troops Sukumwit's TO-BE journey onto TENNIS ONE requirements and proposes the missing rules.
+**Goal:** Produce one docs-only deliverable, `docs/OPERATIONS/TROOPS-JOURNEY-ADAPTATION.md`, that maps Troops Sukumwit's TO-BE journey onto BACKSPIN requirements and proposes the missing rules.
 
 **Architecture:** Venue-configurable policy (approach A) delivered in two phases (C). The deliverable only *proposes*; `BUSINESS_RULES.md` and `T1-REQ-*` files are not edited. Style follows existing proposals such as `docs/OPERATIONS/DR-55-CROSS-TENANT-AND-LATE-PAYMENT-PROPOSAL.md` (read it first for headings and tone).
 

@@ -4,10 +4,10 @@
 **Version:** 1.0 baseline  
 **Status:** Approved (foundation scope and intent only); detailed requirements are `Draft` and require review  
 **Approver / approval date:** Not yet recorded. The product owner must enter the named approver and date here (decisions to date were given via chat; see `docs/OPERATIONS/DECISION_REGISTER.md`).  
-**Product:** TENNIS ONE
+**Product:** BACKSPIN
 
 ## 1. Executive summary
-TENNIS ONE is a multi-vendor tennis ecosystem connecting players, court operators, tournament organizers, officials/coaches and platform administrators. The platform combines court discovery and booking, secure payments, player/community features, tournament operations, match scoring, club management and analytics through a shared identity, API and data platform.
+BACKSPIN is a multi-vendor tennis ecosystem connecting players, court operators, tournament organizers, officials/coaches and platform administrators. The platform combines court discovery and booking, secure payments, player/community features, tournament operations, match scoring, club management and analytics through a shared identity, API and data platform.
 
 ## 2. Vision and value
 **Vision:** Make it simple to find a court, play with the right people, compete in well-run events and operate tennis facilities profitably.

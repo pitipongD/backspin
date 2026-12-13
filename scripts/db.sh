@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="$ROOT/infrastructure/docker/docker-compose.yml"
 MIGRATIONS_DIR="$ROOT/backend/migrations"
 TESTS_DIR="$ROOT/backend/tests/sql"
-CONTAINER="tennisone-postgres"
+CONTAINER="backspin-postgres"
 
 # Docker Desktop on macOS keeps its CLI and credential helper here; add it if docker is not on PATH.
 if ! command -v docker >/dev/null 2>&1 && [ -d /Applications/Docker.app/Contents/Resources/bin ]; then
@@ -62,9 +62,9 @@ cmd_migrate() {
 
 cmd_roles() {
   # Passwords come from .env and are sent over stdin so they never appear in process arguments.
-  printf "ALTER ROLE tennisone_app LOGIN PASSWORD '%s';\nALTER ROLE tennisone_worker LOGIN PASSWORD '%s';\n" \
+  printf "ALTER ROLE backspin_app LOGIN PASSWORD '%s';\nALTER ROLE backspin_worker LOGIN PASSWORD '%s';\n" \
     "$DB_APP_PASSWORD" "$DB_WORKER_PASSWORD" | psql_owner
-  echo "roles  login enabled for tennisone_app and tennisone_worker"
+  echo "roles  login enabled for backspin_app and backspin_worker"
 }
 
 cmd_test() {

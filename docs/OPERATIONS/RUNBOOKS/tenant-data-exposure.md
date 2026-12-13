@@ -34,7 +34,7 @@ Principle: **establish scope with identifiers and counts, without reading the ex
    ```sql
    SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class
    WHERE relkind='r' AND relnamespace='public'::regnamespace ORDER BY 1;
-   SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname LIKE 'tennisone%' ORDER BY 1;
+   SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname LIKE 'backspin%' ORDER BY 1;
    SELECT tablename, policyname, roles FROM pg_policies ORDER BY 1,2;
    ```
    Expect: every tenant-owned table has RLS enabled and forced; runtime roles are neither superuser nor `BYPASSRLS`; the application does not connect as the table owner. Compare with the migration source, not memory.

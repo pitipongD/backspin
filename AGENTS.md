@@ -1,4 +1,4 @@
-# TENNIS ONE — Instructions for all coding agents
+# BACKSPIN — Instructions for all coding agents
 
 ## Authority and precedence
 1. Accepted decisions in `docs/ADR/` (status `Accepted`; IDs per `docs/ADR/ADR-0002-OPEN-DECISIONS.md`) and approved change records (`docs/OPERATIONS/CHANGE_RECORDS/`).

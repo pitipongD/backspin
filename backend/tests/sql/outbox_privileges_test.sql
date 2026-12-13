@@ -3,7 +3,7 @@
 BEGIN;
 
 -- The application role may enqueue but must not read, update or delete the queue.
-SET LOCAL ROLE tennisone_app;
+SET LOCAL ROLE backspin_app;
 DO $$
 BEGIN
   INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type)
@@ -20,7 +20,7 @@ END $$;
 RESET ROLE;
 
 -- The worker may read and update events and record inbox rows but must not insert events or delete.
-SET LOCAL ROLE tennisone_worker;
+SET LOCAL ROLE backspin_worker;
 DO $$
 BEGIN
   IF (SELECT count(*) FROM outbox_events WHERE aggregate_type = 'test') <> 1 THEN

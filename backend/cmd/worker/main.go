@@ -1,4 +1,4 @@
-// Command worker runs the TENNIS ONE background worker (outbox polling). No event handlers are registered yet.
+// Command worker runs the BACKSPIN background worker (outbox polling). No event handlers are registered yet.
 package main
 
 import (
@@ -9,8 +9,8 @@ import (
 	"strings"
 	"syscall"
 
-	"tennisone/backend/internal/platform/database"
-	"tennisone/backend/internal/platform/outbox"
+	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/platform/outbox"
 )
 
 func main() {
@@ -22,7 +22,7 @@ func main() {
 }
 
 func run(logger *slog.Logger) error {
-	// The worker connects as its own database role (tennisone_worker), never as the API role.
+	// The worker connects as its own database role (backspin_worker), never as the API role.
 	url := strings.TrimSpace(os.Getenv("WORKER_DATABASE_URL"))
 	if url == "" {
 		return errMissingURL
@@ -30,7 +30,7 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	db, err := database.Open(ctx, url, "tennisone-worker")
+	db, err := database.Open(ctx, url, "backspin-worker")
 	if err != nil {
 		return err
 	}

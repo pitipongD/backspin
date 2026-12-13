@@ -1,6 +1,6 @@
 # gitleaks configuration (docs/ADR/ADR-0015-TOOLCHAIN-CI-RUNTIME.md, secret scanning proposal).
 # Keep the allowlists as narrow as possible: every entry hides findings from the scanner.
-title = "TENNIS ONE gitleaks config"
+title = "BACKSPIN gitleaks config"
 
 [extend]
 useDefault = true

@@ -33,7 +33,7 @@ func New(opts Options) *fiber.App {
 		logger = slog.Default()
 	}
 	app := fiber.New(fiber.Config{
-		AppName:      "tennisone-api",
+		AppName:      "backspin-api",
 		ErrorHandler: newErrorHandler(logger),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 15 * time.Second,
