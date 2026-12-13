@@ -264,7 +264,7 @@ var internal = map[string]string{
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {
@@ -451,6 +451,40 @@ func TestContract_AvailabilityOperation(t *testing.T) {
 		props, _ := get(doc, "components", "schemas", name, "properties").(obj)
 		for _, bad := range []string{"booking_id", "source_id", "user_id", "organization_id", "source_type"} {
 			if _, found := props[bad]; found {
+				t.Errorf("%s exposes %s", name, bad)
+			}
+		}
+	}
+}
+
+func TestContract_DailyReportOperation(t *testing.T) {
+	doc := load(t)
+	op, _ := get(doc, "paths", "/venues/{id}/reports/daily", "get").(obj)
+	if op == nil || op["operationId"] != "getVenueDailyReport" {
+		t.Fatal("GET /venues/{id}/reports/daily / getVenueDailyReport is missing")
+	}
+	var dateParam obj
+	for _, p := range op["parameters"].([]any) {
+		if m := p.(obj); m["name"] == "date" {
+			dateParam = m
+		}
+	}
+	if dateParam == nil || dateParam["in"] != "query" || dateParam["required"] != true {
+		t.Fatalf("the date query parameter must be required: %v", dateParam)
+	}
+	if get(op, "responses", "200", "content", "application/json", "schema", "$ref") != "#/components/schemas/DailyReport" {
+		t.Fatal("200 must return DailyReport")
+	}
+	props, _ := get(doc, "components", "schemas", "DailyReport", "properties").(obj)
+	for _, want := range []string{"venue_id", "timezone", "date", "money", "bookings", "open"} {
+		if _, ok := props[want]; !ok {
+			t.Errorf("DailyReport lacks %s", want)
+		}
+	}
+	for _, name := range []string{"DailyReport", "MoneyByCurrency", "BookingDay", "OpenItems"} {
+		p, _ := get(doc, "components", "schemas", name, "properties").(obj)
+		for _, bad := range []string{"booking_id", "user_id", "payment_id", "slip_ref", "slip_sha256", "revenue", "income"} {
+			if _, found := p[bad]; found {
 				t.Errorf("%s exposes %s", name, bad)
 			}
 		}

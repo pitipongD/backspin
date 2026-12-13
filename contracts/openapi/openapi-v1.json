@@ -1020,6 +1020,60 @@
           }
         }
       }
+    },
+    "/venues/{id}/reports/daily": {
+      "get": {
+        "operationId": "getVenueDailyReport",
+        "summary": "Daily report of one venue: money by ledger posting day, bookings by play day, and what is open now",
+        "description": "Two sections counted on their own days in the venue time zone: money (cash movements on the bank account: receipts, refunds, net) by the day it was posted to the ledger, and bookings by the day they start, with the booked value of those that stand. Open items are outstanding now whatever the date. The figures are cash movements and booked value, not revenue (the revenue definition is undecided, DR-13 and DR-14). Read-only.",
+        "x-implemented": false,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "description": "Venue-local calendar date",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-12-31"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1569,6 +1623,184 @@
             }
           }
         }
+      },
+      "DailyReport": {
+        "type": "object",
+        "required": [
+          "venue_id",
+          "timezone",
+          "date",
+          "money",
+          "bookings",
+          "open"
+        ],
+        "properties": {
+          "venue_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA identifier of the venue, for example Asia/Bangkok"
+          },
+          "date": {
+            "type": "string",
+            "description": "Venue-local date YYYY-MM-DD"
+          },
+          "money": {
+            "type": "array",
+            "description": "One entry per currency that moved on the day, empty when nothing moved",
+            "items": {
+              "$ref": "#/components/schemas/MoneyByCurrency"
+            }
+          },
+          "bookings": {
+            "$ref": "#/components/schemas/BookingDay"
+          },
+          "open": {
+            "$ref": "#/components/schemas/OpenItems"
+          }
+        }
+      },
+      "MoneyByCurrency": {
+        "type": "object",
+        "required": [
+          "currency",
+          "received_minor",
+          "refunded_minor",
+          "net_minor",
+          "receipts",
+          "refunds",
+          "refunded_by_kind"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "THB"
+          },
+          "received_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Debits of the bank account by receipts posted that day"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Credits of the bank account by refunds posted that day"
+          },
+          "net_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "receipts": {
+            "type": "integer"
+          },
+          "refunds": {
+            "type": "integer"
+          },
+          "refunded_by_kind": {
+            "type": "object",
+            "description": "Refunded amount by refund kind: cancellation, late_payment",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "BookingDay": {
+        "type": "object",
+        "required": [
+          "by_status",
+          "booked_value"
+        ],
+        "properties": {
+          "by_status": {
+            "type": "object",
+            "description": "Count of bookings starting that day for every booking status, zero included",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "booked_value": {
+            "type": "array",
+            "description": "Price of bookings that stand (confirmed, checked_in, completed, no_show), one entry per currency. Booked value, not revenue.",
+            "items": {
+              "type": "object",
+              "required": [
+                "currency",
+                "amount_minor"
+              ],
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "example": "THB"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OpenItems": {
+        "type": "object",
+        "required": [
+          "exceptions",
+          "refunds"
+        ],
+        "properties": {
+          "exceptions": {
+            "type": "array",
+            "description": "Open payment exceptions by kind (late_payment, amount_mismatch)",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "count",
+                "amount_minor"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "description": "Refunds requested or approved but not completed, by status",
+            "items": {
+              "type": "object",
+              "required": [
+                "status",
+                "count",
+                "amount_minor"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1692,6 +1924,14 @@
     "refund.ErrNoPolicy": {
       "status": 422,
       "code": "REFUND_NEEDS_MANUAL_DECISION"
+    },
+    "report.ErrInvalidDate": {
+      "status": 400,
+      "code": "INVALID_REQUEST"
+    },
+    "report.ErrVenueNotFound": {
+      "status": 404,
+      "code": "NOT_FOUND"
     }
   }
 }

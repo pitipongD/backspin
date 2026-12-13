@@ -96,6 +96,7 @@ QR check-in (or staff completion) posts one ledger entry that consumes one sessi
 ### TJ-R9 Monthly coach settlement report **[PROPOSED]**
 Per coach and month: completed sessions, amounts and refunds from the ledger, for finance approval before payout (BR-006). Phase B.
 - TJ-AC-23: Given a month closes, when the report is generated, then each line is reproducible from ledger entries and totals equal the sum of the split terms in force at booking.
+  - **Implementation status (2026-12-24, slice 12):** the first ledger-reproducible report exists for court bookings: `internal/report` gives a venue's money by posting day and bookings by play day (TJ-AC-23 shape: every money figure is a sum of ledger entries). The monthly coach settlement itself is not built (payee model, OD-1).
 - TJ-AC-24: Given a session is cancelled after the report is generated, when it is corrected, then a compensating entry appears in the next period, not an edit of the closed one.
 
 # 4. Proposed answers to the PDF's open questions **[CONFIRM WITH VENUE]**

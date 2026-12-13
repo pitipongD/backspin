@@ -52,3 +52,4 @@ Building on unapproved requirements and unpinned decisions risks rework if the r
 - Outbox and worker framework added under the extension above: `backend/migrations/0003_outbox_inbox.sql`, `backend/tests/sql/outbox_privileges_test.sql`, `backend/internal/platform/outbox/`, `backend/cmd/worker/`, `WORKER_DATABASE_URL` in the env files. No dependency was added for it.
 - Not done: CI platform file, lint and unit-test tooling for the frontend, security scans, any item from 3 onward. Results of the checks are recorded in ADR-015.
 - **Extension 12 (2026-12-23):** slice 11, late-slip re-claim and a guarded `expired -> confirmed` (proposal), see `2026-12-23-phase-1-slice-11-waiver-extension.md`.
+- **Extension 13 (2026-12-24):** slice 12, daily venue report, see `2026-12-24-phase-1-slice-12-waiver-extension.md`.
