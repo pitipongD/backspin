@@ -13,7 +13,7 @@
 ## 1. Security (with Engineering)
 | # | Decision | Review item | Blocks |
 |---|---|---|---|
-| 1.1 | **DR-04 identity:** managed or custom auth, primary identifier (email, phone or both), session and refresh model, token lifetime and permission propagation bound; also the status of ADR-004 and ADR-011 | R1-F1, F2, F6 | Phase 1 item 3; REQ-001 AC-001, 005, 077; REQ-002 invitation ACs |
+| 1.1 | **DR-04 identity (decided in part 2026-12-24, see its change record; open: MFA factor, DR-29 values, providers):** managed or custom auth, primary identifier (email, phone or both), session and refresh model, token lifetime and permission propagation bound; also the status of ADR-004 and ADR-011 | R1-F1, F2, F6 | Phase 1 item 3; REQ-001 AC-001, 005, 077; REQ-002 invitation ACs |
 | 1.2 | **DR-29** lockout and rate-limit thresholds, OTP length and expiry | R1-F2 | REQ-001 AC-075 |
 | 1.3 | **MFA reading:** sign-in MFA plus step-up for the actions the matrix marks ✔M (the matrix's proposed reading), and what "privileged action" means | R1-F3, R22-C7 | REQ-001 AC-076, REQ-022 AC-122 |
 | 1.4 | **Retention versus append-only:** how erasure, minimisation and retention apply to audit and ledger rows that the application role cannot update or delete (pseudonymisation, crypto-shredding, partition drop, or exclusion) ⚖ | R21-C1 | REQ-021 AC-111 to 114, REQ-007 AC-132; DR-21, OD-3 |

@@ -27,6 +27,10 @@ var tenantTables = []string{
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
 
+// identityTables hold platform-scope identity data (no organization). Tests run one package at a time against one
+// database, so every row is removed, children first. A table that does not exist yet is skipped.
+var identityTables = []string{"security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
+
 // Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
 // for seeding and inspection).
 type Env struct {
@@ -96,6 +100,17 @@ func (e *Env) cleanup(t *testing.T) {
 	if hasBookings {
 		if _, err := e.Owner.Exec(ctx, "DELETE FROM outbox_events WHERE aggregate_type = 'booking' AND aggregate_id IN (SELECT id FROM bookings WHERE organization_id IN ($1, $2))", OrgA, OrgB); err != nil {
 			t.Fatalf("cleanup outbox: %v", err)
+		}
+	}
+	for _, table := range identityTables {
+		var exists bool
+		if err := e.Owner.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", table).Scan(&exists); err != nil {
+			t.Fatalf("cleanup lookup: %v", err)
+		}
+		if exists {
+			if _, err := e.Owner.Exec(ctx, "DELETE FROM "+table); err != nil {
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
 		}
 	}
 	for _, table := range tenantTables {
