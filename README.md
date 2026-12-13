@@ -1,4 +1,4 @@
-# TENNIS ONE — Enterprise Project Documentation
+# BACKSPIN — Enterprise Project Documentation
 
 **Product:** All-in-One Tennis Ecosystem  
 **Release baseline:** Foundation v1.0  
@@ -35,7 +35,7 @@ This repository is the product and engineering documentation baseline for Claude
 
 ## Repository layout
 ```text
-TENNIS-ONE/
+backspin/
 ├── AGENTS.md
 ├── CLAUDE.md
 ├── README.md

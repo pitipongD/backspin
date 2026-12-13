@@ -7,17 +7,17 @@ CREATE EXTENSION IF NOT EXISTS btree_gist; -- required by ADR-014 (court_occupan
 -- scripts/db-bootstrap-roles.sh gives them a login password from the environment for local development.
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tennisone_app') THEN
-    CREATE ROLE tennisone_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'backspin_app') THEN
+    CREATE ROLE backspin_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tennisone_worker') THEN
-    CREATE ROLE tennisone_worker NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'backspin_worker') THEN
+    CREATE ROLE backspin_worker NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
   END IF;
 END
 $$;
 
 CREATE SCHEMA IF NOT EXISTS app;
-GRANT USAGE ON SCHEMA app TO tennisone_app, tennisone_worker;
+GRANT USAGE ON SCHEMA app TO backspin_app, backspin_worker;
 
 -- Request context is set per transaction with SET LOCAL (never session-level SET), so it is safe with
 -- transaction-mode pooling (ADR-013). Missing or empty settings yield no access.
@@ -29,4 +29,4 @@ CREATE OR REPLACE FUNCTION app.current_org_ids() RETURNS uuid[]
 LANGUAGE sql STABLE AS
 $$ SELECT COALESCE(NULLIF(current_setting('app.org_ids', true), '')::uuid[], ARRAY[]::uuid[]) $$;
 
-GRANT EXECUTE ON FUNCTION app.current_user_id(), app.current_org_ids() TO tennisone_app, tennisone_worker;
+GRANT EXECUTE ON FUNCTION app.current_user_id(), app.current_org_ids() TO backspin_app, backspin_worker;

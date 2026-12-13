@@ -13,12 +13,12 @@ INSERT INTO organizations (id, legal_name, display_name) VALUES
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles
-             WHERE rolname IN ('tennisone_app', 'tennisone_worker') AND (rolbypassrls OR rolsuper)) THEN
+             WHERE rolname IN ('backspin_app', 'backspin_worker') AND (rolbypassrls OR rolsuper)) THEN
     RAISE EXCEPTION 'runtime role can bypass RLS or is superuser';
   END IF;
 END $$;
 
-SET LOCAL ROLE tennisone_app;
+SET LOCAL ROLE backspin_app;
 
 -- 2. With no tenant context set, no rows are visible.
 DO $$
@@ -93,7 +93,7 @@ END $$;
 
 -- 8. The worker role sees only the organizations set for the job and cannot update.
 RESET ROLE;
-SET LOCAL ROLE tennisone_worker;
+SET LOCAL ROLE backspin_worker;
 SET LOCAL app.org_ids = '{22222222-2222-2222-2222-222222222222}';
 DO $$
 BEGIN

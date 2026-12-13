@@ -4,7 +4,7 @@
 services:
   postgres:
     image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
-    container_name: tennisone-postgres
+    container_name: backspin-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?set in .env}
       POSTGRES_USER: ${POSTGRES_OWNER_USER:?set in .env}
@@ -12,7 +12,7 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - tennisone-pgdata:/var/lib/postgresql
+      - backspin-pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -20,7 +20,7 @@ services:
       retries: 20
   redis:
     image: redis:8@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed
-    container_name: tennisone-redis
+    container_name: backspin-redis
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no"]
@@ -32,4 +32,4 @@ services:
       timeout: 3s
       retries: 20
 volumes:
-  tennisone-pgdata:
+  backspin-pgdata:

@@ -1,4 +1,4 @@
-# ADR-0001: TENNIS ONE Foundation Stack and Architecture
+# ADR-0001: BACKSPIN Foundation Stack and Architecture
 
 - **Status:** Accepted as project foundation; provider/runtime sub-decisions remain open.
 - **Decision:** React + TypeScript for web; Go + Fiber for backend; PostgreSQL as system of record; Redis for cache/coordination; OpenAPI contracts; modular monolith initially.

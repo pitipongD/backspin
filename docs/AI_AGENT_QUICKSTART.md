@@ -1,8 +1,8 @@
 # AI Agent Quickstart — Claude Code and Codex
 
 ## 1. Prepare the repository
-1. Download and extract `TENNIS-ONE-Enterprise-Documentation-v1.0.zip`.
-2. Open the extracted `TENNIS-ONE` folder as the project/repository root.
+1. Download and extract `backspin-Enterprise-Documentation-v1.0.zip`.
+2. Open the extracted `backspin` folder as the project/repository root.
 3. Initialize Git and commit the approved documentation baseline.
 4. Create a feature branch for Phase 0 work.
 5. Copy `.env.example` to `.env` only for local development and replace placeholders. Never commit `.env`.
@@ -22,7 +22,7 @@ Do not edit files until I approve the plan.
 ```
 
 ## 3. Codex
-Open the same repository root in Codex. Ensure the workspace/project root is `TENNIS-ONE`.
+Open the same repository root in Codex. Ensure the workspace/project root is `backspin`.
 First prompt:
 ```text
 Read AGENTS.md and docs/AI_AGENT_DEVELOPMENT_GUIDE.md. Do not implement product

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tennisone/backend/internal/platform/database"
+	"backspin/backend/internal/platform/database"
 )
 
 // Integration tests run against the local container (scripts/db.sh up, migrate, roles). They need

@@ -44,7 +44,7 @@ Frontend lint and unit tests; Go vulnerability scan; SAST; an active CI platform
 - `organizations` has no INSERT path and no identity link, so tenant creation and `app.org_ids` derivation are unspecified until DR-04 is decided.
 - The outbox ordering approach, the treatment of `dead` events and the provisional tuning values are proposals (DR-54).
 - The reviews found points that touch tables and states Phase 1 will create: occupancy semantics (DR-53), the late-payment re-claim step (DR-55), the booking `disputed` state, event names (REQ-017 catalogue) and the retention versus append-only question. Deciding them after the code exists means rework.
-- The Go module path `tennisone/backend` is a placeholder. Local `.env` holds random synthetic passwords and is ignored by git (`git check-ignore` confirms); it must never be committed.
+- The Go module path `backspin/backend` is a placeholder. Local `.env` holds random synthetic passwords and is ignored by git (`git check-ignore` confirms); it must never be committed.
 - ADR-015 versions differ from the first proposal (Go 1.27.4 instead of 1.26.x).
 
 ## 7. Recommended order from here

@@ -1,4 +1,4 @@
-// Command api runs the TENNIS ONE HTTP API.
+// Command api runs the BACKSPIN HTTP API.
 package main
 
 import (
@@ -10,9 +10,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"tennisone/backend/internal/platform/config"
-	"tennisone/backend/internal/platform/database"
-	"tennisone/backend/internal/platform/httpapi"
+	"backspin/backend/internal/platform/config"
+	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/platform/httpapi"
 )
 
 func main() {
@@ -34,7 +34,7 @@ func run(logger *slog.Logger) error {
 	var readiness []httpapi.ReadinessCheck
 	if cfg.DatabaseURL != "" {
 		// The pool connects lazily: a database that is down shows up in /readyz instead of stopping start-up.
-		db, err := database.Open(ctx, cfg.DatabaseURL, "tennisone-api")
+		db, err := database.Open(ctx, cfg.DatabaseURL, "backspin-api")
 		if err != nil {
 			return err
 		}

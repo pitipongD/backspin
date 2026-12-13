@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tennisone/backend/internal/platform/database"
+	"backspin/backend/internal/platform/database"
 )
 
 // Event is an outbox row handed to a handler. Payload holds identifiers and non-sensitive fields only.

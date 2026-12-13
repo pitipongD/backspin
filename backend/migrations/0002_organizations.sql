@@ -17,14 +17,14 @@ ALTER TABLE organizations FORCE ROW LEVEL SECURITY;
 
 -- Tenant tables allow rows whose organization is in the actor's active grants (ADR-013 rule 4).
 CREATE POLICY organizations_select ON organizations
-  FOR SELECT TO tennisone_app, tennisone_worker
+  FOR SELECT TO backspin_app, backspin_worker
   USING (id = ANY (app.current_org_ids()));
 
 CREATE POLICY organizations_update ON organizations
-  FOR UPDATE TO tennisone_app
+  FOR UPDATE TO backspin_app
   USING (id = ANY (app.current_org_ids()))
   WITH CHECK (id = ANY (app.current_org_ids()));
 
 -- No INSERT or DELETE policy for runtime roles: deny by default. The application role never deletes tenants.
-GRANT SELECT, UPDATE ON organizations TO tennisone_app;
-GRANT SELECT ON organizations TO tennisone_worker;
+GRANT SELECT, UPDATE ON organizations TO backspin_app;
+GRANT SELECT ON organizations TO backspin_worker;
