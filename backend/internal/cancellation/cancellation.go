@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"backspin/backend/internal/audit"
 )
 
 // ErrInvalidPolicy is returned for a policy that fails Validate.
@@ -38,6 +40,9 @@ type Policy struct {
 	// CheckInOpensMinutes is how many minutes before the start check-in opens; CheckInClosesMinutes how many minutes
 	// after the start it closes. Both set or both nil (nil: no configured window).
 	CheckInOpensMinutes, CheckInClosesMinutes *int
+	// PublishedBy is who publishes the version, for the audit event. Empty means no actor is known (identity is not
+	// built, DR-04): the event is then recorded as a system event whose reason says so.
+	PublishedBy string
 }
 
 // HasCheckInWindow reports whether the policy defines a check-in window.
@@ -142,7 +147,17 @@ func Publish(ctx context.Context, tx pgx.Tx, p Policy) (Policy, error) {
 INSERT INTO cancellation_policies (organization_id, venue_id, version, status, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours, check_in_opens_minutes_before, check_in_closes_minutes_after)
 VALUES ($1, $2, (SELECT COALESCE(max(version), 0) + 1 FROM cancellation_policies WHERE venue_id = $2), 'published', $3, $4, $5, $6, $7, $8, $9)
 RETURNING id::text, version`, p.OrganizationID, p.VenueID, p.EffectiveFrom, tiers, p.VenueCancelRefundPercent, p.RescheduleLimit, p.RescheduleNoticeHours, p.CheckInOpensMinutes, p.CheckInClosesMinutes).Scan(&p.ID, &p.Version)
-	return p, err
+	if err != nil {
+		return Policy{}, err
+	}
+	ev := audit.Event{OrganizationID: p.OrganizationID, Action: audit.PolicyPublish, TargetType: "cancellation_policy", TargetID: p.ID,
+		Reason: "cancellation policy version published", Detail: map[string]any{"venue_id": p.VenueID, "version": p.Version, "effective_from": p.EffectiveFrom.UTC()}}
+	if p.PublishedBy != "" {
+		ev.ActorID = p.PublishedBy
+	} else {
+		ev.System, ev.Reason = true, "cancellation policy version published (no actor known: identity is not built)"
+	}
+	return p, audit.Record(ctx, tx, ev)
 }
 
 // LoadPublished returns the latest version whose effective date is not after at, or nil when there is none.

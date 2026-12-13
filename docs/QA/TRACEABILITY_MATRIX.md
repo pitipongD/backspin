@@ -59,7 +59,7 @@
 | 018 | Reviews & disputes | 056–057, 208–213, 374–383 | Authz, moderation, evidence access | Not started |
 | 019 | Analytics & reporting | 058–060, 180–184, 334–344 | Authz, export audit, reconciliation | Not started |
 | 020 | AI agent | 061–063, 214–220, 384–396 | Security (tool authorization, prompt injection corpus) | Not started |
-| 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | Not started |
+| 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | In progress (slice 6: AC-064, 110, 111, 116, 274, 275 for the actions built so far; actor unchecked; 066, 112–115, 276–278 not started) |
 | 022 | Platform administration | 067–069, 117–122, 279–284 | Authz matrix, separation of duties | Not started |
 | 023 | Mobile experience | 070–071, 185–190, 345–352 | E2E, resilience, accessibility | Not started |
 | 024 | Reliability & observability | 072–074, 138–143, 285–292 | Non-functional (restore drill, chaos, load), integration (tracing) | Not started |

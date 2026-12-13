@@ -22,7 +22,7 @@ const (
 // tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
-	"refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
+	"audit_events", "refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
 	"booking_reschedules", "booking_events", "idempotency_keys", "bookings", "cancellation_policies",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
@@ -87,6 +87,26 @@ func (e *Env) cleanup(t *testing.T) {
 			t.Fatalf("cleanup lookup: %v", err)
 		}
 		if !exists {
+			continue
+		}
+		if table == "audit_events" {
+			// Audit rows are append-only for every role through a trigger. The local superuser used by the tests may
+			// switch triggers off for its own transaction; the application roles cannot.
+			tx, err := e.Owner.Begin(ctx)
+			if err != nil {
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
+			if _, err := tx.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+				_ = tx.Rollback(ctx)
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
+			if _, err := tx.Exec(ctx, "DELETE FROM audit_events WHERE organization_id IN ($1, $2)", OrgA, OrgB); err != nil {
+				_ = tx.Rollback(ctx)
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
 			continue
 		}
 		if _, err := e.Owner.Exec(ctx, "DELETE FROM "+table+" WHERE organization_id IN ($1, $2)", OrgA, OrgB); err != nil {

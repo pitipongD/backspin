@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/ledger"
 	"backspin/backend/internal/platform/database"
@@ -193,8 +194,14 @@ func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) 
 		return Result{}, ErrNotPending
 	}
 	if in.ReceivedMinor != p.AmountMinor {
-		if err := openException(ctx, tx, p, "amount_mismatch"); err != nil {
+		opened, err := openException(ctx, tx, p, "amount_mismatch")
+		if err != nil {
 			return Result{}, err
+		}
+		if opened { // a repeated mismatch changes nothing and is not a new action
+			if err := auditVerify(ctx, tx, p, in.VerifierID, in.Now, "amount_mismatch", map[string]any{"expected_minor": p.AmountMinor, "received_minor": in.ReceivedMinor}); err != nil {
+				return Result{}, err
+			}
 		}
 		return Result{Outcome: "amount_mismatch", BookingStatus: b.Status}, nil
 	}
@@ -221,7 +228,10 @@ func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) 
 			}
 			b.Status = booking.Expired
 		}
-		if err := openException(ctx, tx, p, "late_payment"); err != nil {
+		if _, err := openException(ctx, tx, p, "late_payment"); err != nil {
+			return Result{}, err
+		}
+		if err := auditVerify(ctx, tx, p, in.VerifierID, in.Now, "late_receipt", map[string]any{"amount_minor": p.AmountMinor, "booking_status": string(b.Status)}); err != nil {
 			return Result{}, err
 		}
 		return Result{Outcome: "late_receipt", BookingStatus: b.Status}, nil
@@ -238,6 +248,9 @@ func VerifySlip(ctx context.Context, tx pgx.Tx, in VerifyInput) (Result, error) 
 		"amount_minor": p.AmountMinor, "currency": p.Currency})
 	if _, err := outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.confirmed",
 		Payload: payload, DedupeKey: "booking.confirmed:" + b.ID}); err != nil {
+		return Result{}, err
+	}
+	if err := auditVerify(ctx, tx, p, in.VerifierID, in.Now, "confirmed", map[string]any{"amount_minor": p.AmountMinor, "booking_id": b.ID}); err != nil {
 		return Result{}, err
 	}
 	return Result{Outcome: "confirmed", BookingStatus: booking.Confirmed}, nil
@@ -269,11 +282,22 @@ func RejectSlip(ctx context.Context, tx pgx.Tx, paymentID, verifierID, reason st
 	if p.Status != "pending" {
 		return ErrNotPending
 	}
-	_, err = tx.Exec(ctx, `UPDATE payment_intents SET status = 'failed', rejection_reason = $2, verified_by = $3, verified_at = now() WHERE id = $1`, paymentID, reason, verifierID)
-	return err
+	if _, err = tx.Exec(ctx, `UPDATE payment_intents SET status = 'failed', rejection_reason = $2, verified_by = $3, verified_at = now() WHERE id = $1`, paymentID, reason, verifierID); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: p.OrganizationID, ActorID: verifierID, Action: audit.SlipReject, TargetType: "payment_intent",
+		TargetID: p.ID, Reason: reason, Detail: map[string]any{"booking_id": bookingID}})
 }
 
-func openException(ctx context.Context, tx pgx.Tx, p Intent, kind string) error {
-	_, err := tx.Exec(ctx, `INSERT INTO payment_exceptions (organization_id, payment_id, kind, status) VALUES ($1, $2, $3, 'open') ON CONFLICT DO NOTHING`, p.OrganizationID, p.ID, kind)
-	return err
+// auditVerify records the verification decision. The outcome and amounts are stored, never the slip.
+func auditVerify(ctx context.Context, tx pgx.Tx, p Intent, verifierID string, at time.Time, outcome string, detail map[string]any) error {
+	detail["outcome"] = outcome
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: p.OrganizationID, ActorID: verifierID, Action: audit.SlipVerify, TargetType: "payment_intent",
+		TargetID: p.ID, Reason: "slip verification decided: " + outcome, At: at, Detail: detail})
+}
+
+// openException opens an exception and reports whether it is new (an existing one is left as it is).
+func openException(ctx context.Context, tx pgx.Tx, p Intent, kind string) (bool, error) {
+	tag, err := tx.Exec(ctx, `INSERT INTO payment_exceptions (organization_id, payment_id, kind, status) VALUES ($1, $2, $3, 'open') ON CONFLICT DO NOTHING`, p.OrganizationID, p.ID, kind)
+	return tag.RowsAffected() == 1, err
 }

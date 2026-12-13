@@ -6,6 +6,8 @@
 **Business rules:** BR-017, BR-001 (support access), BR-006, BR-013 (result corrections), BR-016 (these rules are covered by the audit ACs of REQ-001, 007, 014 and 020 and by the coverage list below)  
 **Decisions:** ADR-005 (hosting/data region, still Open), ADR-013 (accepted); Thai legal review (PDPA) is a prerequisite and this document is not legal advice
 
+> *Note 2026-12-18: a partial audit store exists on branch `phase1-slice6-audit-events` for the actions built so far, with an unchecked actor (`docs/OPERATIONS/PHASE_1_SLICE_6_HANDOFF.md`); no decision in this document has changed.*
+
 ## 1. Purpose
 Record who did what to which resource and why for every privileged, financial, access-control and result-changing action; keep that record tamper-resistant; and run privacy rights, consent and retention in a traceable way.
 

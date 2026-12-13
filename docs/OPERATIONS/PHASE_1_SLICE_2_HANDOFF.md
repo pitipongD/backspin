@@ -20,6 +20,7 @@
 - 20 parallel booking requests with one idempotency key: one booking, one occupancy row. 10 parallel verifications of one slip: one `confirmed`, nine `already_verified`, one ledger transaction, one outbox event.
 
 ## Not built, not verified
+- *Update 2026-12-18: audit events for the actions of this slice were added in slice 6 (`PHASE_1_SLICE_6_HANDOFF.md`); the audit-related items below are therefore no longer entirely open, but the actor is still unchecked (DR-04).*
 - No HTTP endpoints, identity, authorization, audit events or OpenAPI (items 3, 4, 12). The verifier ID is recorded, not checked; nobody is authorised or refused.
 - Not built: cancellation of a confirmed booking and refunds, check-in, no-show, completion, disputes, staff-entered cash, pay-later and comped bookings (OD-8), the mock provider webhook, the late-payment re-claim (DR-55 part B), resolution of payment exceptions, slip file storage, settlement and payout.
 - Row visibility for bookings and payments is by organization only. The player-side policy (owning user, REQ-001) waits for identity, so a player cannot yet read their own booking through RLS.

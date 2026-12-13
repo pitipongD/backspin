@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"backspin/backend/internal/audit"
 )
 
 // Errors returned by this package.
@@ -35,6 +37,8 @@ type Rule struct {
 	AmountMinor                          int64
 	Currency                             string
 	PerMinutes                           int
+	// PublishedBy is who publishes the rule, for the audit event; empty records a system event (identity not built).
+	PublishedBy string
 }
 
 // Line is one priced segment of a quote: consecutive minutes won by the same rule.
@@ -210,5 +214,15 @@ VALUES ($1, $2, $3,
 RETURNING id, version`,
 		r.VenueID, court, r.OrganizationID, r.WeekdayMask, r.FromMinute, r.ToMinute, r.DateFrom, r.DateTo,
 		r.AmountMinor, r.Currency, r.PerMinutes).Scan(&r.ID, &r.Version)
-	return r, err
+	if err != nil {
+		return Rule{}, err
+	}
+	ev := audit.Event{OrganizationID: r.OrganizationID, Action: audit.PriceRulePub, TargetType: "price_rule", TargetID: r.ID, Reason: "price rule version published",
+		Detail: map[string]any{"venue_id": r.VenueID, "version": r.Version, "amount_minor": r.AmountMinor, "per_minutes": r.PerMinutes, "court_scoped": r.CourtID != ""}}
+	if r.PublishedBy != "" {
+		ev.ActorID = r.PublishedBy
+	} else {
+		ev.System, ev.Reason = true, "price rule version published (no actor known: identity is not built)"
+	}
+	return r, audit.Record(ctx, tx, ev)
 }

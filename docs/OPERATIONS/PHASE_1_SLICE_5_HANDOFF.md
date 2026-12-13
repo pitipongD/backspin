@@ -21,6 +21,7 @@
 - A no-show creates no refund and no ledger entry; the funds stay in `booking_funds_held`.
 
 ## Not built, not verified
+- *Update 2026-12-18: audit events for the actions of this slice were added in slice 6 (`PHASE_1_SLICE_6_HANDOFF.md`); the audit-related items below are therefore no longer entirely open, but the actor is still unchecked (DR-04).*
 - No HTTP, identity, authorization, audit events, notifications, OpenAPI. No worker: nothing marks no-show or completes a booking by itself.
 - Not built: money rule for a no-show (forfeit, partial refund, settlement), staff override of the window, QR check-in, coach package session deduction (TJ-R8), disputes, cancelling a checked-in booking (the transition table forbids it).
 - Not run: load tests, vulnerability scan beyond `npm audit`, SAST, frontend lint. No fresh-context code review has been done on this slice.
