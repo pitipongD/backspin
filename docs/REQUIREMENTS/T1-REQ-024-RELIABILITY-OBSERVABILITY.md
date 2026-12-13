@@ -7,6 +7,8 @@
 **Decisions:** ADR-005 (hosting/data region, Open), ADR-007 (queue, accepted), ADR-015 (toolchain/CI, In review)  
 **Related documents:** `docs/OPERATIONS/PRODUCTION_READINESS.md`, `docs/QA/TEST_STRATEGY.md`
 
+> *Note 2026-12-19: a partial baseline (correlation through audit, outbox and worker logs; access log; internal metrics) exists on branch `phase1-slice7-observability` (`docs/OPERATIONS/PHASE_1_SLICE_7_HANDOFF.md`); no decision in this document has changed.*
+
 ## 1. Purpose
 Make the service measurable, diagnosable and recoverable: correlated telemetry across API, worker and providers; alerts tied to business-critical failures; tested backup and restore against stated RPO/RTO; and safe degradation when dependencies fail.
 

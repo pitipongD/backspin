@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/platform/correlation"
 	"backspin/backend/internal/platform/database"
 )
 
@@ -50,22 +51,14 @@ func (e Event) validate() error {
 	return nil
 }
 
-type ctxKey struct{}
-
 // WithCorrelation returns a context that carries the request's correlation ID; every event written with it shares
-// the ID. A blank ID is ignored.
+// the ID. A blank ID is ignored. It delegates to the platform correlation package, which the outbox and worker use too.
 func WithCorrelation(ctx context.Context, id string) context.Context {
-	if strings.TrimSpace(id) == "" {
-		return ctx
-	}
-	return context.WithValue(ctx, ctxKey{}, id)
+	return correlation.With(ctx, id)
 }
 
 // CorrelationFrom returns the correlation ID carried by ctx, or "".
-func CorrelationFrom(ctx context.Context) string {
-	id, _ := ctx.Value(ctxKey{}).(string)
-	return id
-}
+func CorrelationFrom(ctx context.Context) string { return correlation.From(ctx) }
 
 // Record appends the event in the caller's transaction. Callers must return its error: a covered action whose audit
 // write fails must fail as a whole. Without a correlation ID in ctx the event gets a generated one.

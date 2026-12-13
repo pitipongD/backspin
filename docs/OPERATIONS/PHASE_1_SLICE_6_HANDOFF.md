@@ -24,6 +24,7 @@
 - Canary strings (a transfer reference, the slip hash, the slip reference) do not appear anywhere in the stored events of a full flow.
 
 ## Not built, not verified
+- *Update 2026-12-19: the correlation ID in audit events now also reaches outbox rows and the worker (slice 7, `PHASE_1_SLICE_7_HANDOFF.md`).*
 - Not covered: failed attempts and cross-tenant probes (a rolled-back transaction loses its own row), venue and court administration, role and grant changes, support elevation, exports, data-subject requests, consents, retention, legal holds, hash chaining or external storage (OD-4), tenant-visible scope (OD-5, DR-24), platform-wide read, HTTP, notifications.
 - Not run: load tests, vulnerability scan beyond `npm audit`, SAST, frontend lint, a log-scanning canary test (T1-AC-115). No fresh-context code review has been done on this slice.
 - A database superuser can disable the trigger (the test cleanup does, through `session_replication_role`); protection against that is storage and backup level, as REQ-021 section 7 says.

@@ -62,7 +62,7 @@
 | 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | In progress (slice 6: AC-064, 110, 111, 116, 274, 275 for the actions built so far; actor unchecked; 066, 112–115, 276–278 not started) |
 | 022 | Platform administration | 067–069, 117–122, 279–284 | Authz matrix, separation of duties | Not started |
 | 023 | Mobile experience | 070–071, 185–190, 345–352 | E2E, resilience, accessibility | Not started |
-| 024 | Reliability & observability | 072–074, 138–143, 285–292 | Non-functional (restore drill, chaos, load), integration (tracing) | Not started |
+| 024 | Reliability & observability | 072–074, 138–143, 285–292 | Non-functional (restore drill, chaos, load), integration (tracing) | In progress (slice 7: AC-072 for logs only, 138 for the steps built, 142, 143, 286, 289, 291, 292; 073, 074, 139–141, 285, 287, 288, 290 not started) |
 
 ## 4. Gaps and proposed follow-up
 Gap items are not new requirements. Each needs a product or architecture decision, or a requirement rewrite, before an AC can be written. IDs are for tracking only.

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"backspin/backend/internal/platform/correlation"
 )
 
 // TxBeginner is satisfied by *database.Pool.
@@ -223,7 +225,7 @@ func (w *Worker) apply(ctx context.Context, ev Event) (err error) {
 		return fmt.Errorf("outbox: inbox: %w", err)
 	}
 	if tag.RowsAffected() == 1 { // not applied before: run the handler
-		if err = reg.handler(ctx, tx, ev); err != nil {
+		if err = reg.handler(correlation.With(ctx, ev.CorrelationID), tx, ev); err != nil {
 			return err
 		}
 	}
