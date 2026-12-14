@@ -1,51 +1,15 @@
-# Change record: Waive Phase 1 entry gates for items 1 and 2
 
-- **Date:** 2026-11-30
-- **Decision or change ID:** `docs/OPERATIONS/PHASE_1_BACKLOG.md` entry gates; DR-03 / ADR-015; DR-04
-- **Approver (name and role):** ______ (role: product owner; **name to be entered**)
-- **How the approval was given:** Product owner answers in chat on 2026-11-30: chose to skip the entry gates and start items 1–2, then chose to install the required tools personally. The name of the approving person is not recorded in the repository.
-- **Requested by:** Product owner
-- **Status of this record:** Draft, written from the chat instruction.
-
-## What changes
-`PHASE_1_BACKLOG.md` lists entry gates: P0 requirements approved, DR-03 / ADR-015 decided, DR-04 / ADR-004 decided, and the product workshop decisions (DR-08, 09, 10, 25) recorded. None of them is met. This record waives those gates **only** for:
-- **Item 1:** repository, toolchain pinning, CI and lint/format/test skeleton.
-- **Item 2:** migration framework, base schema, RLS scaffolding and `organization_id` conventions.
-
-- **Extension (2026-11-30, owner instruction "ทำต่อ" after being offered it):** the worker and the transactional outbox/inbox foundation from **item 10**, limited to the framework (tables, enqueue, polling worker, retry, dead status, idempotent consumers) with **no real event handlers** and no notification delivery. DR-54 (ordering and `LISTEN/NOTIFY`) stays open: the implementation uses polling only and its ordering approach is a proposal.
-
-Not waived and not started: item 3 onward except the extension above (identity and authorization, audit log, venue/court CRUD, hours and pricing, occupancy and booking, payments, notifications delivery, observability, OpenAPI). In particular nothing may depend on DR-04, DR-13, the workshop decisions or approval of any P0 requirement.
-
-- **Extension 2 (2026-12-13):** slice 1 of items 5 to 7, see `2026-12-13-phase-1-slice-1-waiver-extension.md`.
-
-- **Extension 3 (2026-12-14):** slice 2, items 8 and 9 on the manual slip path, see `2026-12-14-phase-1-slice-2-waiver-extension.md`.
-- **Extension 4 (2026-12-15):** slice 3, cancellation policy and manual refund, see `2026-12-15-phase-1-slice-3-waiver-extension.md`.
-- **Extension 5 (2026-12-16):** slice 4, reschedule of a confirmed booking, see `2026-12-16-phase-1-slice-4-waiver-extension.md`.
-- **Extension 6 (2026-12-17):** slice 5, check-in, completion and no-show, see `2026-12-17-phase-1-slice-5-waiver-extension.md`.
-- **Extension 7 (2026-12-18):** slice 6, audit events, see `2026-12-18-phase-1-slice-6-waiver-extension.md`.
-- **Extension 8 (2026-12-19):** slice 7, observability baseline, see `2026-12-19-phase-1-slice-7-waiver-extension.md`.
-- **Extension 9 (2026-12-20):** slice 8, OpenAPI contract draft, see `2026-12-20-phase-1-slice-8-waiver-extension.md`.
-
-## Conditions that still apply
-- Versions are proposals in ADR-015 (status In review) until the approver accepts them; dependencies are added only after they are listed for approval (CLAUDE.md).
-- No claim that anything builds or passes until the commands have actually been run on installed tools; unrun files are labelled unverified.
-- Tables in item 2 follow `DATABASE_DESIGN.md` and its schema review checklist (§14); open checklist items are resolved or recorded before the affected table is created, and no migration is applied outside a local synthetic-data environment.
-- No real personal data, secrets or provider credentials are used.
-
-## Impact
-New files under `backend/`, `frontend/`, `infrastructure/`, `scripts/` and `docs/ADR/ADR-0015-TOOLCHAIN-CI-RUNTIME.md`; changes to `.gitignore` and `.env.example` only if needed. Documents updated in the same change: `CHANGELOG.md`, ADR register, this record.
-
-## Risks and rollback
-Building on unapproved requirements and unpinned decisions risks rework if the requirements, ADR-015 or the schema review change the design. The scaffold is small and easy to discard; every file is new, so rollback is deleting the scaffold files and reverting the documentation edits. The folder was initialised as a git repository (`git init -b main`) after the scaffold existed and the first commit `43cc12f` was made afterwards, so the scaffold can now be reverted with git.
-
-## Follow-up
-- Install Go, Node and Docker, and confirm the installed versions.
-- Accept or amend ADR-015 and record the approver.
-- Re-check the entry gates before starting item 3.
-
-## What was done under this waiver (2026-11-30)
-- Files added: `infrastructure/docker/docker-compose.yml`, `backend/migrations/0001_roles_and_tenant_context.sql`, `0002_organizations.sql`, `backend/tests/sql/rls_organizations_test.sql`, `scripts/db.sh`, `scripts/check.sh`, `frontend/` skeleton (package.json, tsconfig.json, vite.config.ts, index.html, `src/`), `.nvmrc`, and a local `.env` with randomly generated synthetic passwords (not committed; listed in `.gitignore`).
-- Dependencies installed with the owner's approval: Docker images `postgres:18` and `redis:8`; npm packages react, react-dom, typescript, vite, @vitejs/plugin-react, @types/react, @types/react-dom, pinned exactly.
-- Backend added after Go 1.27.4 was installed: `backend/go.mod`, `go.sum`, `cmd/api/main.go`, `internal/platform/config`, `internal/platform/httpapi` and their tests. The only direct dependency is `github.com/gofiber/fiber/v3 v3.7.0` (with its transitive modules), as approved. The PostgreSQL driver `github.com/jackc/pgx/v5 v5.13.0` was added afterwards with the owner's approval (plus `pgpassfile`, `pgservicefile`, `puddle/v2`, `golang.org/x/sync`), together with `internal/platform/database`.
-- Outbox and worker framework added under the extension above: `backend/migrations/0003_outbox_inbox.sql`, `backend/tests/sql/outbox_privileges_test.sql`, `backend/internal/platform/outbox/`, `backend/cmd/worker/`, `WORKER_DATABASE_URL` in the env files. No dependency was added for it.
-- Not done: CI platform file, lint and unit-test tooling for the frontend, security scans, any item from 3 onward. Results of the checks are recorded in ADR-015.
+- **Extension 14 (2026-12-24):** slice 13, one lock order for clearing expired holds, see `2026-12-24-phase-1-slice-13-waiver-extension.md`.
+- **Extension 15 (2026-12-24):** slice 14, identity core, see `2026-12-24-phase-1-slice-14-waiver-extension.md`; DR-04 answers in `2026-12-24-dr-04-identity-decision.md`.
+- **Extension 16 (2026-12-24):** slice 15, organization memberships and roles, see `2026-12-24-phase-1-slice-15-waiver-extension.md`.
+- **Extension 17 (2026-12-24):** slice 16, court lock for late re-claim, see `2026-12-24-phase-1-slice-16-waiver-extension.md`.
+- **Extension 18 (2026-12-24):** slice 17, HTTP authentication and authorization, see `2026-12-24-phase-1-slice-17-waiver-extension.md`.
+- **Extension 19 (2026-12-24):** slice 18, staff routes behind the function guard, see `2026-12-24-phase-1-slice-18-waiver-extension.md`.
+- **Extension 20 (2026-12-25):** slice 19, player read access and the customer database role, see `2026-12-25-phase-1-slice-19-waiver-extension.md`.
+- **Extension 21 (2026-12-26):** slice 20, player writes (hold, payment intent, slip), see `2026-12-26-phase-1-slice-20-waiver-extension.md`.
+- **Extension 22 (2026-12-27):** slice 21, player cancels a booking, see `2026-12-27-phase-1-slice-21-waiver-extension.md`.
+- **Extension 23 (2026-12-28):** slice 22, staff decide and complete refunds, see `2026-12-28-phase-1-slice-22-waiver-extension.md`.
+- **Extension 24 (2026-12-29):** slice 23, staff cancel and reschedule a booking, see `2026-12-29-phase-1-slice-23-waiver-extension.md`.
+- **Extension 25 (2026-12-30):** slice 24, error statuses and codes follow the contract, see `2026-12-30-phase-1-slice-24-waiver-extension.md`.
+- **Extension 26 (2026-12-31):** slice 25, pricing errors and date checks, see `2026-12-31-phase-1-slice-25-waiver-extension.md`.
+- **Extension 27 (2026-12-31):** slice 26, independent review package (documentation only), see `2026-12-31-phase-1-slice-26-waiver-extension.md`.

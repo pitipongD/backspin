@@ -1,0 +1,85 @@
+package httpapi
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/gofiber/fiber/v3"
+
+	"backspin/backend/internal/availability"
+	"backspin/backend/internal/booking"
+	"backspin/backend/internal/occupancy"
+	"backspin/backend/internal/payment"
+	"backspin/backend/internal/player"
+	"backspin/backend/internal/pricing"
+	"backspin/backend/internal/report"
+)
+
+// domainError is one row of the answer table for service errors. The contract's x-domain-errors is the authority for
+// the status; a test keeps this table and the contract equal. Code is sent in error.code, except on 404, where the
+// body stays the generic NOT_FOUND so that an unknown id and somebody else's id answer with identical bytes.
+type domainError struct {
+	Name   string // the name used in the contract, e.g. "booking.ErrNotFound"
+	Err    error
+	Status int
+	Code   string
+}
+
+var domainErrors = []domainError{
+	// The two date checks are answered by their routes (field error `date`); the rows document the contract.
+	{"availability.ErrInvalidDate", availability.ErrInvalidDate, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"report.ErrInvalidDate", report.ErrInvalidDate, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"booking.ErrCheckInNotConfigured", booking.ErrCheckInNotConfigured, http.StatusConflict, "CHECK_IN_NOT_CONFIGURED"},
+	{"booking.ErrIdempotencyMismatch", booking.ErrIdempotencyMismatch, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED"},
+	{"booking.ErrInvalidInput", booking.ErrInvalidInput, http.StatusBadRequest, "INVALID_REQUEST"},
+	{"payment.ErrInvalidInput", payment.ErrInvalidInput, http.StatusBadRequest, "INVALID_REQUEST"},
+	{"booking.ErrInvalidTransition", booking.ErrInvalidTransition, http.StatusConflict, "BOOKING_STATE_CONFLICT"},
+	{"booking.ErrNotCancellable", booking.ErrNotCancellable, http.StatusConflict, "BOOKING_NOT_CANCELLABLE"},
+	{"booking.ErrNotFound", booking.ErrNotFound, http.StatusNotFound, "BOOKING_NOT_FOUND"},
+	{"payment.ErrNotFound", payment.ErrNotFound, http.StatusNotFound, "PAYMENT_NOT_FOUND"},
+	{"player.ErrNotFound", player.ErrNotFound, http.StatusNotFound, "BOOKING_NOT_FOUND"},
+	{"booking.ErrNotYetEnded", booking.ErrNotYetEnded, http.StatusConflict, "BOOKING_NOT_ENDED"},
+	{"booking.ErrOutsideCheckInWindow", booking.ErrOutsideCheckInWindow, http.StatusUnprocessableEntity, "OUTSIDE_CHECK_IN_WINDOW"},
+	{"booking.ErrPriceDiffers", booking.ErrPriceDiffers, http.StatusUnprocessableEntity, "RESCHEDULE_PRICE_DIFFERS"},
+	{"booking.ErrRescheduleLimit", booking.ErrRescheduleLimit, http.StatusConflict, "RESCHEDULE_LIMIT_REACHED"},
+	{"booking.ErrRescheduleNotAllowed", booking.ErrRescheduleNotAllowed, http.StatusConflict, "RESCHEDULE_NOT_ALLOWED"},
+	{"booking.ErrRescheduleNotice", booking.ErrRescheduleNotice, http.StatusUnprocessableEntity, "RESCHEDULE_NOTICE_TOO_SHORT"},
+	{"booking.ErrWindowStillOpen", booking.ErrWindowStillOpen, http.StatusConflict, "CHECK_IN_WINDOW_OPEN"},
+	{"booking.ErrWrongVenue", booking.ErrWrongVenue, http.StatusUnprocessableEntity, "RESCHEDULE_WRONG_VENUE"},
+	{"occupancy.ErrCourtNotBookable", occupancy.ErrCourtNotBookable, http.StatusUnprocessableEntity, "COURT_NOT_BOOKABLE"},
+	{"occupancy.ErrSlotUnavailable", occupancy.ErrSlotUnavailable, http.StatusConflict, "BOOKING_SLOT_UNAVAILABLE"},
+	{"payment.ErrBookingNotPayable", payment.ErrBookingNotPayable, http.StatusConflict, "BOOKING_NOT_PAYABLE"},
+	{"payment.ErrDuplicateSlip", payment.ErrDuplicateSlip, http.StatusConflict, "DUPLICATE_SLIP"},
+	{"payment.ErrHoldExpired", payment.ErrHoldExpired, http.StatusConflict, "HOLD_EXPIRED"},
+	{"payment.ErrNoCancellationPolicy", payment.ErrNoCancellationPolicy, http.StatusUnprocessableEntity, "REFUND_NEEDS_MANUAL_DECISION"},
+	{"payment.ErrNotPending", payment.ErrNotPending, http.StatusConflict, "PAYMENT_NOT_PENDING"},
+	{"payment.ErrOverRefund", payment.ErrOverRefund, http.StatusConflict, "REFUND_EXCEEDS_PAID"},
+	{"payment.ErrRefundState", payment.ErrRefundState, http.StatusConflict, "REFUND_STATE_CONFLICT"},
+	{"payment.ErrSelfApproval", payment.ErrSelfApproval, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN"},
+	{"pricing.ErrCurrencyMismatch", pricing.ErrCurrencyMismatch, http.StatusUnprocessableEntity, "PRICE_CURRENCY_MISMATCH"},
+	{"pricing.ErrInvalidInterval", pricing.ErrInvalidInterval, http.StatusBadRequest, "INVALID_INTERVAL"},
+	{"pricing.ErrNoRule", pricing.ErrNoRule, http.StatusUnprocessableEntity, "NO_PRICE_FOR_INTERVAL"},
+	{"player.ErrNotCancellable", player.ErrNotCancellable, http.StatusConflict, "BOOKING_NOT_CANCELLABLE"},
+	{"player.ErrTooManyHolds", player.ErrTooManyHolds, http.StatusConflict, "TOO_MANY_HOLDS"},
+}
+
+// internalConflicts are service errors that answer a plain 409 and are not part of the contract.
+var internalConflicts = []error{occupancy.ErrSourceConflict}
+
+func domainFor(err error) (domainError, bool) {
+	for _, d := range domainErrors {
+		if errors.Is(err, d.Err) {
+			return d, true
+		}
+	}
+	return domainError{}, false
+}
+
+// writeDomainError sends the standard envelope with a domain code. The message is the generic text of the status.
+func writeDomainError(c fiber.Ctx, status int, code string, fields ...FieldError) error {
+	_, message := statusCode(status)
+	if fields == nil {
+		fields = []FieldError{}
+	}
+	return c.Status(status).JSON(ErrorBody{Error: ErrorDetail{Code: code, Message: message, FieldErrors: fields, CorrelationID: CorrelationID(c)}})
+}

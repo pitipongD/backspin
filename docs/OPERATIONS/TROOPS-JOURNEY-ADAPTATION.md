@@ -41,11 +41,13 @@ Fills the policy gap named in BR-004 (staff-entered and manual payments, DR-10, 
 - TJ-AC-1: Given a booking awaiting payment, when a slip is uploaded and not yet verified, then the booking is not confirmed and the court stays blocked until the hold expires.
 - TJ-AC-2: Given the same slip image or reference is attached to two bookings, when staff verify, then only one payment is accepted and the other is rejected with a reason.
 - TJ-AC-3: Given staff verify a slip after the hold expired, when the interval is taken, then the booking is not confirmed and the refund path is started (REQ-005 T1-AC-092, REQ-007 T1-AC-137).
+  - **Implementation status (2026-12-23, slice 11):** the other half of DR-09 is built: when the slot is still free and the booking has not started, a late verification confirms the booking (`confirmed_late`) at the price paid. The cut-off is the start of the booking, with no maximum lateness (product owner); a per-venue limit is not built.
 - TJ-AC-4: Given staff verify a slip, when it commits, then a ledger entry and an audit event with the staff identity exist and verification is idempotent on retry.
 
 ### TJ-R2 Booking horizon by actor **[PROPOSED]**
 Horizon is a policy value per role: walk-in customer (Troops: 10 days; the PDF also says 1 week, **[CONFIRM WITH VENUE]**), coach (1 month ahead) and a coach monthly deadline (next month's booking complete by day 20).
 - TJ-AC-5: Given a walk-in customer, when they request a slot beyond their horizon, then it is not offered and the quote or grid states why.
+  - **Implementation status (2026-12-22, slice 10):** the venue-level horizon is applied by `internal/availability` and the grid states `beyond_horizon`; the horizon per role (walk-in, coach) is not built (DR-04).
 - TJ-AC-6: Given a coach with an extended horizon, when a customer and a coach book at the boundary instant, then only the coach may book inside the extended window (same shape as REQ-015 T1-AC-361).
 - TJ-AC-7: Given the coach monthly deadline passes, when a coach tries to add a next-month booking, then it is refused or sent for staff override with reason and audit.
 
@@ -94,6 +96,7 @@ QR check-in (or staff completion) posts one ledger entry that consumes one sessi
 ### TJ-R9 Monthly coach settlement report **[PROPOSED]**
 Per coach and month: completed sessions, amounts and refunds from the ledger, for finance approval before payout (BR-006). Phase B.
 - TJ-AC-23: Given a month closes, when the report is generated, then each line is reproducible from ledger entries and totals equal the sum of the split terms in force at booking.
+  - **Implementation status (2026-12-24, slice 12):** the first ledger-reproducible report exists for court bookings: `internal/report` gives a venue's money by posting day and bookings by play day (TJ-AC-23 shape: every money figure is a sum of ledger entries). The monthly coach settlement itself is not built (payee model, OD-1).
 - TJ-AC-24: Given a session is cancelled after the report is generated, when it is corrected, then a compensating entry appears in the next period, not an edit of the closed one.
 
 # 4. Proposed answers to the PDF's open questions **[CONFIRM WITH VENUE]**

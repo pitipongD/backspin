@@ -1,4 +1,5 @@
-// Command worker runs the BACKSPIN background worker (outbox polling). No event handlers are registered yet.
+// Command worker runs the BACKSPIN background worker: outbox polling (no event handlers registered yet) and the
+// scheduled jobs of scheduled_jobs (the hold expiry sweep).
 package main
 
 import (
@@ -7,9 +8,12 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 
+	"backspin/backend/internal/booking"
 	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/platform/jobs"
 	"backspin/backend/internal/platform/outbox"
 )
 
@@ -36,13 +40,39 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
-	// Handlers are added here as features need them (notifications, hold expiry, ...). None exist yet, so any
-	// event that reaches the worker is retried and then marked dead with the class "no_handler".
+	// Outbox handlers are added here as features need them (notifications, ...). None exist yet, so any event that
+	// reaches the worker is retried and then marked dead with the class "no_handler".
 	registry := outbox.NewRegistry()
 	worker, err := outbox.NewWorker(db, registry, outbox.DefaultWorkerConfig(), logger)
 	if err != nil {
 		return err
 	}
+	// Scheduled jobs: the expiry sweep frees holds that ran out (ADR-014 item 8, T1-AC-016).
+	jobRegistry := jobs.NewRegistry()
+	if err := jobRegistry.Register(booking.SweepJobName, booking.SweepJob(db, logger)); err != nil {
+		return err
+	}
+	runner, err := jobs.NewRunner(db, jobRegistry, jobs.DefaultConfig(), logger)
+	if err != nil {
+		return err
+	}
 	logger.Info("worker starting")
-	return worker.Run(ctx)
+	// Both loops stop on the shared context; if one ends with an error the other is stopped and the error returned.
+	gctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	errs := make(chan error, 2)
+	var wg sync.WaitGroup
+	for _, run := range []func(context.Context) error{worker.Run, runner.Run} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := run(gctx); err != nil {
+				errs <- err
+				cancel()
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	return <-errs
 }

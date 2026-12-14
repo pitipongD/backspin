@@ -13,12 +13,15 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/identity"
 	"backspin/backend/internal/platform/httpapi"
+	"backspin/backend/internal/player"
 )
 
 type obj = map[string]any
@@ -160,7 +163,7 @@ func TestContract_EveryOperationReferencesTheSharedErrorResponse(t *testing.T) {
 		if get(o.op, "responses", "default", "$ref") != "#/components/responses/Error" {
 			t.Errorf("%s %s: default response must be the shared Error response", o.method, o.path)
 		}
-		if get(o.op, "responses", "200") == nil && get(o.op, "responses", "201") == nil {
+		if get(o.op, "responses", "200") == nil && get(o.op, "responses", "201") == nil && get(o.op, "responses", "202") == nil && get(o.op, "responses", "204") == nil {
 			t.Errorf("%s %s: no success response", o.method, o.path)
 		}
 	}
@@ -171,6 +174,11 @@ func TestContract_MutatingEndpointsDeclareIdempotencyKey(t *testing.T) {
 	n := 0
 	for _, o := range operations(doc) {
 		if o.method != "POST" {
+			continue
+		}
+		// The credential exchange is not a booking or payment mutation: each sign-in is a new session by design, and
+		// repeats are limited by the identity throttle instead of an idempotency key.
+		if strings.HasPrefix(o.path, "/auth/") {
 			continue
 		}
 		n++
@@ -213,13 +221,30 @@ func TestContract_StatusEnumEqualsBookingStatuses(t *testing.T) {
 	}
 }
 
+// contractPath turns a served route into the contract's spelling: the /api/v1 base path is the contract's server,
+// and :name becomes {name}. Routes outside the base path (the probes) stay as they are.
+var paramPattern = regexp.MustCompile(`:([A-Za-z_]+)`)
+
+func contractPath(p string) string {
+	rest, ok := strings.CutPrefix(p, "/api/v1")
+	if !ok {
+		return p
+	}
+	return paramPattern.ReplaceAllString(rest, "{$1}")
+}
+
 func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t *testing.T) {
 	doc := load(t)
-	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	sink, err := identity.NewLocalSink("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The auth routes need a pool only when a request arrives; registering them does not touch it.
+	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink, Player: &player.Service{}}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
 		if r.Method == "GET" || r.Method == "POST" {
-			served[r.Method+" "+r.Path] = true
+			served[r.Method+" "+contractPath(r.Path)] = true
 		}
 	}
 	documented := map[string]bool{}
@@ -257,12 +282,14 @@ var internal = map[string]string{
 	"refund.ErrInvalidAmount":        "derived from stored data, not from a request",
 	"occupancy.ErrSourceConflict":    "an internal consistency error, never a client mistake",
 	"booking.ErrConfirmNeedsPayment": "confirmation is a result of slip verification, not an endpoint",
+	"booking.ErrReclaimTooLate":      "answered inside slip verification as the late_receipt outcome, never returned to a client",
+	"booking.ErrReclaimNotAllowed":   "answered inside slip verification as the late_receipt outcome, never returned to a client",
 }
 
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {
@@ -416,4 +443,75 @@ func TestContract_MoneyAndTimestampShapes(t *testing.T) {
 		t.Fatal("no timestamp properties found")
 	}
 	_ = fmt.Sprint
+}
+
+func TestContract_AvailabilityOperation(t *testing.T) {
+	doc := load(t)
+	op, _ := get(doc, "paths", "/courts/{id}/availability", "get").(obj)
+	if op == nil || op["operationId"] != "getCourtAvailability" {
+		t.Fatal("GET /courts/{id}/availability / getCourtAvailability is missing")
+	}
+	var dateParam obj
+	for _, p := range op["parameters"].([]any) {
+		if m := p.(obj); m["name"] == "date" {
+			dateParam = m
+		}
+	}
+	if dateParam == nil || dateParam["in"] != "query" || dateParam["required"] != true {
+		t.Fatalf("the date query parameter must be required: %v", dateParam)
+	}
+	if get(op, "responses", "200", "content", "application/json", "schema", "$ref") != "#/components/schemas/AvailabilityGrid" {
+		t.Fatal("200 must return AvailabilityGrid")
+	}
+	enum, _ := get(doc, "components", "schemas", "AvailabilitySlot", "properties", "reason", "enum").([]any)
+	var got []string
+	for _, e := range enum {
+		got = append(got, e.(string))
+	}
+	sort.Strings(got)
+	if want := []string{"beyond_horizon", "no_price", "occupied", "past"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("reason enum %v, want %v", got, want)
+	}
+	for _, name := range []string{"AvailabilityGrid", "AvailabilitySlot"} {
+		props, _ := get(doc, "components", "schemas", name, "properties").(obj)
+		for _, bad := range []string{"booking_id", "source_id", "user_id", "organization_id", "source_type"} {
+			if _, found := props[bad]; found {
+				t.Errorf("%s exposes %s", name, bad)
+			}
+		}
+	}
+}
+
+func TestContract_DailyReportOperation(t *testing.T) {
+	doc := load(t)
+	op, _ := get(doc, "paths", "/venues/{id}/reports/daily", "get").(obj)
+	if op == nil || op["operationId"] != "getVenueDailyReport" {
+		t.Fatal("GET /venues/{id}/reports/daily / getVenueDailyReport is missing")
+	}
+	var dateParam obj
+	for _, p := range op["parameters"].([]any) {
+		if m := p.(obj); m["name"] == "date" {
+			dateParam = m
+		}
+	}
+	if dateParam == nil || dateParam["in"] != "query" || dateParam["required"] != true {
+		t.Fatalf("the date query parameter must be required: %v", dateParam)
+	}
+	if get(op, "responses", "200", "content", "application/json", "schema", "$ref") != "#/components/schemas/DailyReport" {
+		t.Fatal("200 must return DailyReport")
+	}
+	props, _ := get(doc, "components", "schemas", "DailyReport", "properties").(obj)
+	for _, want := range []string{"venue_id", "timezone", "date", "money", "bookings", "open"} {
+		if _, ok := props[want]; !ok {
+			t.Errorf("DailyReport lacks %s", want)
+		}
+	}
+	for _, name := range []string{"DailyReport", "MoneyByCurrency", "BookingDay", "OpenItems"} {
+		p, _ := get(doc, "components", "schemas", name, "properties").(obj)
+		for _, bad := range []string{"booking_id", "user_id", "payment_id", "slip_ref", "slip_sha256", "revenue", "income"} {
+			if _, found := p[bad]; found {
+				t.Errorf("%s exposes %s", name, bad)
+			}
+		}
+	}
 }

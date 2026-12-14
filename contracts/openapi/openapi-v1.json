@@ -15,7 +15,7 @@
       "post": {
         "operationId": "createBookingHold",
         "summary": "Hold a court for an interval and return the booking with its server-side quote",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -51,6 +51,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -62,14 +65,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Holds a court interval for the signed-in player; the user is the caller, never a request field. At most the configured number of active holds per player (default 3) across all venues, otherwise 409. A court that is not public is 404."
       }
     },
     "/bookings/{id}": {
       "get": {
         "operationId": "getBooking",
         "summary": "Read one booking",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -98,20 +102,27 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
           "404": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "A player reads their own booking; staff with bookings.view read any booking of their venue. A booking that is neither is 404, identical to an unknown id. Staff of the booking's organization without the function who ask for someone else's booking get 403 and one authz.denied event."
       }
     },
     "/bookings/{id}/cancel": {
       "post": {
         "operationId": "cancelBooking",
         "summary": "Cancel a booking; a paid one gets a policy-based refund request",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -160,6 +171,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -171,14 +185,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Cancels a booking. The caller's own booking is cancelled on the player's terms, whoever the caller is. Otherwise a holder of bookings.manage for the booking's venue cancels it as the venue: a paid booking gets a refund request at the venue percent of the booking's policy, requested by the staff member, so another person must approve it. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). Staff without the function on a booking of their organization get 403; anyone else's booking and an unknown id get 404. The reason is 1 to 500 characters."
       }
     },
     "/bookings/{id}/reschedule": {
       "post": {
         "operationId": "rescheduleBooking",
         "summary": "Move a confirmed booking to another interval or court at the same price",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -227,6 +242,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -238,14 +256,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Staff only: a holder of bookings.manage for the booking's venue moves a confirmed booking to another court of the same venue or another interval at the same price. The booking's own policy decides the limit and the minimum notice; there is no override. Reason 1 to 500 characters. A court that is missing or of another venue is 422 on new_court_id. Repeating a request that already succeeded returns 200 with changed false. A player gets 404; reschedule by players is not built."
       }
     },
     "/bookings/{id}/check-in": {
       "post": {
         "operationId": "checkInBooking",
         "summary": "Check a confirmed booking in, inside the policy's window",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -278,6 +297,9 @@
             }
           },
           "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           },
           "403": {
@@ -312,7 +334,7 @@
       "post": {
         "operationId": "completeBooking",
         "summary": "Complete a checked-in booking after its end",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -345,6 +367,9 @@
             }
           },
           "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           },
           "403": {
@@ -379,7 +404,7 @@
       "post": {
         "operationId": "markBookingNoShow",
         "summary": "Mark a confirmed booking as no-show once the window has closed",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -414,6 +439,9 @@
           "400": {
             "$ref": "#/components/responses/Error"
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -446,7 +474,7 @@
       "post": {
         "operationId": "createPaymentIntent",
         "summary": "Create the payment intent for a held booking",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -482,6 +510,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -493,14 +524,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Creates (or returns the active) payment intent of the caller's own booking; anyone else's booking is 404."
       }
     },
     "/payment-intents/{id}/slip": {
       "post": {
         "operationId": "submitSlip",
         "summary": "Attach a bank transfer slip reference and hash to a payment intent",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -549,6 +581,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -560,14 +595,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Attaches a slip to the intent of the caller's own booking; anyone else's intent is 404."
       }
     },
     "/payments/{id}/verify": {
       "post": {
         "operationId": "verifySlip",
         "summary": "Staff: record that money arrived; may confirm the booking, report a late receipt or an amount mismatch",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -602,6 +638,9 @@
           "400": {
             "$ref": "#/components/responses/Error"
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -634,7 +673,7 @@
       "post": {
         "operationId": "rejectSlip",
         "summary": "Staff: reject a slip with a reason",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -669,6 +708,9 @@
           "400": {
             "$ref": "#/components/responses/Error"
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
           "403": {
             "$ref": "#/components/responses/Error"
           },
@@ -701,7 +743,7 @@
       "post": {
         "operationId": "approveRefund",
         "summary": "Staff: approve a refund; the approver must differ from the requester",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -750,15 +792,19 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Needs the function bookings.manage on the refund's venue. The requester of the refund cannot decide it (409). No amount threshold is enforced yet (DR-16 is open)."
       }
     },
     "/refunds/{id}/reject": {
       "post": {
         "operationId": "rejectRefund",
         "summary": "Staff: reject a refund with a reason",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -806,6 +852,9 @@
             "$ref": "#/components/responses/Error"
           },
           "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           }
         },
@@ -818,14 +867,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Needs bookings.manage on the refund's venue; reason 1 to 500 characters. The requester cannot decide it (409)."
       }
     },
     "/refunds/{id}/complete": {
       "post": {
         "operationId": "completeRefund",
         "summary": "Staff: record that the approved refund was transferred",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -874,6 +924,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -885,7 +938,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Needs bookings.manage on the refund's venue; posts the compensating ledger entry once; a repeat on a completed refund is 200 and changes nothing. transfer_reference is 1 to 200 characters and is never echoed, logged or copied to the audit event."
       }
     },
     "/healthz": {
@@ -966,6 +1020,631 @@
           }
         }
       }
+    },
+    "/courts/{id}/availability": {
+      "get": {
+        "operationId": "getCourtAvailability",
+        "summary": "Daily availability grid of one court with the price of each slot (advisory, BR-003)",
+        "description": "Every slot inside the court's operating windows for one venue-local date. A slot that cannot be booked carries one reason; all occupancy states are reported as occupied and never identify who holds the slot. A slot that can be priced carries its price even when it is not available. The price is advisory: the server quotes again when the hold is created (BR-005). Any signed-in user may read it for a published venue's active court; staff with bookings.view read the same grid for their own venues. A court that is not public is 404 for a player.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Court id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "description": "Venue-local calendar date",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-12-31"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityGrid"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/reports/daily": {
+      "get": {
+        "operationId": "getVenueDailyReport",
+        "summary": "Daily report of one venue: money by ledger posting day, bookings by play day, and what is open now",
+        "description": "Two sections counted on their own days in the venue time zone: money (cash movements on the bank account: receipts, refunds, net) by the day it was posted to the ledger, and bookings by the day they start, with the booked value of those that stand. Open items are outstanding now whatever the date. The figures are cash movements and booked value, not revenue (the revenue definition is undecided, DR-13 and DR-14). Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "description": "Venue-local calendar date",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "example": "2026-12-31"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Start a registration; the same 202 whether or not the identifier is taken",
+        "x-implemented": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "identifier",
+                  "password"
+                ],
+                "properties": {
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/register/verify": {
+      "post": {
+        "operationId": "verifyRegistration",
+        "summary": "Complete a registration with the code that was sent",
+        "x-implemented": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "identifier",
+                  "code"
+                ],
+                "properties": {
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user_id"
+                  ],
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/sign-in": {
+      "post": {
+        "operationId": "signIn",
+        "summary": "Sign in; an unknown identifier and a wrong password are the same 401",
+        "x-implemented": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "identifier",
+                  "password"
+                ],
+                "properties": {
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "device": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credentials"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "refresh",
+        "summary": "Rotate the credentials; reusing a refresh token revokes the session family",
+        "x-implemented": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "refresh"
+                ],
+                "properties": {
+                  "refresh": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Credentials"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "summary": "Revoke the current session only",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "The caller and the organizations of their active memberships",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user_id",
+                    "organizations"
+                  ],
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "organizations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues": {
+      "get": {
+        "operationId": "listVenues",
+        "summary": "Published venues (any signed-in user)",
+        "description": "Served from the customer database role: only published venues are visible, whoever the caller is. At most 100.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Venue"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}": {
+      "get": {
+        "operationId": "getVenue",
+        "summary": "One published venue with its booking policy",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/courts": {
+      "get": {
+        "operationId": "listVenueCourts",
+        "summary": "Bookable courts of a published venue",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Court"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/bookings": {
+      "get": {
+        "operationId": "listMyBookings",
+        "summary": "The caller's own bookings, newest first",
+        "description": "Only rows whose user is the caller (customer database role), whatever organizations the caller belongs to. At most 100. The hold expiry is not part of this view.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Booking"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/refunds": {
+      "get": {
+        "operationId": "listVenueRefunds",
+        "summary": "Refunds of one venue, newest request first (staff)",
+        "description": "Needs bookings.manage on the venue. Default: refunds that are requested or approved; status selects one of requested, approved, rejected, completed (anything else 422). At most 100 items. No user ids and no transfer reference. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected",
+                "completed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/Refund"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -973,7 +1652,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Placeholder until DR-04 / ADR-004 decides bearer or session credentials."
+        "description": "Authorization: Bearer <access token> from sign-in or refresh (DR-04 answers, 2026-12-24). The only credential transport; no cookies."
       }
     },
     "parameters": {
@@ -1388,6 +2067,7 @@
             "type": "string",
             "enum": [
               "confirmed",
+              "confirmed_late",
               "late_receipt",
               "already_verified",
               "amount_mismatch"
@@ -1432,10 +2112,478 @@
             ]
           }
         }
+      },
+      "AvailabilitySlot": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "available"
+        ],
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO-8601 with offset"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "past",
+              "beyond_horizon",
+              "no_price",
+              "occupied"
+            ],
+            "description": "Present only when the slot cannot be booked; no_price is reported before the policy reasons, as the booking path does"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Price of the slot in minor units; absent when no price rule covers it"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "THB"
+            ]
+          }
+        }
+      },
+      "AvailabilityGrid": {
+        "type": "object",
+        "required": [
+          "court_id",
+          "venue_id",
+          "timezone",
+          "date",
+          "slot_minutes",
+          "slots"
+        ],
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "venue_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA identifier of the venue, for example Asia/Bangkok"
+          },
+          "date": {
+            "type": "string",
+            "description": "Venue-local date YYYY-MM-DD"
+          },
+          "slot_minutes": {
+            "type": "integer"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvailabilitySlot"
+            }
+          }
+        }
+      },
+      "DailyReport": {
+        "type": "object",
+        "required": [
+          "venue_id",
+          "timezone",
+          "date",
+          "money",
+          "bookings",
+          "open"
+        ],
+        "properties": {
+          "venue_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA identifier of the venue, for example Asia/Bangkok"
+          },
+          "date": {
+            "type": "string",
+            "description": "Venue-local date YYYY-MM-DD"
+          },
+          "money": {
+            "type": "array",
+            "description": "One entry per currency that moved on the day, empty when nothing moved",
+            "items": {
+              "$ref": "#/components/schemas/MoneyByCurrency"
+            }
+          },
+          "bookings": {
+            "$ref": "#/components/schemas/BookingDay"
+          },
+          "open": {
+            "$ref": "#/components/schemas/OpenItems"
+          }
+        }
+      },
+      "MoneyByCurrency": {
+        "type": "object",
+        "required": [
+          "currency",
+          "received_minor",
+          "refunded_minor",
+          "net_minor",
+          "receipts",
+          "refunds",
+          "refunded_by_kind"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "THB"
+          },
+          "received_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Debits of the bank account by receipts posted that day"
+          },
+          "refunded_minor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Credits of the bank account by refunds posted that day"
+          },
+          "net_minor": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "receipts": {
+            "type": "integer"
+          },
+          "refunds": {
+            "type": "integer"
+          },
+          "refunded_by_kind": {
+            "type": "object",
+            "description": "Refunded amount by refund kind: cancellation, late_payment",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "BookingDay": {
+        "type": "object",
+        "required": [
+          "by_status",
+          "booked_value"
+        ],
+        "properties": {
+          "by_status": {
+            "type": "object",
+            "description": "Count of bookings starting that day for every booking status, zero included",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "booked_value": {
+            "type": "array",
+            "description": "Price of bookings that stand (confirmed, checked_in, completed, no_show), one entry per currency. Booked value, not revenue.",
+            "items": {
+              "type": "object",
+              "required": [
+                "currency",
+                "amount_minor"
+              ],
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "example": "THB"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OpenItems": {
+        "type": "object",
+        "required": [
+          "exceptions",
+          "refunds"
+        ],
+        "properties": {
+          "exceptions": {
+            "type": "array",
+            "description": "Open payment exceptions by kind (late_payment, amount_mismatch)",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "count",
+                "amount_minor"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "description": "Refunds requested or approved but not completed, by status",
+            "items": {
+              "type": "object",
+              "required": [
+                "status",
+                "count",
+                "amount_minor"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "amount_minor": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "access",
+          "refresh",
+          "access_expires_at",
+          "refresh_expires_at"
+        ],
+        "properties": {
+          "access": {
+            "type": "string"
+          },
+          "refresh": {
+            "type": "string"
+          },
+          "access_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Venue": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of the venue"
+          }
+        }
+      },
+      "VenuePolicy": {
+        "type": "object",
+        "required": [
+          "slot_minutes",
+          "booking_horizon_days",
+          "hold_ttl_seconds"
+        ],
+        "properties": {
+          "slot_minutes": {
+            "type": "integer"
+          },
+          "booking_horizon_days": {
+            "type": "integer"
+          },
+          "hold_ttl_seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "VenueDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone",
+          "policy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/VenuePolicy"
+          }
+        }
+      },
+      "Court": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surface": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "indoor_outdoor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "indoor",
+              "outdoor",
+              null
+            ]
+          },
+          "lighting": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "required": [
+          "refund_id",
+          "booking_id",
+          "status",
+          "kind",
+          "initiator",
+          "amount",
+          "percent",
+          "explanation",
+          "reason",
+          "requested_at"
+        ],
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "rejected",
+              "completed"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cancellation",
+              "late_payment"
+            ]
+          },
+          "initiator": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "venue",
+              "system"
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejection_reason": {
+            "type": "string"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
   "x-domain-errors": {
+    "availability.ErrInvalidDate": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
     "booking.ErrCheckInNotConfigured": {
       "status": 409,
       "code": "CHECK_IN_NOT_CONFIGURED"
@@ -1451,6 +2599,10 @@
     "booking.ErrInvalidTransition": {
       "status": 409,
       "code": "BOOKING_STATE_CONFLICT"
+    },
+    "booking.ErrNotCancellable": {
+      "status": 409,
+      "code": "BOOKING_NOT_CANCELLABLE"
     },
     "booking.ErrNotFound": {
       "status": 404,
@@ -1536,6 +2688,18 @@
       "status": 403,
       "code": "SELF_APPROVAL_FORBIDDEN"
     },
+    "player.ErrNotCancellable": {
+      "status": 409,
+      "code": "BOOKING_NOT_CANCELLABLE"
+    },
+    "player.ErrNotFound": {
+      "status": 404,
+      "code": "BOOKING_NOT_FOUND"
+    },
+    "player.ErrTooManyHolds": {
+      "status": 409,
+      "code": "TOO_MANY_HOLDS"
+    },
     "pricing.ErrCurrencyMismatch": {
       "status": 422,
       "code": "PRICE_CURRENCY_MISMATCH"
@@ -1551,6 +2715,14 @@
     "refund.ErrNoPolicy": {
       "status": 422,
       "code": "REFUND_NEEDS_MANUAL_DECISION"
+    },
+    "report.ErrInvalidDate": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
+    "report.ErrVenueNotFound": {
+      "status": 404,
+      "code": "NOT_FOUND"
     }
   }
 }

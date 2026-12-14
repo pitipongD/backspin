@@ -1,6 +1,7 @@
 # DR-55 proposal: cross-tenant court use under RLS, and the late-payment re-claim step (draft)
 
 **Status:** Draft proposal written 2026-12-02 for the decider (Architecture + Security, with Product for part B). Nothing here is decided. It changes no ADR, BR or state list; a change to the frozen BR-004 states or an ADR needs a change record. No SQL was written or run; all function and policy descriptions are design sketches to be reviewed and tested before any migration.
+**Implementation note (2026-12-23, slice 11):** part B option 1 is implemented for the manual slip path as a proposal, under `CHANGE_RECORDS/2026-12-23-phase-1-slice-11-waiver-extension.md`: a trigger-guarded `expired -> confirmed`, run inside the slip verification. The cut-off is the start of the booking (product owner). Part A (tournament blocks) is untouched.
 **Decision row:** `DECISION_REGISTER.md` DR-55 (ADR-013 and ADR-014 open points). It has two parts that share one rule: only one place may create a court occupancy row, and the exclusion constraint decides who wins.
 **What it unblocks:** the tournament scheduler (REQ-013), the late-payment handling in Phase 1 item 9 (REQ-005 AC-092, REQ-007 AC-137) and the booking transition table in item 8. Part B can start without part A.
 **Depends on:** DR-09 (decided: re-validate and confirm only if the interval is still free; otherwise refund automatically, platform bears the provider fee), DR-16 (refund pre-approval), DR-53 (occupancy and `disputed` semantics).

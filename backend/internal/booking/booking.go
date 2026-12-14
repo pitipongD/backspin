@@ -24,6 +24,9 @@ var (
 	ErrIdempotencyMismatch = errors.New("booking: idempotency key reused with a different request")
 	ErrInvalidInput        = errors.New("booking: invalid input")
 	ErrNotFound            = errors.New("booking: not found")
+	// Soft refusals of Reclaim: the caller keeps the late receipt and the refund path (DR-09, DR-55 part B).
+	ErrReclaimTooLate    = errors.New("booking: the booking has started, a late payment cannot re-claim it")
+	ErrReclaimNotAllowed = errors.New("booking: this status does not allow a late-payment re-claim")
 )
 
 const idempotencyScope = "booking.create"
@@ -107,6 +110,15 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 	}
 	policy, _ := json.Marshal(policySnapshot{SlotMinutes: slot, BufferMinutes: buffer, HoldTTLSeconds: ttl, BookingHorizonDays: horizon, Cancellation: cancel})
 
+	// The booking row comes first: it is the owner's proof for the occupancy row (the actor-mode policies of
+	// migration 0021 admit an occupancy write only for a booking of the caller) and matches the lock order of
+	// ADR-014 (booking, then occupancy). The hold expiry copy is filled in once the hold exists.
+	if _, err := tx.Exec(ctx, `
+INSERT INTO bookings (id, user_id, organization_id, venue_id, court_id, starts_at, ends_at, timezone, status, quote_snapshot, policy_snapshot, price_total_minor, currency)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'held', $9, $10, $11, $12)`,
+		bookingID, in.UserID, org, venue, in.CourtID, in.Start.UTC(), in.End.UTC(), tzName, quote, policy, total, currency); err != nil {
+		return Booking{}, err
+	}
 	h, err := occupancy.CreateHold(ctx, tx, occupancy.HoldInput{CourtID: in.CourtID, SourceID: bookingID, Start: in.Start, End: in.End, Now: in.Now})
 	if err != nil {
 		return Booking{}, err
@@ -114,10 +126,7 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 	if err := markExpired(ctx, tx, h.ExpiredSourceIDs, in.Now); err != nil {
 		return Booking{}, err
 	}
-	if _, err := tx.Exec(ctx, `
-INSERT INTO bookings (id, user_id, organization_id, venue_id, court_id, starts_at, ends_at, timezone, status, quote_snapshot, policy_snapshot, price_total_minor, currency)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'held', $9, $10, $11, $12)`,
-		bookingID, in.UserID, org, venue, in.CourtID, in.Start.UTC(), in.End.UTC(), tzName, quote, policy, total, currency); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE bookings SET hold_expires_at = $2 WHERE id = $1`, bookingID, h.ExpiresAt); err != nil {
 		return Booking{}, err
 	}
 	if err := event(ctx, tx, bookingID, org, Draft, Held, nil, "hold created", in.Now); err != nil {
@@ -180,7 +189,9 @@ func ConfirmPaid(ctx context.Context, tx pgx.Tx, bookingID string, verifier *str
 }
 
 func apply(ctx context.Context, tx pgx.Tx, b Booking, to Status, actor *string, reason string, now time.Time) error {
-	if _, err := tx.Exec(ctx, `UPDATE bookings SET status = $2 WHERE id = $1`, b.ID, string(to)); err != nil {
+	// The hold expiry copy lives only while the booking is held or awaiting payment.
+	if _, err := tx.Exec(ctx, `UPDATE bookings SET status = $2,
+  hold_expires_at = CASE WHEN $2 IN ('held', 'awaiting_payment') THEN hold_expires_at END WHERE id = $1`, b.ID, string(to)); err != nil {
 		return err
 	}
 	if err := event(ctx, tx, b.ID, b.OrganizationID, b.Status, to, actor, reason, now); err != nil {
@@ -192,11 +203,109 @@ func apply(ctx context.Context, tx pgx.Tx, b Booking, to Status, actor *string, 
 	return nil
 }
 
-// ExpireDue removes expired holds and marks their bookings expired (ADR-014 item 8). Correctness never depends on
-// it: Create also expires bookings whose holds are in its way.
-func ExpireDue(ctx context.Context, tx pgx.Tx, now time.Time) (int, error) {
-	ids, err := occupancy.ExpireDue(ctx, tx, now)
+// Reclaim confirms a booking whose slip was verified after its hold ran out (DR-09, DR-55 part B option 1). The
+// caller has already recorded the succeeded payment and, for an expired booking, the open late_payment exception
+// that the database guard requires. It works only while now is before the booking's start. A booking still
+// awaiting payment keeps its row (made permanent) or gets a fresh one; an expired booking gets a fresh row and
+// the guarded expired -> confirmed update. Everything runs in a savepoint: any error leaves the surrounding
+// transaction usable and unchanged. The caller treats ErrReclaimTooLate, ErrReclaimNotAllowed and the
+// occupancy.ErrSlotUnavailable, ErrCourtNotBookable, ErrSourceConflict and *occupancy.PolicyError errors as "not
+// re-claimable"; any other error is a failure.
+func Reclaim(ctx context.Context, tx pgx.Tx, bookingID string, verifier *string, now time.Time) (err error) {
+	b, err := load(ctx, tx, bookingID, true)
 	if err != nil {
+		return err
+	}
+	if b.Status != AwaitingPayment && b.Status != Expired {
+		return ErrReclaimNotAllowed
+	}
+	if !now.Before(b.Start) {
+		return ErrReclaimTooLate
+	}
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = sp.Rollback(ctx)
+		}
+	}()
+	// Take the court row exclusively before touching its occupancy rows. A booking creation holds it FOR SHARE for its
+	// whole transaction, so the two queue here instead of waiting on each other's uncommitted occupancy rows
+	// (ADR-014 item 5). The booking is already locked, so the order is booking, court, occupancy.
+	if _, err = sp.Exec(ctx, `SELECT 1 FROM courts WHERE id = $1 FOR UPDATE`, b.CourtID); err != nil {
+		return err
+	}
+	const reason = "slip payment verified after the hold expired"
+	needRow := true
+	if b.Status == AwaitingPayment {
+		tag, uerr := sp.Exec(ctx, `UPDATE court_occupancy SET hold_expires_at = NULL WHERE source_type = 'booking' AND source_id = $1`, b.ID)
+		if uerr != nil {
+			return uerr
+		}
+		needRow = tag.RowsAffected() == 0
+	}
+	if needRow {
+		if err = occupancy.Reclaim(ctx, sp, occupancy.ReclaimInput{CourtID: b.CourtID, SourceID: b.ID, Start: b.Start, End: b.End}); err != nil {
+			return err
+		}
+	}
+	if b.Status == AwaitingPayment {
+		err = ConfirmPaid(ctx, sp, b.ID, verifier, now)
+	} else {
+		err = apply(ctx, sp, b, Confirmed, verifier, reason, now)
+	}
+	if err != nil {
+		return err
+	}
+	return sp.Commit(ctx)
+}
+
+// ExpireDue removes expired holds and marks their bookings expired (ADR-014 item 8). Correctness never depends on
+// it: Create also expires bookings whose holds are in its way. Lock order is booking first, then occupancy, the
+// same as a slip verification: the bookings that own expired holds are locked in id order with SKIP LOCKED, so a
+// booking that a verification is working on is left for the next run instead of deadlocking with it (slice 11).
+// Occupancy rows of other sources (tournament holds) are removed as before.
+func ExpireDue(ctx context.Context, tx pgx.Tx, now time.Time) (int, error) {
+	rows, err := tx.Query(ctx, `
+SELECT b.id::text FROM bookings b
+WHERE b.id IN (SELECT source_id FROM court_occupancy WHERE source_type = 'booking' AND hold_expires_at IS NOT NULL AND hold_expires_at < $1)
+ORDER BY b.id FOR UPDATE OF b SKIP LOCKED`, now)
+	if err != nil {
+		return 0, err
+	}
+	var locked []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		locked = append(locked, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	del, err := tx.Query(ctx, `
+DELETE FROM court_occupancy
+WHERE hold_expires_at IS NOT NULL AND hold_expires_at < $1 AND (source_type <> 'booking' OR source_id::text = ANY($2::text[]))
+RETURNING source_id::text`, now, locked)
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for del.Next() {
+		var id string
+		if err := del.Scan(&id); err != nil {
+			del.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	del.Close()
+	if err := del.Err(); err != nil {
 		return 0, err
 	}
 	return len(ids), markExpired(ctx, tx, ids, now)
@@ -317,4 +426,22 @@ func priceQuote(ctx context.Context, tx pgx.Tx, venue, courtID string, start, en
 	}
 	quote, _ := json.Marshal(quoteSnapshot{Lines: toQuoteLines(lines, versions), TotalMinor: total, Currency: currency})
 	return quote, total, currency, nil
+}
+
+// ErrNotCancellable: the booking has started, or is in a state that cannot be cancelled through the player and staff
+// cancel route (check-in, completion and no-show cover a started booking).
+var ErrNotCancellable = errors.New("booking: the booking can no longer be cancelled")
+
+// CancellableAt reports whether a booking may be cancelled at now: an already cancelled booking always (a repeat
+// returns the first result), held, awaiting payment and confirmed ones only before their start.
+func CancellableAt(b Booking, now time.Time) error {
+	switch b.Status {
+	case Cancelled:
+		return nil
+	case Held, AwaitingPayment, Confirmed:
+		if b.Start.After(now) {
+			return nil
+		}
+	}
+	return ErrNotCancellable
 }

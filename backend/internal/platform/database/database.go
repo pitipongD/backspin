@@ -79,7 +79,24 @@ func (tc TenantContext) settings() (userID, orgIDs string, err error) {
 
 // WithTenantTx runs fn in a transaction whose RLS context is tc. It commits if fn returns nil and rolls back
 // otherwise. fn must not retain the transaction after it returns.
-func (p *Pool) WithTenantTx(ctx context.Context, tc TenantContext, fn func(tx pgx.Tx) error) (err error) {
+func (p *Pool) WithTenantTx(ctx context.Context, tc TenantContext, fn func(tx pgx.Tx) error) error {
+	return p.withTenantTx(ctx, tc, "", fn)
+}
+
+// ActorCustomer is the only actor mode: the transaction runs on behalf of a player, and the restrictive policies of
+// migration 0021 confine what the app role may write (slice 20). It guards against bugs in the calling code.
+const ActorCustomer = "customer"
+
+// WithActorTx is WithTenantTx with app.actor set for the transaction only. It requires a valid user and at least
+// one organization, and accepts only ActorCustomer.
+func (p *Pool) WithActorTx(ctx context.Context, tc TenantContext, actor string, fn func(tx pgx.Tx) error) error {
+	if actor != ActorCustomer || tc.UserID == "" || len(tc.OrgIDs) == 0 {
+		return ErrInvalidTenantContext
+	}
+	return p.withTenantTx(ctx, tc, actor, fn)
+}
+
+func (p *Pool) withTenantTx(ctx context.Context, tc TenantContext, actor string, fn func(tx pgx.Tx) error) (err error) {
 	userID, orgIDs, err := tc.settings()
 	if err != nil {
 		return err
@@ -95,9 +112,41 @@ func (p *Pool) WithTenantTx(ctx context.Context, tc TenantContext, fn func(tx pg
 		}
 	}()
 	if _, err = tx.Exec(ctx,
-		"SELECT set_config('app.user_id', $1, true), set_config('app.org_ids', $2, true)",
-		userID, orgIDs); err != nil {
+		"SELECT set_config('app.user_id', $1, true), set_config('app.org_ids', $2, true), set_config('app.actor', $3, true)",
+		userID, orgIDs, actor); err != nil {
 		return fmt.Errorf("database: set tenant context: %w", err)
+	}
+	if err = fn(tx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("database: commit: %w", err)
+	}
+	return nil
+}
+
+// WithCustomerTx runs fn in a transaction as the customer role for one user (ADR-013, slice 19). The role is switched
+// with SET LOCAL ROLE, so it ends with the transaction and never reaches the next user of the pooled connection. The
+// customer role can read public venue data and the user's own booking rows and can write nothing; there is no
+// organization context. It guards against handler mistakes, not against SQL injection in the API process.
+func (p *Pool) WithCustomerTx(ctx context.Context, userID string, fn func(tx pgx.Tx) error) (err error) {
+	if !uuidPattern.MatchString(userID) {
+		return ErrInvalidTenantContext
+	}
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("database: begin: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	if _, err = tx.Exec(ctx, "SET LOCAL ROLE backspin_customer"); err != nil {
+		return fmt.Errorf("database: switch to the customer role: %w", err)
+	}
+	if _, err = tx.Exec(ctx, "SELECT set_config('app.user_id', $1, true), set_config('app.org_ids', '{}', true)", userID); err != nil {
+		return fmt.Errorf("database: set customer context: %w", err)
 	}
 	if err = fn(tx); err != nil {
 		return err

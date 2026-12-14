@@ -32,6 +32,16 @@ func statusCode(status int) (code, message string) {
 	switch status {
 	case http.StatusBadRequest:
 		return "BAD_REQUEST", "The request could not be processed."
+	case http.StatusUnauthorized:
+		return "UNAUTHENTICATED", "Authentication is required."
+	case http.StatusForbidden:
+		return "FORBIDDEN", "You are not allowed to do this."
+	case http.StatusConflict:
+		return "CONFLICT", "The request conflicts with the current state."
+	case http.StatusUnprocessableEntity:
+		return "VALIDATION_FAILED", "The request is not valid."
+	case http.StatusTooManyRequests:
+		return "TOO_MANY_REQUESTS", "Too many attempts. Try again later."
 	case http.StatusNotFound:
 		return "NOT_FOUND", "The requested resource was not found."
 	case http.StatusMethodNotAllowed:

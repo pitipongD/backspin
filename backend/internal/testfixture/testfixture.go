@@ -41,6 +41,18 @@ func DefaultPolicy() court.VenuePolicy {
 // New creates the fixture for org.
 func New(t *testing.T, env *testdb.Env, org string, pol court.VenuePolicy) Fixture {
 	t.Helper()
+	return build(t, env, org, pol, 1320)
+}
+
+// NewPartiallyPriced is New for a venue whose one price rule ends at 18:00 while the court stays open until 22:00:
+// the hours from 18:00 are bookable by the venue's hours but have no price.
+func NewPartiallyPriced(t *testing.T, env *testdb.Env, org string, pol court.VenuePolicy) Fixture {
+	t.Helper()
+	return build(t, env, org, pol, 1080)
+}
+
+func build(t *testing.T, env *testdb.Env, org string, pol court.VenuePolicy, priceToMinute int) Fixture {
+	t.Helper()
 	ctx := context.Background()
 	var f Fixture
 	err := env.App.WithTenantTx(ctx, database.TenantContext{OrgIDs: []string{org}}, func(tx pgx.Tx) error {
@@ -62,7 +74,7 @@ func New(t *testing.T, env *testdb.Env, org string, pol court.VenuePolicy) Fixtu
 		if err = court.ReplaceOperatingHours(ctx, tx, f.Court.ID, org, ws, time.Now().AddDate(0, 0, -1)); err != nil {
 			return err
 		}
-		if _, err = pricing.Publish(ctx, tx, pricing.Rule{VenueID: f.Venue.ID, OrganizationID: org, WeekdayMask: 127, FromMinute: 360, ToMinute: 1320, AmountMinor: 30000, Currency: "THB", PerMinutes: 60}); err != nil {
+		if _, err = pricing.Publish(ctx, tx, pricing.Rule{VenueID: f.Venue.ID, OrganizationID: org, WeekdayMask: 127, FromMinute: 360, ToMinute: priceToMinute, AmountMinor: 30000, Currency: "THB", PerMinutes: 60}); err != nil {
 			return err
 		}
 		return court.SetCourtStatus(ctx, tx, f.Court.ID, court.StatusActive, time.Now())

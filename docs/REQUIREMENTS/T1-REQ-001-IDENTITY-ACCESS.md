@@ -122,10 +122,10 @@ Operation, outcome, latency, correlation ID, error class, failed-auth rate, lock
 ADR-004, ADR-013, REQ-021 (audit), REQ-017 (verification messages), REQ-022 (support elevation).
 
 ## 15. Open decisions
-- OD-1 Primary identifier(s): email, phone, or both ("account policy" in T1-AC-001 is undefined).
-- OD-2 Managed identity vs custom (ADR-004).
+- OD-1 Primary identifier(s): email, phone, or both ("account policy" in T1-AC-001 is undefined). **Resolved 2026-12-24 (DR-04, owner's answer):** both; at least one verified at registration; one active identity per normalised email and per normalised E.164 number.
+- OD-2 Managed identity vs custom (ADR-004). **Resolved 2026-12-24 (DR-04, owner's answer):** built into the monolith behind one `identity` package.
 - OD-3 Rate-limit and lockout thresholds; OTP length/expiry.
 - OD-4 ~~Privileged roles for MFA~~ **Resolved 2026-11-30 (DR-11):** MFA mandatory for all platform roles, organization owners and venue managers; other roles per later risk review.
-- OD-5 Access-token lifetime and permission propagation bound.
+- OD-5 Access-token lifetime and permission propagation bound. **Form decided 2026-12-24:** opaque session credential plus rotating refresh credential, grants resolved per request (propagation bound zero); the numbers are configuration values owned by Security and still unset.
 - OD-6 ~~Dual control~~ **Resolved 2026-11-30 (DR-11):** platform-role grants need two-person approval.
 - OD-7 ~~Multi-role login~~ **Resolved 2026-11-30 (DR-11):** one login may hold several role contexts (BR-001); the UI context-switching design is still open.

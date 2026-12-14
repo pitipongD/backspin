@@ -22,10 +22,14 @@ const (
 // tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
-	"audit_events", "refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
+	"memberships", "audit_events", "refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
 	"booking_reschedules", "booking_events", "idempotency_keys", "bookings", "cancellation_policies",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
+
+// identityTables hold platform-scope identity data (no organization). Tests run one package at a time against one
+// database, so every row is removed, children first. A table that does not exist yet is skipped.
+var identityTables = []string{"memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
 
 // Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
 // for seeding and inspection).
@@ -67,6 +71,23 @@ func Setup(t *testing.T) *Env {
 	return e
 }
 
+// OpenWorker opens a pool that connects as the worker role (backspin_worker) and closes it when the test ends. It
+// skips when TEST_DATABASE_WORKER_URL is not set. Tenant rows are visible through it only inside a tenant context.
+func OpenWorker(t *testing.T) *database.Pool {
+	t.Helper()
+	workerURL := os.Getenv("TEST_DATABASE_WORKER_URL")
+	if workerURL == "" {
+		t.Skip("TEST_DATABASE_WORKER_URL not set; skipping worker integration tests")
+	}
+	requireLocal(t, workerURL)
+	pool, err := database.Open(context.Background(), workerURL, "backspin-test-worker")
+	if err != nil {
+		t.Fatalf("open worker pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
 func (e *Env) cleanup(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
@@ -79,6 +100,17 @@ func (e *Env) cleanup(t *testing.T) {
 	if hasBookings {
 		if _, err := e.Owner.Exec(ctx, "DELETE FROM outbox_events WHERE aggregate_type = 'booking' AND aggregate_id IN (SELECT id FROM bookings WHERE organization_id IN ($1, $2))", OrgA, OrgB); err != nil {
 			t.Fatalf("cleanup outbox: %v", err)
+		}
+	}
+	for _, table := range identityTables {
+		var exists bool
+		if err := e.Owner.QueryRow(ctx, "SELECT to_regclass($1) IS NOT NULL", table).Scan(&exists); err != nil {
+			t.Fatalf("cleanup lookup: %v", err)
+		}
+		if exists {
+			if _, err := e.Owner.Exec(ctx, "DELETE FROM "+table); err != nil {
+				t.Fatalf("cleanup %s: %v", table, err)
+			}
 		}
 	}
 	for _, table := range tenantTables {
