@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Anuphan";
-  src: url("/fonts/Anuphan-Variable.ttf") format("truetype");
+  src: url("/fonts/Anuphan-Variable.woff2") format("woff2");
   font-weight: 100 700;
   font-display: swap;
 }
