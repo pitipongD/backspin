@@ -8,6 +8,7 @@ import (
 
 	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/player"
@@ -46,6 +47,11 @@ var domainErrors = []domainError{
 	{"booking.ErrRescheduleNotice", booking.ErrRescheduleNotice, http.StatusUnprocessableEntity, "RESCHEDULE_NOTICE_TOO_SHORT"},
 	{"booking.ErrWindowStillOpen", booking.ErrWindowStillOpen, http.StatusConflict, "CHECK_IN_WINDOW_OPEN"},
 	{"booking.ErrWrongVenue", booking.ErrWrongVenue, http.StatusUnprocessableEntity, "RESCHEDULE_WRONG_VENUE"},
+	{"court.ErrVenueNotFound", court.ErrVenueNotFound, http.StatusNotFound, "VENUE_NOT_FOUND"},
+	{"court.ErrVenueTransition", court.ErrVenueTransition, http.StatusConflict, "VENUE_STATE_CONFLICT"},
+	{"court.ErrVenueVersionConflict", court.ErrVenueVersionConflict, http.StatusConflict, "VERSION_CONFLICT"},
+	{"court.ErrVenueNotReady", court.ErrVenueNotReady, http.StatusUnprocessableEntity, "VENUE_NOT_READY"},
+	{"court.ErrVenueInvalid", court.ErrVenueInvalid, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
 	{"occupancy.ErrCourtNotBookable", occupancy.ErrCourtNotBookable, http.StatusUnprocessableEntity, "COURT_NOT_BOOKABLE"},
 	{"occupancy.ErrSlotUnavailable", occupancy.ErrSlotUnavailable, http.StatusConflict, "BOOKING_SLOT_UNAVAILABLE"},
 	{"payment.ErrBookingNotPayable", payment.ErrBookingNotPayable, http.StatusConflict, "BOOKING_NOT_PAYABLE"},

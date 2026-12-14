@@ -1493,6 +1493,75 @@
             "$ref": "#/components/responses/Error"
           }
         }
+      },
+      "patch": {
+        "operationId": "updateVenue",
+        "summary": "Edit a venue (owner or the venue's manager)",
+        "description": "Needs the owner of the organization or the manager of the venue; venue staff never. version must be the current one (409 VERSION_CONFLICT otherwise). Name and policy values change in any status except archived; timezone only in draft or rejected (409 VENUE_STATE_CONFLICT). One audit event listing the field names.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VenueUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/venues/{id}/courts": {
@@ -1638,6 +1707,347 @@
             }
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/staff/venues": {
+      "get": {
+        "operationId": "listStaffVenues",
+        "summary": "Venues the caller manages (owner or manager)",
+        "description": "Owners see every venue of their organizations, managers their venue; at most 100, by name. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/StaffVenue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/staff/venues/{id}": {
+      "get": {
+        "operationId": "getStaffVenue",
+        "summary": "One venue with its policy (owner or manager)",
+        "description": "Read-only; any status.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/submit": {
+      "post": {
+        "operationId": "submitVenue",
+        "summary": "Submit a draft venue for review",
+        "description": "draft to pending_review. Needs at least one court that is not archived (422 VENUE_NOT_READY otherwise). Owner or the venue's manager.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/publish": {
+      "post": {
+        "operationId": "publishVenue",
+        "summary": "Publish an approved venue",
+        "description": "approved or unpublished to published. Needs at least one active court (422 VENUE_NOT_READY otherwise). Owner or the venue's manager. Approval itself is a platform step that this API does not offer.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/unpublish": {
+      "post": {
+        "operationId": "unpublishVenue",
+        "summary": "Unpublish a venue",
+        "description": "published to unpublished; new holds on its courts are refused. Owner or the venue's manager.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/organizations/{id}/venues": {
+      "post": {
+        "operationId": "createVenue",
+        "summary": "Create a draft venue (organization owner)",
+        "description": "Only an owner of the organization in the path (403 for anyone else, whether the organization exists or not). The organization comes from the path, never from the body. The venue starts as draft, version 1, with its policy. One audit event. Approval is not part of this API: a reviewer moves a submitted venue to approved.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Organization id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VenueCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
@@ -2576,6 +2986,146 @@
             "format": "date-time"
           }
         }
+      },
+      "StaffVenuePolicy": {
+        "type": "object",
+        "required": [
+          "slot_minutes",
+          "booking_horizon_days",
+          "hold_ttl_seconds",
+          "buffer_minutes"
+        ],
+        "properties": {
+          "slot_minutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 240
+          },
+          "booking_horizon_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "hold_ttl_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600
+          },
+          "buffer_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          }
+        }
+      },
+      "StaffVenue": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone",
+          "status",
+          "version",
+          "policy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_review",
+              "approved",
+              "published",
+              "rejected",
+              "suspended",
+              "unpublished",
+              "archived"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "policy": {
+            "$ref": "#/components/schemas/StaffVenuePolicy"
+          }
+        }
+      },
+      "VenueCreateRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "timezone",
+          "policy"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA name"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/StaffVenuePolicy"
+          }
+        }
+      },
+      "VenueUpdateRequest": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "At least one field besides version. timezone only while the venue is draft or rejected.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "slot_minutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 240
+          },
+          "booking_horizon_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "hold_ttl_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 3600
+          },
+          "buffer_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          }
+        }
       }
     }
   },
@@ -2639,6 +3189,26 @@
     "booking.ErrWrongVenue": {
       "status": 422,
       "code": "RESCHEDULE_WRONG_VENUE"
+    },
+    "court.ErrVenueInvalid": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
+    "court.ErrVenueNotFound": {
+      "status": 404,
+      "code": "VENUE_NOT_FOUND"
+    },
+    "court.ErrVenueNotReady": {
+      "status": 422,
+      "code": "VENUE_NOT_READY"
+    },
+    "court.ErrVenueTransition": {
+      "status": 409,
+      "code": "VENUE_STATE_CONFLICT"
+    },
+    "court.ErrVenueVersionConflict": {
+      "status": 409,
+      "code": "VERSION_CONFLICT"
     },
     "occupancy.ErrCourtNotBookable": {
       "status": 422,

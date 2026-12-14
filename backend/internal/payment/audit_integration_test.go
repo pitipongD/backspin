@@ -11,6 +11,7 @@ import (
 
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/membership"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/pricing"
@@ -85,6 +86,11 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 	"price_rule.publish": func(t *testing.T, env *testdb.Env) {
 		testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy()) // the fixture publishes one rule
 	},
+	"venue.create":    func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 1) },
+	"venue.edit":      func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 2) },
+	"venue.submit":    func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 3) },
+	"venue.publish":   func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 4) },
+	"venue.unpublish": func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 5) },
 }
 
 // refundFlow confirms and cancels a booking (one refund requested), then goes `steps` further: 1 approve, 2 approve and
@@ -407,5 +413,41 @@ func membershipFlow(t *testing.T, env *testdb.Env, revoke bool) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// venueAuditFlow creates a draft venue as staff1 and goes `upTo` steps: 1 create, 2 edit, 3 submit, 4 publish
+// (a database update stands in for the platform approval, which is not built), 5 unpublish. Each step emits one event,
+// so a test for one action runs the flow only as far as that action and still counts the others it passed.
+func venueAuditFlow(t *testing.T, env *testdb.Env, upTo int) {
+	t.Helper()
+	ctx := context.Background()
+	var v court.VenueView
+	mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		v, err = court.CreateVenueDraft(ctx, tx, staff1, court.NewVenueDraft{OrganizationID: testdb.OrgA, Name: "Audit Venue", Timezone: "Asia/Bangkok",
+			Policy: court.VenuePolicy{SlotMinutes: 60, BookingHorizonDays: 14, HoldTTLSeconds: 900}})
+		return
+	})
+	if upTo >= 2 {
+		name := "Audit Venue 2"
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error {
+			_, err := court.EditVenue(ctx, tx, staff1, v.ID, 1, court.VenueEdit{Name: &name})
+			return err
+		})
+	}
+	if upTo >= 3 {
+		if _, err := env.Owner.Exec(ctx, `INSERT INTO courts (venue_id, organization_id, name, status) VALUES ($1, $2, 'C', 'active')`, v.ID, testdb.OrgA); err != nil {
+			t.Fatal(err)
+		}
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.SubmitVenue(ctx, tx, staff1, v.ID); return err })
+	}
+	if upTo >= 4 {
+		if _, err := env.Owner.Exec(ctx, `UPDATE venues SET status = 'approved' WHERE id = $1`, v.ID); err != nil {
+			t.Fatal(err)
+		}
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.PublishVenue(ctx, tx, staff1, v.ID); return err })
+	}
+	if upTo >= 5 {
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.UnpublishVenue(ctx, tx, staff1, v.ID); return err })
 	}
 }

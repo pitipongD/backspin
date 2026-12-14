@@ -243,7 +243,7 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink, Player: &player.Service{}}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
-		if r.Method == "GET" || r.Method == "POST" {
+		if r.Method == "GET" || r.Method == "POST" || r.Method == "PATCH" {
 			served[r.Method+" "+contractPath(r.Path)] = true
 		}
 	}
@@ -272,6 +272,9 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 // The services return these errors; each needs an HTTP status and code in the contract, or a reason why it never
 // reaches a client of this contract.
 var internal = map[string]string{
+	"court.ErrInvalidTransition":     "court status administration is not in this contract",
+	"court.ErrInvalidWindows":        "operating hours administration is not in this contract",
+	"court.ErrNotFound":              "court administration is not in this contract",
 	"pricing.ErrOverlap":             "price rule administration is not in this contract",
 	"pricing.ErrInvalidRule":         "price rule administration is not in this contract",
 	"cancellation.ErrInvalidPolicy":  "policy administration is not in this contract",
@@ -289,7 +292,7 @@ var internal = map[string]string{
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player", "court"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {

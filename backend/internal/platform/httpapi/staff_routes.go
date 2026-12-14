@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/database"
@@ -99,6 +100,7 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 	})
 
 	writes(app, a, routes)
+	registerVenueRoutes(app, a, routes)
 }
 
 // bookingJSON is the contract's Booking: no user or organization id.
@@ -129,6 +131,14 @@ func idempotencyKey(c fiber.Ctx) bool {
 // serviceFailure maps the services' errors to the contract's statuses. Anything unexpected is returned for the
 // generic 500 path.
 func serviceFailure(c fiber.Ctx, err error) error {
+	var notReady *court.VenueNotReadyError
+	if errors.As(err, &notReady) {
+		fields := make([]FieldError, 0, len(notReady.Missing))
+		for _, m := range notReady.Missing {
+			fields = append(fields, FieldError{Field: m, Code: "missing"})
+		}
+		return writeDomainError(c, fiber.StatusUnprocessableEntity, "VENUE_NOT_READY", fields...)
+	}
 	if d, ok := domainFor(err); ok {
 		if d.Status == fiber.StatusNotFound {
 			return writeError(c, fiber.StatusNotFound)

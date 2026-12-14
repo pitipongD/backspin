@@ -17,6 +17,11 @@ const (
 	PriceRulePub     = "price_rule.publish"
 	MembershipGrant  = "membership.grant"
 	MembershipRevoke = "membership.revoke"
+	VenueCreate      = "venue.create"
+	VenueEdit        = "venue.edit"
+	VenueSubmit      = "venue.submit"
+	VenuePublish     = "venue.publish"
+	VenueUnpublish   = "venue.unpublish"
 	Read             = "audit.read"
 )
 
@@ -41,4 +46,9 @@ var Covered = []Action{
 	{PriceRulePub, "price_rule"},
 	{MembershipGrant, "membership"},
 	{MembershipRevoke, "membership"},
+	{VenueCreate, "venue"},
+	{VenueEdit, "venue"},
+	{VenueSubmit, "venue"},
+	{VenuePublish, "venue"},
+	{VenueUnpublish, "venue"},
 }
