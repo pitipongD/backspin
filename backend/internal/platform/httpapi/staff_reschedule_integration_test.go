@@ -40,18 +40,7 @@ func newRescheduleWorld(t *testing.T) *rescheduleWorld {
 	w := &rescheduleWorld{staffWorld: sw}
 	sw.h.opts.Player = &player.Service{Pool: sw.h.env.App, MaxActiveHolds: 3, Now: sw.h.opts.Now}
 	sw.h.rebuild()
-	opens, closes, limit, notice := windowOpens, windowCloses, 1, 24
-	err := sw.h.env.App.WithTenantTx(context.Background(), sw.h.tenant(testdb.OrgA), func(tx pgx.Tx) error {
-		_, err := cancellation.Publish(context.Background(), tx, cancellation.Policy{VenueID: sw.vA1, OrganizationID: testdb.OrgA,
-			EffectiveFrom: time.Now().Add(-time.Minute), VenueCancelRefundPercent: 100,
-			CustomerTiers:   []cancellation.Tier{{MinHoursBefore: 24, RefundPercent: 100}, {MinHoursBefore: 0, RefundPercent: 0}},
-			RescheduleLimit: &limit, RescheduleNoticeHours: &notice,
-			CheckInOpensMinutes: &opens, CheckInClosesMinutes: &closes})
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	w.publishReschedulePolicy(t, sw.vA1)
 	w.cA1b = testfixture.AddCourt(t, sw.h.env, testfixture.Fixture{Venue: court.Venue{ID: sw.vA1, OrganizationID: testdb.OrgA}}, "Court 1b").ID
 	id := sw.h.user(t, "ownerb3@example.com")
 	sw.h.member(t, id, testdb.OrgB, "owner", "", nil)
@@ -263,5 +252,22 @@ func TestStaffReschedule_BodyIsStrictAndNeedsAKey(t *testing.T) {
 	}
 	if w.snap(t, bid) != before || w.history(t, bid) != 0 {
 		t.Fatal("a refused request changed the booking")
+	}
+}
+
+// publishReschedulePolicy publishes a cancellation policy with a reschedule limit of 1 and 24 hours of notice.
+func (w *rescheduleWorld) publishReschedulePolicy(t *testing.T, venue string) {
+	t.Helper()
+	opens, closes, limit, notice := windowOpens, windowCloses, 1, 24
+	err := w.h.env.App.WithTenantTx(context.Background(), w.h.tenant(testdb.OrgA), func(tx pgx.Tx) error {
+		_, err := cancellation.Publish(context.Background(), tx, cancellation.Policy{VenueID: venue, OrganizationID: testdb.OrgA,
+			EffectiveFrom: time.Now().Add(-time.Minute), VenueCancelRefundPercent: 100,
+			CustomerTiers:   []cancellation.Tier{{MinHoursBefore: 24, RefundPercent: 100}, {MinHoursBefore: 0, RefundPercent: 0}},
+			RescheduleLimit: &limit, RescheduleNoticeHours: &notice,
+			CheckInOpensMinutes: &opens, CheckInClosesMinutes: &closes})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

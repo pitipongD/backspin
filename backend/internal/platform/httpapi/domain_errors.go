@@ -6,10 +6,13 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/player"
+	"backspin/backend/internal/pricing"
+	"backspin/backend/internal/report"
 )
 
 // domainError is one row of the answer table for service errors. The contract's x-domain-errors is the authority for
@@ -23,6 +26,9 @@ type domainError struct {
 }
 
 var domainErrors = []domainError{
+	// The two date checks are answered by their routes (field error `date`); the rows document the contract.
+	{"availability.ErrInvalidDate", availability.ErrInvalidDate, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"report.ErrInvalidDate", report.ErrInvalidDate, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
 	{"booking.ErrCheckInNotConfigured", booking.ErrCheckInNotConfigured, http.StatusConflict, "CHECK_IN_NOT_CONFIGURED"},
 	{"booking.ErrIdempotencyMismatch", booking.ErrIdempotencyMismatch, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED"},
 	{"booking.ErrInvalidInput", booking.ErrInvalidInput, http.StatusBadRequest, "INVALID_REQUEST"},
@@ -50,6 +56,9 @@ var domainErrors = []domainError{
 	{"payment.ErrOverRefund", payment.ErrOverRefund, http.StatusConflict, "REFUND_EXCEEDS_PAID"},
 	{"payment.ErrRefundState", payment.ErrRefundState, http.StatusConflict, "REFUND_STATE_CONFLICT"},
 	{"payment.ErrSelfApproval", payment.ErrSelfApproval, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN"},
+	{"pricing.ErrCurrencyMismatch", pricing.ErrCurrencyMismatch, http.StatusUnprocessableEntity, "PRICE_CURRENCY_MISMATCH"},
+	{"pricing.ErrInvalidInterval", pricing.ErrInvalidInterval, http.StatusBadRequest, "INVALID_INTERVAL"},
+	{"pricing.ErrNoRule", pricing.ErrNoRule, http.StatusUnprocessableEntity, "NO_PRICE_FOR_INTERVAL"},
 	{"player.ErrNotCancellable", player.ErrNotCancellable, http.StatusConflict, "BOOKING_NOT_CANCELLABLE"},
 	{"player.ErrTooManyHolds", player.ErrTooManyHolds, http.StatusConflict, "TOO_MANY_HOLDS"},
 }

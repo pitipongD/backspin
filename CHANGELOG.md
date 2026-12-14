@@ -4,6 +4,7 @@ All notable changes to documentation, contracts and code are recorded here.
 
 ## [Unreleased]
 ### Added
+- Phase 1 slice 25 for the Troops pilot (pricing errors and date checks), under `CHANGE_RECORDS/2026-12-31-phase-1-slice-25-waiver-extension.md`: a hold or reschedule onto an interval without a price answers 422 `NO_PRICE_FOR_INTERVAL` instead of 500; the contract's two date errors now say 422 `VALIDATION_FAILED` as the routes always answered; no migration.
 - Phase 1 slice 24 for the Troops pilot (error contract alignment), under `CHANGE_RECORDS/2026-12-30-phase-1-slice-24-waiver-extension.md`: service errors answer with the status and domain code of `x-domain-errors` (404 stays generic); check-in window, reschedule notice and price, no policy and key reuse are 422, self approval 403, invalid input 400; a test keeps table and contract equal; no migration.
 - Phase 1 slice 23 for the Troops pilot (staff cancel and reschedule), under `CHANGE_RECORDS/2026-12-29-phase-1-slice-23-waiver-extension.md`: staff with `bookings.manage` cancel as the venue on `POST /api/v1/bookings/:id/cancel` and reschedule on `POST /api/v1/bookings/:id/reschedule`; no migration; reschedule by players not built.
 - Phase 1 slice 22 for the Troops pilot (staff refund routes), under `CHANGE_RECORDS/2026-12-28-phase-1-slice-22-waiver-extension.md`: `POST /api/v1/refunds/:id/approve|reject|complete` and `GET /api/v1/venues/:id/refunds` behind `bookings.manage`; no amount threshold (DR-16 open); no migration.

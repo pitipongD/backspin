@@ -10,13 +10,8 @@ import (
 // notServedByTheTable lists contract errors that are not answered through domainErrors, each with the reason. The
 // contract's x-domain-errors and the table must otherwise be equal in both directions.
 var notServedByTheTable = map[string]string{
-	"availability.ErrInvalidDate": "the availability route answers its own date check as a 422 field error (see handoff: the table says 400)",
-	"report.ErrInvalidDate":       "the report route answers its own date check as a 422 field error (see handoff: the table says 400)",
-	"report.ErrVenueNotFound":     "the report route answers 404 through the venue guard",
-	"pricing.ErrCurrencyMismatch": "not mapped by serviceFailure; no route is known to raise it (see handoff)",
-	"pricing.ErrInvalidInterval":  "not mapped by serviceFailure; no route is known to raise it (see handoff)",
-	"pricing.ErrNoRule":           "not mapped by serviceFailure; no route is known to raise it (see handoff)",
-	"refund.ErrNoPolicy":          "payment.ErrNoCancellationPolicy is what the services return to routes",
+	"report.ErrVenueNotFound": "the report route answers 404 through the venue guard",
+	"refund.ErrNoPolicy":      "payment.ErrNoCancellationPolicy is what the services return to routes",
 }
 
 func TestDomainErrors_TableEqualsContract(t *testing.T) {

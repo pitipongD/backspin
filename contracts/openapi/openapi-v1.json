@@ -2581,8 +2581,8 @@
   },
   "x-domain-errors": {
     "availability.ErrInvalidDate": {
-      "status": 400,
-      "code": "INVALID_REQUEST"
+      "status": 422,
+      "code": "VALIDATION_FAILED"
     },
     "booking.ErrCheckInNotConfigured": {
       "status": 409,
@@ -2717,8 +2717,8 @@
       "code": "REFUND_NEEDS_MANUAL_DECISION"
     },
     "report.ErrInvalidDate": {
-      "status": 400,
-      "code": "INVALID_REQUEST"
+      "status": 422,
+      "code": "VALIDATION_FAILED"
     },
     "report.ErrVenueNotFound": {
       "status": 404,

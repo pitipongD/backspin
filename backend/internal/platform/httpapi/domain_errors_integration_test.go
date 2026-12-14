@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,7 @@ import (
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/player"
+	"backspin/backend/internal/pricing"
 	"backspin/backend/internal/testfixture"
 )
 
@@ -202,7 +204,8 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	errs := map[string]error{
 		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound,
 		"invalid-booking": booking.ErrInvalidInput, "invalid-payment": payment.ErrInvalidInput,
-		"internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
+		"pricing-norule": pricing.ErrNoRule, "pricing-currency": pricing.ErrCurrencyMismatch, "pricing-interval": pricing.ErrInvalidInterval,
+		"pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
 	}
 	app.Get("/:name", func(c fiber.Ctx) error { return serviceFailure(c, errs[c.Params("name")]) })
 	get := func(name string) (int, []byte) {
@@ -226,6 +229,16 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	for _, n := range []string{"invalid-booking", "invalid-payment"} {
 		code, body := get(n)
 		wantError(t, n, code, body, http.StatusBadRequest, "INVALID_REQUEST", "")
+	}
+	for n, want := range map[string]struct {
+		status int
+		code   string
+	}{"pricing-norule": {422, "NO_PRICE_FOR_INTERVAL"}, "pricing-currency": {422, "PRICE_CURRENCY_MISMATCH"}, "pricing-interval": {400, "INVALID_INTERVAL"}} {
+		code, body := get(n)
+		wantError(t, n, code, body, want.status, want.code, "")
+	}
+	if code, _ := get("pricing-overlap"); code != http.StatusInternalServerError {
+		t.Errorf("a price overlap answered %d, want 500", code)
 	}
 	code, body := get("internal")
 	wantError(t, "internal conflict", code, body, http.StatusConflict, "CONFLICT", "")
