@@ -15,6 +15,7 @@ import (
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
+	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/player"
 	"backspin/backend/internal/report"
 )
@@ -103,12 +104,16 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 
 // bookingJSON is the contract's Booking: no user or organization id.
 func bookingJSON(b booking.Booking) fiber.Map {
-	return fiber.Map{
+	out := fiber.Map{
 		"id": b.ID, "court_id": b.CourtID, "status": string(b.Status),
 		"starts_at": b.Start.Format(time.RFC3339), "ends_at": b.End.Format(time.RFC3339),
-		"hold_expires_at": b.HoldExpiresAt.Format(time.RFC3339),
-		"total":           fiber.Map{"amount_minor": b.TotalMinor, "currency": b.Currency},
+		"total": fiber.Map{"amount_minor": b.TotalMinor, "currency": b.Currency},
 	}
+	// A booking with no hold (confirmed, cancelled) has none to show; the loader reports that as the epoch.
+	if b.HoldExpiresAt.Unix() > 0 {
+		out["hold_expires_at"] = b.HoldExpiresAt.UTC().Format(time.RFC3339)
+	}
+	return out
 }
 
 // idempotencyKey enforces the contract's header on write routes: present, 8 to 128 characters. The key is not
@@ -132,7 +137,7 @@ func serviceFailure(c fiber.Ctx, err error) error {
 		errors.Is(err, booking.ErrInvalidTransition), errors.Is(err, booking.ErrOutsideCheckInWindow), errors.Is(err, booking.ErrWindowStillOpen),
 		errors.Is(err, booking.ErrNotYetEnded), errors.Is(err, booking.ErrCheckInNotConfigured),
 		errors.Is(err, player.ErrTooManyHolds), errors.Is(err, player.ErrNotCancellable), errors.Is(err, payment.ErrNoCancellationPolicy), errors.Is(err, payment.ErrOverRefund), errors.Is(err, occupancy.ErrSlotUnavailable), errors.Is(err, occupancy.ErrSourceConflict),
-		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, payment.ErrSelfApproval), errors.Is(err, payment.ErrRefundState), errors.Is(err, booking.ErrIdempotencyMismatch):
+		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, booking.ErrRescheduleNotAllowed), errors.Is(err, booking.ErrRescheduleLimit), errors.Is(err, booking.ErrRescheduleNotice), errors.Is(err, booking.ErrPriceDiffers), errors.Is(err, payment.ErrSelfApproval), errors.Is(err, payment.ErrRefundState), errors.Is(err, booking.ErrIdempotencyMismatch):
 		return writeError(c, fiber.StatusConflict)
 	case errors.Is(err, payment.ErrInvalidInput), errors.Is(err, booking.ErrInvalidInput):
 		return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "request", "invalid")
@@ -263,6 +268,51 @@ func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add("/api/v1/bookings/:id/no-show", bookingGuard("bookings.manage"), lifecycle(func(c fiber.Ctx, tx pgx.Tx, in booking.LifecycleInput) (booking.LifecycleResult, error) {
 		return booking.MarkNoShow(c.Context(), tx, in)
 	}, true))
+	// Reschedule by staff (slice 23): the booking's own limit, notice, price and venue rules apply, with no override.
+	add("/api/v1/bookings/:id/reschedule", bookingGuard("bookings.manage"), func(c fiber.Ctx) error {
+		if !idempotencyKey(c) {
+			return nil
+		}
+		var in struct {
+			NewCourtID string `json:"new_court_id"`
+			StartsAt   string `json:"new_starts_at"`
+			EndsAt     string `json:"new_ends_at"`
+			Reason     string `json:"reason"`
+		}
+		if !decodeBody(c, &in) {
+			return nil
+		}
+		reason := strings.TrimSpace(in.Reason)
+		if reason == "" || utf8.RuneCountInString(reason) > 500 {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "invalid")
+		}
+		if !database.IsUUID(in.NewCourtID) {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "new_court_id", "invalid")
+		}
+		start, err := time.Parse(time.RFC3339, in.StartsAt)
+		if err != nil {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "new_starts_at", "invalid")
+		}
+		end, err := time.Parse(time.RFC3339, in.EndsAt)
+		if err != nil || !start.Before(end) {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "new_ends_at", "invalid")
+		}
+		p, _ := PrincipalOf(c)
+		var res booking.RescheduleResult
+		err = WithTenantTx(c, a, func(tx pgx.Tx) (err error) {
+			res, err = booking.Reschedule(c.Context(), tx, booking.RescheduleInput{BookingID: c.Params("id"), ActorID: p.UserID, Reason: reason,
+				NewCourtID: in.NewCourtID, NewStart: start, NewEnd: end, Now: a.now()})
+			return
+		})
+		// The court is the caller's input here, so a court that is missing, hidden or of another venue is a field error.
+		if errors.Is(err, occupancy.ErrCourtNotBookable) || errors.Is(err, booking.ErrWrongVenue) {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "new_court_id", "invalid")
+		}
+		if err != nil {
+			return serviceFailure(c, err)
+		}
+		return c.JSON(fiber.Map{"booking": bookingJSON(res.Booking), "reschedule_no": res.RescheduleNo, "changed": res.Changed})
+	})
 	// Refund decisions (slice 22). The function is bookings.manage on the refund's venue; no amount threshold is
 	// enforced (DR-16 is open). The bank reference is stored by the service and never echoed or logged.
 	refundGuard := RequireFunctionFor(a, "bookings.manage", "id", RefundResolver())

@@ -427,3 +427,21 @@ func priceQuote(ctx context.Context, tx pgx.Tx, venue, courtID string, start, en
 	quote, _ := json.Marshal(quoteSnapshot{Lines: toQuoteLines(lines, versions), TotalMinor: total, Currency: currency})
 	return quote, total, currency, nil
 }
+
+// ErrNotCancellable: the booking has started, or is in a state that cannot be cancelled through the player and staff
+// cancel route (check-in, completion and no-show cover a started booking).
+var ErrNotCancellable = errors.New("booking: the booking can no longer be cancelled")
+
+// CancellableAt reports whether a booking may be cancelled at now: an already cancelled booking always (a repeat
+// returns the first result), held, awaiting payment and confirmed ones only before their start.
+func CancellableAt(b Booking, now time.Time) error {
+	switch b.Status {
+	case Cancelled:
+		return nil
+	case Held, AwaitingPayment, Confirmed:
+		if b.Start.After(now) {
+			return nil
+		}
+	}
+	return ErrNotCancellable
+}

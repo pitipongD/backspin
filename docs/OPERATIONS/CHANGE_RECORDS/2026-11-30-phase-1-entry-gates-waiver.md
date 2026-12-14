@@ -9,3 +9,4 @@
 - **Extension 21 (2026-12-26):** slice 20, player writes (hold, payment intent, slip), see `2026-12-26-phase-1-slice-20-waiver-extension.md`.
 - **Extension 22 (2026-12-27):** slice 21, player cancels a booking, see `2026-12-27-phase-1-slice-21-waiver-extension.md`.
 - **Extension 23 (2026-12-28):** slice 22, staff decide and complete refunds, see `2026-12-28-phase-1-slice-22-waiver-extension.md`.
+- **Extension 24 (2026-12-29):** slice 23, staff cancel and reschedule a booking, see `2026-12-29-phase-1-slice-23-waiver-extension.md`.

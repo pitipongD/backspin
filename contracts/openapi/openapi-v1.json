@@ -186,14 +186,14 @@
             }
           }
         },
-        "description": "Cancels the signed-in player's own booking; anyone else's booking, an unknown id and venue staff all get 404. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). The reason is 1 to 500 characters. Staff cancellation is a separate, later route."
+        "description": "Cancels a booking. The caller's own booking is cancelled on the player's terms, whoever the caller is. Otherwise a holder of bookings.manage for the booking's venue cancels it as the venue: a paid booking gets a refund request at the venue percent of the booking's policy, requested by the staff member, so another person must approve it. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). Staff without the function on a booking of their organization get 403; anyone else's booking and an unknown id get 404. The reason is 1 to 500 characters."
       }
     },
     "/bookings/{id}/reschedule": {
       "post": {
         "operationId": "rescheduleBooking",
         "summary": "Move a confirmed booking to another interval or court at the same price",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -242,6 +242,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -253,7 +256,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Staff only: a holder of bookings.manage for the booking's venue moves a confirmed booking to another court of the same venue or another interval at the same price. The booking's own policy decides the limit and the minimum notice; there is no override. Reason 1 to 500 characters. A court that is missing or of another venue is 422 on new_court_id. Repeating a request that already succeeded returns 200 with changed false. A player gets 404; reschedule by players is not built."
       }
     },
     "/bookings/{id}/check-in": {
@@ -2595,6 +2599,10 @@
     "booking.ErrInvalidTransition": {
       "status": 409,
       "code": "BOOKING_STATE_CONFLICT"
+    },
+    "booking.ErrNotCancellable": {
+      "status": 409,
+      "code": "BOOKING_NOT_CANCELLABLE"
     },
     "booking.ErrNotFound": {
       "status": 404,

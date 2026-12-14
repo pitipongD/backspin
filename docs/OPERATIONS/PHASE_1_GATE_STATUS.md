@@ -43,6 +43,7 @@
 | Slice 20 player writes | migration 0021; `internal/player`; `database.WithActorTx`; `internal/platform/httpapi` write routes, OpenAPI contract (2026-12-26) | `scripts/check.sh` exit 0; 438 Go tests passed (32 new), 0 failed, 0 skipped; 18 SQL test files (1 new); negative controls failed as expected; no independent review | 
 | Slice 21 player cancel | migration 0022; `player.Cancel`; cancel route; OpenAPI contract (2026-12-27) | `scripts/check.sh` exit 0; 455 Go tests passed (17 new), 0 failed, 0 skipped; 18 SQL test files; negative controls failed as expected except two noted in the handoff; no independent review | 
 | Slice 22 refund routes | `RefundResolver`; refund decision routes and venue list; OpenAPI contract (2026-12-28) | `scripts/check.sh` exit 0; 469 Go tests passed (14 new), 0 failed, 0 skipped; 18 SQL test files (no migration); negative controls failed as expected (three needed stronger tests first); no independent review | 
+| Slice 23 staff cancel and reschedule | venue cancel on the shared cancel route; reschedule route; shared start rule; contract (2026-12-29) | `scripts/check.sh` exit 0; 481 Go tests passed (12 new), 0 failed, 0 skipped; 18 SQL test files (no migration); negative controls failed as expected (two first passed or did not build and were redone); no independent review | 
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

@@ -30,7 +30,7 @@ var (
 	// ErrTooManyHolds: the player already has the maximum number of active holds.
 	ErrTooManyHolds = errors.New("player: too many active holds")
 	// ErrNotCancellable: the booking has started, or is in a state a player cannot cancel from.
-	ErrNotCancellable = errors.New("player: booking can no longer be cancelled")
+	ErrNotCancellable = booking.ErrNotCancellable
 )
 
 const (
@@ -177,14 +177,8 @@ func (s *Service) Cancel(ctx context.Context, userID, bookingID, reason string) 
 		if err != nil {
 			return err
 		}
-		switch b.Status {
-		case booking.Cancelled:
-		case booking.Held, booking.AwaitingPayment, booking.Confirmed:
-			if !b.Start.After(now) {
-				return ErrNotCancellable
-			}
-		default:
-			return ErrNotCancellable
+		if err := booking.CancellableAt(b, now); err != nil {
+			return err
 		}
 		res, err = payment.CancelBooking(ctx, tx, payment.CancelInput{BookingID: bookingID, ActorID: userID, Reason: reason, Initiator: refund.Customer, Now: now})
 		return err

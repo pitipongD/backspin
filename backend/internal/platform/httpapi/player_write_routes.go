@@ -1,14 +1,19 @@
 package httpapi
 
 import (
+	"errors"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/booking"
 	"backspin/backend/internal/payment"
+	"backspin/backend/internal/player"
+	"backspin/backend/internal/refund"
 )
 
 var slipHashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -73,9 +78,11 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 		return c.Status(fiber.StatusCreated).JSON(intentJSON(intent))
 	})
 
-	// Cancels the caller's own booking. Anyone else's booking, an unknown id and the venue's staff all get the same 404:
-	// staff cancellation is a different route and initiator.
-	add("/api/v1/bookings/:id/cancel", func(c fiber.Ctx) error {
+	// Cancels a booking (slice 21, 23). The caller's own booking is cancelled on the player's terms, whoever they are.
+	// Otherwise a holder of bookings.manage for the booking's venue cancels as the venue. Everyone else gets 403 (the
+	// booking belongs to one of their organizations) or the plain 404.
+	routes["POST /api/v1/bookings/:id/cancel"] = true
+	app.Post("/api/v1/bookings/:id/cancel", Authenticator(a), StaffOrPlayer(a, "bookings.manage", "id", BookingResolver()), func(c fiber.Ctx) error {
 		if !idempotencyKey(c) {
 			return nil
 		}
@@ -87,13 +94,30 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 		}
 		reason := ""
 		if in.Reason != nil {
-			reason = *in.Reason
+			reason = strings.TrimSpace(*in.Reason)
 		}
-		if strings.TrimSpace(reason) == "" || utf8.RuneCountInString(strings.TrimSpace(reason)) > 500 {
+		if reason == "" || utf8.RuneCountInString(reason) > 500 {
 			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "invalid")
 		}
 		p, _ := PrincipalOf(c)
 		res, err := a.Player.Cancel(c.Context(), p.UserID, c.Params("id"), reason)
+		if errors.Is(err, player.ErrNotFound) {
+			if !audienceOf(c).staff {
+				return notFoundOrDenied(c, a)
+			}
+			err = WithTenantTx(c, a, func(tx pgx.Tx) error {
+				now := a.now()
+				b, err := booking.Load(c.Context(), tx, c.Params("id"))
+				if err != nil {
+					return err
+				}
+				if err := booking.CancellableAt(b, now); err != nil {
+					return err
+				}
+				res, err = payment.CancelBooking(c.Context(), tx, payment.CancelInput{BookingID: b.ID, ActorID: p.UserID, Reason: reason, Initiator: refund.Venue, Now: now})
+				return err
+			})
+		}
 		if err != nil {
 			return serviceFailure(c, err)
 		}

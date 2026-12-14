@@ -60,7 +60,7 @@ func (w *refundWorld) requested(t *testing.T, org, bookingID, paymentID, player 
 }
 
 // bookFor books 12:00-14:00 tomorrow on court cA1 for a user and returns the booking and its payment.
-func (w *refundWorld) bookFor(t *testing.T, user, key string) (string, string) {
+func (w *staffWorld) bookFor(t *testing.T, user, key string) (string, string) {
 	t.Helper()
 	ctx, now := context.Background(), w.h.opts.Now()
 	var bid, pid string

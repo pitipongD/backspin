@@ -152,7 +152,8 @@ func TestPlayerCancel_BodyIsStrictAndValidated(t *testing.T) {
 	}
 }
 
-// Review focus 1: somebody else's booking, an unknown one and the venue's own staff all get the same 404.
+// Review focus 1: somebody else's booking and an unknown one get the same 404 (venue staff with the function are served
+// as the venue since slice 23, see staff_cancel_integration_test.go).
 func TestPlayerCancel_OnlyTheOwnBookingCanBeCancelled(t *testing.T) {
 	w := newWriterWorld(t)
 	w.confirm(t, w.pA1, w.userID(t, "owner@example.com"))
@@ -160,9 +161,6 @@ func TestPlayerCancel_OnlyTheOwnBookingCanBeCancelled(t *testing.T) {
 	var first string
 	for label, c := range map[string]struct{ tok, id string }{
 		"other player":  {w.otherTok, w.bA1},
-		"owner":         {w.owner, w.bA1},
-		"manager":       {w.mgr1, w.bA1},
-		"staff manage":  {w.finStaff, w.bA1},
 		"unknown":       {w.otherTok, "00000000-0000-4000-8000-000000000009"},
 		"malformed":     {w.otherTok, "not-a-uuid"},
 		"another venue": {w.otherTok, w.bB},
