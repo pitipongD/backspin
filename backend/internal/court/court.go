@@ -31,11 +31,17 @@ var (
 	ErrInvalidTransition = errors.New("court: status transition not allowed")
 	ErrInvalidWindows    = errors.New("court: invalid operating hours")
 	ErrNotFound          = errors.New("court: not found")
+	ErrArchived          = errors.New("court: archived")
+	ErrHoursConflict     = errors.New("court: operating hours change conflicts with an existing change")
+	ErrNotActivatable    = errors.New("court: cannot activate")
 )
 
 // ActivationError lists what a court still lacks before it can become active (T1-AC-009). Values are
 // "surface", "capacity", "operating_hours", "price_rules" and "venue_published".
 type ActivationError struct{ Missing []string }
+
+// Unwrap makes errors.Is(err, ErrNotActivatable) true for an activation that lacks something.
+func (e *ActivationError) Unwrap() error { return ErrNotActivatable }
 
 func (e *ActivationError) Error() string {
 	return fmt.Sprintf("court: cannot activate, missing %v", e.Missing)

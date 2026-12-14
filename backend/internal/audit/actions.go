@@ -18,6 +18,10 @@ const (
 	MembershipGrant  = "membership.grant"
 	MembershipRevoke = "membership.revoke"
 	Read             = "audit.read"
+	CourtCreate      = "court.create"
+	CourtUpdate      = "court.update"
+	CourtStatus      = "court.status"
+	HoursReplace     = "court.hours_replace"
 )
 
 // Action is a covered action and the type of record its events point at.
@@ -41,4 +45,8 @@ var Covered = []Action{
 	{PriceRulePub, "price_rule"},
 	{MembershipGrant, "membership"},
 	{MembershipRevoke, "membership"},
+	{CourtCreate, "court"},
+	{CourtUpdate, "court"},
+	{CourtStatus, "court"},
+	{HoursReplace, "court"},
 }

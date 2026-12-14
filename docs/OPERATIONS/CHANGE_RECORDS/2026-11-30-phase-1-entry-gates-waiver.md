@@ -13,3 +13,4 @@
 - **Extension 25 (2026-12-30):** slice 24, error statuses and codes follow the contract, see `2026-12-30-phase-1-slice-24-waiver-extension.md`.
 - **Extension 26 (2026-12-31):** slice 25, pricing errors and date checks, see `2026-12-31-phase-1-slice-25-waiver-extension.md`.
 - **Extension 27 (2026-12-31):** slice 26, independent review package (documentation only), see `2026-12-31-phase-1-slice-26-waiver-extension.md`.
+- **Extension 28 (2026-12-31):** slice 27, court setup routes (create, edit, status, operating hours), see `2026-12-31-phase-1-slice-27-waiver-extension.md`.
