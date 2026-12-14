@@ -1,6 +1,6 @@
-# Phase 1 review package (slices 9 to 25, pull requests 10 to 26)
+# Phase 1 review package (slices 9 to 26, pull requests 10 to 26)
 
-**Status:** Draft, 2026-12-31, written on branch `phase1-slice26-review-package`. Facts were gathered with the commands in section 7 on that date, on a tree that has the slice 25 code and these documents only.
+**Status:** Draft. Written 2026-12-31 on branch `phase1-slice26-review-package`; facts were gathered with the commands in section 7 on that date, on a tree that had the slice 25 code and these documents only. **Corrected 2026-12-14 (calendar date of the session, after the merge) for the state of the repository after pull request 29**: sections 2 and 8 and the open items of section 5 now say that the whole stack is already in `main`. The numbers in sections 3, 4 and 7 were not re-gathered after the merge; the code they describe is the same code.
 
 ## 1. Read this first
 
@@ -12,7 +12,7 @@ Terms used: **slice** is one unit of work (one branch, one pull request, one han
 
 ## 2. The stack
 
-All seventeen pull requests are open, none merged. Each one's base is the previous one's branch (a linear chain; read from `gh pr list`), except #10, which is based on `main`. `main` stops at slice 8 (merge of pull request 9). The tip is 17 commits and 191 files ahead of `main`: 18,917 lines added and 444 removed, of which about 3,500 added lines are documents.
+**Where the stack is now.** The whole stack is in `main`. Pull request 29 (`phase1-slice26-review-package` into `main`, titled "Phase 1 slices 9–26 for Troops, with independent review package") was merged by the owner on 2026-12-14 08:23 UTC as one merge commit (`9681564`), after the commits of slices 9 to 26 and a changelog commit. Nobody reviewed it independently first. Pull requests 10 to 26 still show as open on GitHub, each with the base shown in the table below; their code is in `main` through #29, and what to do with them is the owner's decision. Before the merge the stack was a linear chain (each base was the previous branch, #10 on `main`, read from `gh pr list`), 17 commits and 191 files ahead of the then `main` (tip `e6753a7`, the merge of pull request 9): 18,917 lines added and 444 removed, about 3,500 added lines of them documents. A reviewer can still read each slice in isolation with `git diff <previous branch> <branch>`, because every branch still exists on `origin`.
 
 | PR | Slice | Branch | What it claims | Risk |
 |---|---|---|---|---|
@@ -34,7 +34,7 @@ All seventeen pull requests are open, none merged. Each one's base is the previo
 | #25 | 24 | `phase1-slice24-error-contract` | Error statuses and codes follow the contract | Medium: client-visible change |
 | #26 | 25 | `phase1-slice25-pricing-errors` | Unpriced intervals answer 422 instead of 500 | Low to medium |
 
-Because the chain is linear, a change requested in a lower pull request means every branch above it has to be rebased; section 8 has the proposal.
+The bases in the table are those the pull requests had when they were opened, and they have not been changed. Because the code is already in `main`, a change the reviewer asks for is a new commit on top of `main`, not an amendment of a lower slice; section 8 has the proposal.
 
 ## 3. What to read first
 
@@ -107,7 +107,7 @@ From the "Not built, not verified" section of each handoff (slices 9 to 25; all 
 - **Not built:** MFA (T1-AC-076 unmet), platform roles and two-person approval, invitations, organization creation and the first owner (tests insert owners through the owner connection), recovery, sign out everywhere, a store for HTTP idempotency keys, domain error codes beyond the table, reschedule by players, notifications, automatic refunds, an amount threshold for refunds (DR-16), CORS and cookies (deliberately absent), slip image upload, anonymous booking, pagination beyond a 100-row limit.
 - **Not run:** several processes at once against one database (all concurrency tests use goroutines in one process); production load; a long soak; a very large number of due holds; time zones other than Asia/Bangkok; a real client or a reverse proxy; timing differences between "not found" and "forbidden"; a production owner role bound by row-level security.
 - **Weak spots the author found in its own tests:** in slice 15 swallowing the audit error in Go did not make the atomicity test fail (a failed statement aborts the transaction anyway); in slice 21 some negative controls did not fail any test (update policy open, because no grant exists; cancel outside actor mode); in slice 25 `ErrCurrencyMismatch` and `ErrInvalidInterval` are covered only by a direct mapping test, not through a request.
-- **Descriptions that are wrong:** the description of pull request 14 still says slice 13 removed the deadlock; slice 16 showed that it did not, and the description was not edited.
+- **Descriptions that are wrong:** the description of pull request 14 still says slice 13 removed the deadlock; slice 16 showed that it did not, and the description was not edited. That pull request is not merged on its own; its code reached `main` through #29.
 - **Blank in every change record:** the name of the approving person and the end date of the waiver (`docs/OPERATIONS/CHANGE_RECORDS/2026-11-30-phase-1-entry-gates-waiver.md` and its extensions, the last of which is Extension 26). Every gate decision was given by the product owner in a chat session and is not otherwise recorded.
 - **Closed since:** the lock-order hazard in `booking.Create` (slice 13); whether a hold at an unpriced time answers 500 (slice 25: it did; now 422); the contract's date-check status (slice 25).
 
@@ -146,12 +146,13 @@ grep -il 'not verified\|not built' docs/OPERATIONS/PHASE_1_SLICE_*_HANDOFF.md | 
 
 Results on 2026-12-31: 494 top-level tests passed, 545 including subtests, 0 failed, 0 skipped, in 21 Go packages; 18 SQL test files; `scripts/check.sh` exit 0 on the slice 25 tree.
 
-## 8. A proposed merge plan (for the owner; nothing here has been done)
+## 8. What follows the merge (a proposal for the owner; nothing here has been done)
 
-I will not retarget, merge, push, comment on or close any pull request unless you tell me to, one action at a time. Every GitHub step below is yours.
+The merge plan this section first held (retarget and merge pull requests one at a time, checking after each) was overtaken: the owner merged the whole stack into `main` through pull request 29. The review it was meant to wait for has not happened. I will not close, retarget, comment on or revert any pull request unless you tell me to, one action at a time. Every GitHub step below is yours.
 
-1. **Wait for the review.** None of this should merge before at least the high-risk slices (14 to 24) have been read by someone else.
-2. If the reviewer asks for a change in a lower slice, amend that branch, then rebase each branch above it in order and rerun `bash scripts/check.sh` on each; the numbers in the gate status file then change.
-3. When a pull request is approved, **in order from #10:** change its base to `main` (it already is for #10), merge it, then change the base of the next pull request to `main`, rerun `bash scripts/check.sh` and the Go suite on it, and compare the count of passed tests with its row in `docs/OPERATIONS/PHASE_1_GATE_STATUS.md`.
-4. Do not enable auto-merge on any of them (the standing instruction); merge by hand after the checks in step 3.
-5. After the last merge, record the approver name and the end date in the waiver, which are still blank.
+1. **Treat `main` as unreviewed.** Say so wherever someone could mistake merged for reviewed: the high-risk slices (14 to 24; sections 2 and 4) have been read only by their author.
+2. **Get the independent review against `main`.** Give the reviewer this package and the commit range `e6753a7..9681564` (22 commits, 207 files, 19,803 lines added and 453 removed by `git rev-list --count` and `git diff --stat`; it includes the frontend prototype and the changelog commit that came with #27, #28 and #29, so it is a little larger than the stack alone). A finding becomes a new commit on a branch from `main` (with its own test written first), never an edit of an old branch.
+3. **Decide what to do with the seventeen open pull requests (#10 to #26).** Options: close them with a note that #29 carries their code, or leave them open as a per-slice reading aid (the diffs still show each slice alone). They cannot be merged meaningfully now: their code is in `main`, so GitHub would show them empty or in conflict. This is a housekeeping decision; it changes no code.
+4. After a review round, rerun `bash scripts/check.sh` and the Go suite on `main` and compare the count with `docs/OPERATIONS/PHASE_1_GATE_STATUS.md` (494 top-level tests on the slice 25 tree).
+5. Do not enable auto-merge; merge by hand after the checks in step 4.
+6. When the review is done, record the approver name and the end date in the waiver; both are still blank.
