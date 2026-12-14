@@ -739,7 +739,7 @@
       "post": {
         "operationId": "approveRefund",
         "summary": "Staff: approve a refund; the approver must differ from the requester",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -788,15 +788,19 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Needs the function bookings.manage on the refund's venue. The requester of the refund cannot decide it (409). No amount threshold is enforced yet (DR-16 is open)."
       }
     },
     "/refunds/{id}/reject": {
       "post": {
         "operationId": "rejectRefund",
         "summary": "Staff: reject a refund with a reason",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -844,6 +848,9 @@
             "$ref": "#/components/responses/Error"
           },
           "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
             "$ref": "#/components/responses/Error"
           }
         },
@@ -856,14 +863,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Needs bookings.manage on the refund's venue; reason 1 to 500 characters. The requester cannot decide it (409)."
       }
     },
     "/refunds/{id}/complete": {
       "post": {
         "operationId": "completeRefund",
         "summary": "Staff: record that the approved refund was transferred",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -912,6 +920,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -923,7 +934,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Needs bookings.manage on the refund's venue; posts the compensating ledger entry once; a repeat on a completed refund is 200 and changes nothing. transfer_reference is 1 to 200 characters and is never echoed, logged or copied to the audit event."
       }
     },
     "/healthz": {
@@ -1553,6 +1565,75 @@
             }
           },
           "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/refunds": {
+      "get": {
+        "operationId": "listVenueRefunds",
+        "summary": "Refunds of one venue, newest request first (staff)",
+        "description": "Needs bookings.manage on the venue. Default: refunds that are requested or approved; status selects one of requested, approved, rejected, completed (anything else 422). At most 100 items. No user ids and no transfer reference. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "requested",
+                "approved",
+                "rejected",
+                "completed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/Refund"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
@@ -2413,6 +2494,82 @@
               "boolean",
               "null"
             ]
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "required": [
+          "refund_id",
+          "booking_id",
+          "status",
+          "kind",
+          "initiator",
+          "amount",
+          "percent",
+          "explanation",
+          "reason",
+          "requested_at"
+        ],
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "booking_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "approved",
+              "rejected",
+              "completed"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cancellation",
+              "late_payment"
+            ]
+          },
+          "initiator": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "venue",
+              "system"
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "percent": {
+            "type": "integer"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejection_reason": {
+            "type": "string"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

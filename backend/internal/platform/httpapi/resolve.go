@@ -48,6 +48,12 @@ func BookingResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, venue_id::text FROM bookings WHERE id = $1`)
 }
 
+// RefundResolver resolves a refund id through its booking.
+func RefundResolver() Resolver {
+	return resolverFor(`SELECT r.organization_id::text, b.venue_id::text FROM refunds r
+JOIN bookings b ON b.id = r.booking_id AND b.organization_id = r.organization_id WHERE r.id = $1`)
+}
+
 // PaymentResolver resolves a payment (payment intent) id through its booking.
 func PaymentResolver() Resolver {
 	return resolverFor(`SELECT p.organization_id::text, b.venue_id::text FROM payment_intents p

@@ -1,8 +1,13 @@
 package httpapi
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
@@ -36,6 +41,61 @@ func registerStaffRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool)
 			return err
 		}
 		return c.JSON(r)
+	})
+
+	// The refunds of one venue, newest request first (slice 22). No user ids and no transfer reference.
+	add("GET", "/api/v1/venues/:id/refunds", RequireFunctionFor(a, "bookings.manage", "id", VenueResolver()), func(c fiber.Ctx) error {
+		statuses := []string{"requested", "approved"}
+		if _, given := c.Queries()["status"]; given {
+			switch st := c.Query("status"); st {
+			case "requested", "approved", "rejected", "completed":
+				statuses = []string{st}
+			default:
+				return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "status", "invalid")
+			}
+		}
+		items := []fiber.Map{}
+		err := WithTenantTx(c, a, func(tx pgx.Tx) error {
+			rows, err := tx.Query(c.Context(), `
+SELECT r.id::text, r.booking_id::text, r.status, r.kind, r.initiator, r.amount_minor, r.currency, r.percent, r.explanation, r.reason,
+       r.requested_at, r.decided_at, r.rejection_reason, r.completed_at
+FROM refunds r JOIN bookings b ON b.id = r.booking_id AND b.organization_id = r.organization_id
+WHERE b.venue_id = $1 AND r.status = ANY ($2)
+ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var id, bookingID, status, kind, initiator, cur, explanation, reason string
+				var amount int64
+				var percent int
+				var requested time.Time
+				var decided, completed *time.Time
+				var rejection *string
+				if err := rows.Scan(&id, &bookingID, &status, &kind, &initiator, &amount, &cur, &percent, &explanation, &reason, &requested, &decided, &rejection, &completed); err != nil {
+					return err
+				}
+				item := fiber.Map{"refund_id": id, "booking_id": bookingID, "status": status, "kind": kind, "initiator": initiator,
+					"amount": fiber.Map{"amount_minor": amount, "currency": cur}, "percent": percent, "explanation": explanation, "reason": reason,
+					"requested_at": requested.UTC().Format(time.RFC3339)}
+				if decided != nil {
+					item["decided_at"] = decided.UTC().Format(time.RFC3339)
+				}
+				if rejection != nil {
+					item["rejection_reason"] = *rejection
+				}
+				if completed != nil {
+					item["completed_at"] = completed.UTC().Format(time.RFC3339)
+				}
+				items = append(items, item)
+			}
+			return rows.Err()
+		})
+		if err != nil {
+			return err
+		}
+		return c.JSON(fiber.Map{"items": items})
 	})
 
 	writes(app, a, routes)
@@ -72,7 +132,7 @@ func serviceFailure(c fiber.Ctx, err error) error {
 		errors.Is(err, booking.ErrInvalidTransition), errors.Is(err, booking.ErrOutsideCheckInWindow), errors.Is(err, booking.ErrWindowStillOpen),
 		errors.Is(err, booking.ErrNotYetEnded), errors.Is(err, booking.ErrCheckInNotConfigured),
 		errors.Is(err, player.ErrTooManyHolds), errors.Is(err, player.ErrNotCancellable), errors.Is(err, payment.ErrNoCancellationPolicy), errors.Is(err, payment.ErrOverRefund), errors.Is(err, occupancy.ErrSlotUnavailable), errors.Is(err, occupancy.ErrSourceConflict),
-		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, booking.ErrIdempotencyMismatch):
+		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, payment.ErrSelfApproval), errors.Is(err, payment.ErrRefundState), errors.Is(err, booking.ErrIdempotencyMismatch):
 		return writeError(c, fiber.StatusConflict)
 	case errors.Is(err, payment.ErrInvalidInput), errors.Is(err, booking.ErrInvalidInput):
 		return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "request", "invalid")
@@ -203,4 +263,84 @@ func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add("/api/v1/bookings/:id/no-show", bookingGuard("bookings.manage"), lifecycle(func(c fiber.Ctx, tx pgx.Tx, in booking.LifecycleInput) (booking.LifecycleResult, error) {
 		return booking.MarkNoShow(c.Context(), tx, in)
 	}, true))
+	// Refund decisions (slice 22). The function is bookings.manage on the refund's venue; no amount threshold is
+	// enforced (DR-16 is open). The bank reference is stored by the service and never echoed or logged.
+	refundGuard := RequireFunctionFor(a, "bookings.manage", "id", RefundResolver())
+	refundAction := func(parse func(c fiber.Ctx) (string, bool), fn func(c fiber.Ctx, tx pgx.Tx, userID, arg string) error) fiber.Handler {
+		return func(c fiber.Ctx) error {
+			if !idempotencyKey(c) {
+				return nil
+			}
+			arg, ok := parse(c)
+			if !ok {
+				return nil
+			}
+			p, _ := PrincipalOf(c)
+			var id, status string
+			err := WithTenantTx(c, a, func(tx pgx.Tx) error {
+				if err := fn(c, tx, p.UserID, arg); err != nil {
+					return err
+				}
+				return tx.QueryRow(c.Context(), `SELECT id::text, status FROM refunds WHERE id = $1`, c.Params("id")).Scan(&id, &status)
+			})
+			if err != nil {
+				return serviceFailure(c, err)
+			}
+			return c.JSON(fiber.Map{"refund_id": id, "status": status})
+		}
+	}
+	// textField reads one required, trimmed string field of at most max characters from a strict JSON body.
+	textField := func(field string, max int) func(c fiber.Ctx) (string, bool) {
+		return func(c fiber.Ctx) (string, bool) {
+			raw := c.Body()
+			if len(raw) == 0 || len(raw) > maxAuthBody {
+				_ = writeError(c, fiber.StatusBadRequest)
+				return "", false
+			}
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.DisallowUnknownFields()
+			var typed struct {
+				Reason *string `json:"reason"`
+				Ref    *string `json:"transfer_reference"`
+			}
+			if err := dec.Decode(&typed); err != nil {
+				_ = writeError(c, fiber.StatusBadRequest)
+				return "", false
+			}
+			if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+				_ = writeError(c, fiber.StatusBadRequest)
+				return "", false
+			}
+			v := typed.Reason
+			if field == "transfer_reference" {
+				v = typed.Ref
+			}
+			if (field == "reason" && typed.Ref != nil) || (field == "transfer_reference" && typed.Reason != nil) {
+				_ = writeError(c, fiber.StatusBadRequest)
+				return "", false
+			}
+			text := ""
+			if v != nil {
+				text = strings.TrimSpace(*v)
+			}
+			if text == "" || utf8.RuneCountInString(text) > max {
+				_ = writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, field, "invalid")
+				return "", false
+			}
+			return text, true
+		}
+	}
+	add("/api/v1/refunds/:id/approve", refundGuard, refundAction(
+		func(c fiber.Ctx) (string, bool) { var in struct{}; return "", decodeOptional(c, &in) },
+		func(c fiber.Ctx, tx pgx.Tx, user, _ string) error {
+			return payment.ApproveRefund(c.Context(), tx, c.Params("id"), user, a.now())
+		}))
+	add("/api/v1/refunds/:id/reject", refundGuard, refundAction(textField("reason", 500),
+		func(c fiber.Ctx, tx pgx.Tx, user, reason string) error {
+			return payment.RejectRefund(c.Context(), tx, c.Params("id"), user, reason, a.now())
+		}))
+	add("/api/v1/refunds/:id/complete", refundGuard, refundAction(textField("transfer_reference", 200),
+		func(c fiber.Ctx, tx pgx.Tx, user, ref string) error {
+			return payment.CompleteRefund(c.Context(), tx, c.Params("id"), user, ref, a.now())
+		}))
 }
