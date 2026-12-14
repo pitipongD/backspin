@@ -7,3 +7,4 @@
 - **Extension 19 (2026-12-24):** slice 18, staff routes behind the function guard, see `2026-12-24-phase-1-slice-18-waiver-extension.md`.
 - **Extension 20 (2026-12-25):** slice 19, player read access and the customer database role, see `2026-12-25-phase-1-slice-19-waiver-extension.md`.
 - **Extension 21 (2026-12-26):** slice 20, player writes (hold, payment intent, slip), see `2026-12-26-phase-1-slice-20-waiver-extension.md`.
+- **Extension 22 (2026-12-27):** slice 21, player cancels a booking, see `2026-12-27-phase-1-slice-21-waiver-extension.md`.

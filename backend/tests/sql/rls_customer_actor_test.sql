@@ -16,14 +16,17 @@ INSERT INTO court_occupancy (id, court_id, organization_id, source_type, source_
   ('a8000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'booking', 'a6000000-0000-0000-0000-000000000001', tstzrange('2026-12-20 03:00+00', '2026-12-20 04:00+00'), now() + interval '1 day'),
   ('a8000000-0000-0000-0000-000000000002', 'a2000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'booking', 'a6000000-0000-0000-0000-000000000002', tstzrange('2026-12-20 05:00+00', '2026-12-20 06:00+00'), now() + interval '1 day');
 INSERT INTO payment_intents (id, organization_id, booking_id, method, amount_minor, currency, status) VALUES
-  ('a7000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a6000000-0000-0000-0000-000000000001', 'bank_transfer_slip', 30000, 'THB', 'created'),
-  ('a7000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'a6000000-0000-0000-0000-000000000002', 'bank_transfer_slip', 30000, 'THB', 'created');
+  ('a7000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a6000000-0000-0000-0000-000000000001', 'bank_transfer_slip', 30000, 'THB', 'succeeded'),
+  ('a7000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'a6000000-0000-0000-0000-000000000002', 'bank_transfer_slip', 30000, 'THB', 'succeeded');
 INSERT INTO booking_events (id, booking_id, organization_id, from_status, to_status, reason) VALUES
   ('a9000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'held', 'awaiting_payment', 't'),
   ('a9000000-0000-0000-0000-000000000002', 'a6000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'held', 'awaiting_payment', 't');
 INSERT INTO idempotency_keys (id, organization_id, scope, actor_id, key_hash, request_hash, expires_at) VALUES
   ('aa000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'booking.create', 'd0000000-0000-0000-0000-000000000001', 'k1', 'r', now() + interval '1 day'),
   ('aa000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'booking.create', 'd0000000-0000-0000-0000-000000000002', 'k2', 'r', now() + interval '1 day');
+
+INSERT INTO refunds (id, organization_id, payment_id, booking_id, kind, initiator, status, amount_minor, currency, percent, explanation, reason, requested_by) VALUES
+  ('ab000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'a7000000-0000-0000-0000-000000000002', 'a6000000-0000-0000-0000-000000000002', 'cancellation', 'customer', 'requested', 100, 'THB', 50, 'seed', 'seed', 'd0000000-0000-0000-0000-000000000002');
 
 SET LOCAL ROLE backspin_app;
 SET LOCAL app.org_ids = '{11111111-1111-1111-1111-111111111111}';
@@ -55,7 +58,7 @@ DECLARE n int;
 BEGIN
   UPDATE bookings SET reschedule_count = reschedule_count WHERE id = 'a6000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'own booking update: % rows', n; END IF;
-  UPDATE payment_intents SET status = 'created' WHERE id = 'a7000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT;
+  UPDATE payment_intents SET status = status WHERE id = 'a7000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'own intent update: % rows', n; END IF;
   UPDATE court_occupancy SET hold_expires_at = now() + interval '2 days' WHERE id = 'a8000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'own occupancy update: % rows', n; END IF;
@@ -64,7 +67,7 @@ BEGIN
 
   UPDATE bookings SET reschedule_count = reschedule_count WHERE id = 'a6000000-0000-0000-0000-000000000002'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 0 THEN RAISE EXCEPTION 'another player''s booking updated: % rows', n; END IF;
-  UPDATE payment_intents SET status = 'created' WHERE id = 'a7000000-0000-0000-0000-000000000002'; GET DIAGNOSTICS n = ROW_COUNT;
+  UPDATE payment_intents SET status = status WHERE id = 'a7000000-0000-0000-0000-000000000002'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 0 THEN RAISE EXCEPTION 'another player''s intent updated: % rows', n; END IF;
   UPDATE court_occupancy SET hold_expires_at = now() WHERE id = 'a8000000-0000-0000-0000-000000000002'; GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 0 THEN RAISE EXCEPTION 'another player''s occupancy updated: % rows', n; END IF;
@@ -111,6 +114,98 @@ BEGIN
     VALUES ('11111111-1111-1111-1111-111111111111', 'booking.create', 'd0000000-0000-0000-0000-000000000001', 'own', 'r', now() + interval '1 day');
 END $$;
 
+-- 3b. Slice 21: what cancelling needs. Refunds: readable for own bookings; insertable only as a requested customer
+--     cancellation refund of an own booking requested by the caller; never updated or deleted. Audit events:
+--     insertable only for the caller's own cancel and refund request; never read, updated or deleted.
+DO $$
+DECLARE n int;
+BEGIN
+  INSERT INTO refunds (id, organization_id, payment_id, booking_id, kind, initiator, status, amount_minor, currency, percent, explanation, reason, requested_by)
+    VALUES ('ab000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001',
+            'cancellation', 'customer', 'requested', 100, 'THB', 50, 'own', 'own', 'd0000000-0000-0000-0000-000000000001');
+  SELECT count(*) INTO n FROM refunds;
+  IF n <> 1 THEN RAISE EXCEPTION 'refund reads must show only own bookings: % rows', n; END IF;
+  n := 0;
+  BEGIN UPDATE refunds SET explanation = 'x' WHERE id = 'ab000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT; EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+  IF n <> 0 THEN RAISE EXCEPTION 'own refund updated in actor mode: % rows', n; END IF;
+  n := 0;
+  BEGIN DELETE FROM refunds WHERE id = 'ab000000-0000-0000-0000-000000000001'; GET DIAGNOSTICS n = ROW_COUNT; EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+  IF n <> 0 THEN RAISE EXCEPTION 'own refund deleted in actor mode: % rows', n; END IF;
+  n := 0;
+  BEGIN UPDATE refunds SET explanation = 'x' WHERE id = 'ab000000-0000-0000-0000-000000000002'; GET DIAGNOSTICS n = ROW_COUNT; EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+  IF n <> 0 THEN RAISE EXCEPTION 'another player''s refund updated: % rows', n; END IF;
+END $$;
+
+-- each forged refund is refused (payment a7..02 is user 2's, so these also fail the own-booking rule)
+DO $$
+DECLARE
+  forged text[][] := ARRAY[
+    -- payment, booking, kind, initiator, status, requested_by
+    ARRAY['a7000000-0000-0000-0000-000000000002', 'a6000000-0000-0000-0000-000000000002', 'cancellation', 'customer', 'requested', 'd0000000-0000-0000-0000-000000000001'],
+    ARRAY['a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001', 'cancellation', 'venue',    'requested', 'd0000000-0000-0000-0000-000000000001'],
+    ARRAY['a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001', 'cancellation', 'system',   'requested', 'd0000000-0000-0000-0000-000000000001'],
+    ARRAY['a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001', 'late_payment', 'customer', 'requested', 'd0000000-0000-0000-0000-000000000001'],
+    ARRAY['a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001', 'cancellation', 'customer', 'requested', 'd0000000-0000-0000-0000-000000000002'],
+    -- the caller's own (lockable) payment but another player's booking: only the policy can refuse this
+    ARRAY['a7000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000002', 'cancellation', 'customer', 'requested', 'd0000000-0000-0000-0000-000000000001']];
+  r text[];
+  done boolean;
+BEGIN
+  FOREACH r SLICE 1 IN ARRAY forged LOOP
+    -- refused by the policy, or by the refund guard, whose FOR UPDATE on another player's payment finds no row
+    done := false;
+    BEGIN
+      INSERT INTO refunds (organization_id, payment_id, booking_id, kind, initiator, status, amount_minor, currency, percent, explanation, reason, requested_by)
+        VALUES ('11111111-1111-1111-1111-111111111111', r[1]::uuid, r[2]::uuid, r[3], r[4], r[5], 1, 'THB', 1, 'forged', 'forged', r[6]::uuid);
+      done := true;
+    EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL; END;
+    IF done THEN RAISE EXCEPTION 'a forged refund was inserted: %', r; END IF;
+  END LOOP;
+END $$;
+
+DO $$
+DECLARE n int;
+BEGIN
+  INSERT INTO audit_events (organization_id, actor_type, actor_id, action, target_type, target_id, reason, correlation_id)
+    VALUES ('11111111-1111-1111-1111-111111111111', 'user', 'd0000000-0000-0000-0000-000000000001', 'booking.cancel', 'booking', 'a6000000-0000-0000-0000-000000000001', 'own', 'c1');
+  INSERT INTO audit_events (organization_id, actor_type, actor_id, action, target_type, target_id, reason, correlation_id)
+    VALUES ('11111111-1111-1111-1111-111111111111', 'user', 'd0000000-0000-0000-0000-000000000001', 'refund.request', 'refund', 'ab000000-0000-0000-0000-000000000001', 'own', 'c2');
+  SELECT count(*) INTO n FROM audit_events;
+  IF n <> 0 THEN RAISE EXCEPTION 'audit events are readable in actor mode: % rows', n; END IF;
+  n := 0;
+  BEGIN UPDATE audit_events SET reason = 'x'; GET DIAGNOSTICS n = ROW_COUNT; EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+  IF n <> 0 THEN RAISE EXCEPTION 'audit events updated in actor mode: % rows', n; END IF;
+  n := 0;
+  BEGIN DELETE FROM audit_events; GET DIAGNOSTICS n = ROW_COUNT; EXCEPTION WHEN insufficient_privilege THEN n := 0; END;
+  IF n <> 0 THEN RAISE EXCEPTION 'audit events deleted in actor mode: % rows', n; END IF;
+END $$;
+
+DO $$
+DECLARE
+  forged text[][] := ARRAY[
+    -- actor_type, actor_id, action, target_type, target_id
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000001', 'booking.cancel',   'booking', 'a6000000-0000-0000-0000-000000000002'],
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000002', 'booking.cancel',   'booking', 'a6000000-0000-0000-0000-000000000001'],
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000001', 'booking.complete', 'booking', 'a6000000-0000-0000-0000-000000000001'],
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000001', 'booking.cancel',   'refund',  'a6000000-0000-0000-0000-000000000001'],
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000001', 'refund.request',   'refund',  'ab000000-0000-0000-0000-000000000002'],
+    ARRAY['user',   'd0000000-0000-0000-0000-000000000001', 'refund.request',   'booking', 'a6000000-0000-0000-0000-000000000001']];
+  r text[];
+BEGIN
+  FOREACH r SLICE 1 IN ARRAY forged LOOP
+    BEGIN
+      INSERT INTO audit_events (organization_id, actor_type, actor_id, action, target_type, target_id, reason, correlation_id)
+        VALUES ('11111111-1111-1111-1111-111111111111', r[1], r[2]::uuid, r[3], r[4], r[5]::uuid, 'forged', 'cf');
+      RAISE EXCEPTION 'a forged audit event was inserted: %', r;
+    EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  END LOOP;
+  BEGIN
+    INSERT INTO audit_events (organization_id, actor_type, action, target_type, target_id, reason, correlation_id)
+      VALUES ('11111111-1111-1111-1111-111111111111', 'system', 'booking.cancel', 'booking', 'a6000000-0000-0000-0000-000000000001', 'forged', 'cf');
+    RAISE EXCEPTION 'a system audit event was inserted in actor mode';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+
 -- 4. Reads the services need stay organization-wide in actor mode (overlap and duplicate-slip checks); the tables a
 --    player flow never reads show nothing.
 DO $$ BEGIN
@@ -125,8 +220,9 @@ END $$;
 RESET ROLE;
 DO $$
 DECLARE
-  deny_all text[] := ARRAY['audit_events', 'booking_reschedules', 'court_blackouts', 'ledger_accounts', 'ledger_entries', 'ledger_transactions',
-                           'memberships', 'payment_exceptions', 'refunds'];
+  deny_all text[] := ARRAY['booking_reschedules', 'court_blackouts', 'ledger_accounts', 'ledger_entries', 'ledger_transactions',
+                           'memberships', 'payment_exceptions'];
+  own_scoped text[] := ARRAY['audit_events', 'refunds'];
   deny_writes text[] := ARRAY['cancellation_policies', 'court_operating_hours', 'courts', 'organizations', 'price_rules', 'venue_policies', 'venues'];
   own_writes text[] := ARRAY['booking_events', 'bookings', 'court_occupancy', 'idempotency_keys', 'payment_intents'];
   t text;
@@ -134,13 +230,16 @@ DECLARE
 BEGIN
   FOR t IN SELECT c.relname FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
            WHERE s.nspname = 'public' AND c.relkind = 'r' AND c.relrowsecurity ORDER BY 1 LOOP
-    IF t <> ALL (deny_all) AND t <> ALL (deny_writes) AND t <> ALL (own_writes) THEN
+    IF t <> ALL (deny_all) AND t <> ALL (own_scoped) AND t <> ALL (deny_writes) AND t <> ALL (own_writes) THEN
       RAISE EXCEPTION 'table % has row-level security but no actor-mode classification', t;
     END IF;
     SELECT count(*) INTO n FROM pg_policy p WHERE p.polrelid = format('public.%I', t)::regclass AND NOT p.polpermissive AND p.polname LIKE '%\_customer\_actor%';
     IF n = 0 THEN RAISE EXCEPTION 'table % has no restrictive actor-mode policy', t; END IF;
     IF t = ANY (deny_all) AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = format('public.%I', t)::regclass AND NOT p.polpermissive AND p.polcmd = '*') THEN
       RAISE EXCEPTION 'table % must be denied for every command in actor mode', t;
+    END IF;
+    IF t = ANY (own_scoped) AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = format('public.%I', t)::regclass AND NOT p.polpermissive AND p.polcmd = '*') THEN
+      RAISE EXCEPTION 'table % must have per-command actor-mode policies, not a blanket one', t;
     END IF;
   END LOOP;
 END $$;

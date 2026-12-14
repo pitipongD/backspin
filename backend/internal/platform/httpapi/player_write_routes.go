@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -69,6 +71,40 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 			return serviceFailure(c, err)
 		}
 		return c.Status(fiber.StatusCreated).JSON(intentJSON(intent))
+	})
+
+	// Cancels the caller's own booking. Anyone else's booking, an unknown id and the venue's staff all get the same 404:
+	// staff cancellation is a different route and initiator.
+	add("/api/v1/bookings/:id/cancel", func(c fiber.Ctx) error {
+		if !idempotencyKey(c) {
+			return nil
+		}
+		var in struct {
+			Reason *string `json:"reason"`
+		}
+		if !decodeBody(c, &in) {
+			return nil
+		}
+		reason := ""
+		if in.Reason != nil {
+			reason = *in.Reason
+		}
+		if strings.TrimSpace(reason) == "" || utf8.RuneCountInString(strings.TrimSpace(reason)) > 500 {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "invalid")
+		}
+		p, _ := PrincipalOf(c)
+		res, err := a.Player.Cancel(c.Context(), p.UserID, c.Params("id"), reason)
+		if err != nil {
+			return serviceFailure(c, err)
+		}
+		out := fiber.Map{"booking_status": string(res.BookingStatus)}
+		if res.RefundID != "" {
+			out["refund_id"] = res.RefundID
+		}
+		if r := res.Refund; r != nil {
+			out["refund"] = fiber.Map{"amount": fiber.Map{"amount_minor": r.AmountMinor, "currency": "THB"}, "percent": r.Percent, "tier": r.Tier, "explanation": r.Explanation}
+		}
+		return c.JSON(out)
 	})
 
 	add("/api/v1/payment-intents/:id/slip", func(c fiber.Ctx) error {

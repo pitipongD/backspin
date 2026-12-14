@@ -11,13 +11,16 @@ package player
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/refund"
 )
 
 var (
@@ -26,9 +29,14 @@ var (
 	ErrNotFound = errors.New("player: not found")
 	// ErrTooManyHolds: the player already has the maximum number of active holds.
 	ErrTooManyHolds = errors.New("player: too many active holds")
+	// ErrNotCancellable: the booking has started, or is in a state a player cannot cancel from.
+	ErrNotCancellable = errors.New("player: booking can no longer be cancelled")
 )
 
-const maxSlipRefLength = 200
+const (
+	maxSlipRefLength = 200
+	maxReasonLength  = 500
+)
 
 // Service holds the dependencies. MaxActiveHolds is the cap of active holds per player across all venues.
 type Service struct {
@@ -146,4 +154,40 @@ func one(ctx context.Context, tx pgx.Tx, id string, dst *string, query string) e
 		return ErrNotFound
 	}
 	return err
+}
+
+// Cancel cancels the caller's own booking (slice 21). An unpaid booking is released; a paid one gets the refund
+// request its own policy snapshot prescribes (initiator customer, status requested, for staff to decide). A booking
+// that has started cannot be cancelled; a booking that is already cancelled returns the first result again.
+func (s *Service) Cancel(ctx context.Context, userID, bookingID, reason string) (payment.CancelResult, error) {
+	var org string
+	err := s.Pool.WithCustomerTx(ctx, userID, func(tx pgx.Tx) error {
+		return one(ctx, tx, bookingID, &org, `SELECT organization_id::text FROM bookings WHERE id = $1`)
+	})
+	if err != nil {
+		return payment.CancelResult{}, err
+	}
+	if n := utf8.RuneCountInString(strings.TrimSpace(reason)); n == 0 || n > maxReasonLength {
+		return payment.CancelResult{}, payment.ErrInvalidInput
+	}
+	var res payment.CancelResult
+	err = s.Pool.WithActorTx(ctx, database.TenantContext{UserID: userID, OrgIDs: []string{org}}, database.ActorCustomer, func(tx pgx.Tx) error {
+		now := s.Now()
+		b, err := booking.Load(ctx, tx, bookingID)
+		if err != nil {
+			return err
+		}
+		switch b.Status {
+		case booking.Cancelled:
+		case booking.Held, booking.AwaitingPayment, booking.Confirmed:
+			if !b.Start.After(now) {
+				return ErrNotCancellable
+			}
+		default:
+			return ErrNotCancellable
+		}
+		res, err = payment.CancelBooking(ctx, tx, payment.CancelInput{BookingID: bookingID, ActorID: userID, Reason: reason, Initiator: refund.Customer, Now: now})
+		return err
+	})
+	return res, err
 }

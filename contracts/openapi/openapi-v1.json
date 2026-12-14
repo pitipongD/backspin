@@ -122,7 +122,7 @@
       "post": {
         "operationId": "cancelBooking",
         "summary": "Cancel a booking; a paid one gets a policy-based refund request",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -171,6 +171,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -182,7 +185,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Cancels the signed-in player's own booking; anyone else's booking, an unknown id and venue staff all get 404. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). The reason is 1 to 500 characters. Staff cancellation is a separate, later route."
       }
     },
     "/bookings/{id}/reschedule": {
