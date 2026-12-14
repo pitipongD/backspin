@@ -8,7 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
+	"backspin/backend/internal/player"
 	"backspin/backend/internal/report"
 )
 
@@ -64,13 +66,19 @@ func idempotencyKey(c fiber.Ctx) bool {
 // generic 500 path.
 func serviceFailure(c fiber.Ctx, err error) error {
 	switch {
-	case errors.Is(err, payment.ErrNotFound), errors.Is(err, booking.ErrNotFound):
+	case errors.Is(err, payment.ErrNotFound), errors.Is(err, booking.ErrNotFound), errors.Is(err, player.ErrNotFound), errors.Is(err, occupancy.ErrCourtNotBookable):
 		return writeError(c, fiber.StatusNotFound)
 	case errors.Is(err, payment.ErrNotPending), errors.Is(err, payment.ErrHoldExpired), errors.Is(err, payment.ErrBookingNotPayable),
 		errors.Is(err, booking.ErrInvalidTransition), errors.Is(err, booking.ErrOutsideCheckInWindow), errors.Is(err, booking.ErrWindowStillOpen),
-		errors.Is(err, booking.ErrNotYetEnded), errors.Is(err, booking.ErrCheckInNotConfigured):
+		errors.Is(err, booking.ErrNotYetEnded), errors.Is(err, booking.ErrCheckInNotConfigured),
+		errors.Is(err, player.ErrTooManyHolds), errors.Is(err, occupancy.ErrSlotUnavailable), errors.Is(err, occupancy.ErrSourceConflict),
+		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, booking.ErrIdempotencyMismatch):
 		return writeError(c, fiber.StatusConflict)
 	case errors.Is(err, payment.ErrInvalidInput), errors.Is(err, booking.ErrInvalidInput):
+		return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "request", "invalid")
+	}
+	var policy *occupancy.PolicyError
+	if errors.As(err, &policy) {
 		return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "request", "invalid")
 	}
 	return err

@@ -192,3 +192,73 @@ func TestWithCustomerTx_RollsBackOnError(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// Slice 20: WithActorTx is a tenant transaction with app.actor = 'customer' set for its length only.
+
+func TestWithActorTx_SetsTheActorOnlyInsideTheTransaction(t *testing.T) {
+	app := customerWorld(t)
+	ctx := context.Background()
+	tc := TenantContext{UserID: custUserA, OrgIDs: []string{orgA}}
+	var inside, user string
+	if err := app.WithActorTx(ctx, tc, "customer", func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT current_setting('app.actor', true), current_setting('app.user_id', true)").Scan(&inside, &user)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if inside != "customer" || user != custUserA {
+		t.Fatalf("inside: actor %q user %q", inside, user)
+	}
+	for i := 0; i < 20; i++ { // pooled connections must not carry the actor to the next transaction
+		var after string
+		if err := app.WithTenantTx(ctx, tc, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT COALESCE(current_setting('app.actor', true), '')").Scan(&after)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if after != "" {
+			t.Fatalf("round %d: the actor %q leaked into a later transaction", i, after)
+		}
+	}
+}
+
+func TestWithActorTx_RejectsOtherActorsAndMissingUser(t *testing.T) {
+	app := customerWorld(t)
+	for name, c := range map[string]struct {
+		actor string
+		tc    TenantContext
+	}{
+		"staff":        {"staff", TenantContext{UserID: custUserA, OrgIDs: []string{orgA}}},
+		"empty":        {"", TenantContext{UserID: custUserA, OrgIDs: []string{orgA}}},
+		"injection":    {"customer'; --", TenantContext{UserID: custUserA, OrgIDs: []string{orgA}}},
+		"no user":      {"customer", TenantContext{OrgIDs: []string{orgA}}},
+		"bad user":     {"customer", TenantContext{UserID: "x", OrgIDs: []string{orgA}}},
+		"bad org":      {"customer", TenantContext{UserID: custUserA, OrgIDs: []string{"x"}}},
+		"no org given": {"customer", TenantContext{UserID: custUserA}},
+	} {
+		called := false
+		err := app.WithActorTx(context.Background(), c.tc, c.actor, func(tx pgx.Tx) error { called = true; return nil })
+		if err == nil || called {
+			t.Errorf("%s: err=%v called=%v", name, err, called)
+		}
+	}
+}
+
+func TestWithActorTx_ConfinesWritesToTheCallersBookings(t *testing.T) {
+	app := customerWorld(t)
+	ctx := context.Background()
+	tc := TenantContext{UserID: custUserA, OrgIDs: []string{orgA}}
+	var own, other int64
+	err := app.WithActorTx(ctx, tc, "customer", func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE bookings SET reschedule_count = reschedule_count WHERE id = $1", custBookA)
+		if err != nil {
+			return err
+		}
+		own = tag.RowsAffected()
+		tag, err = tx.Exec(ctx, "UPDATE bookings SET reschedule_count = reschedule_count WHERE id = $1", custBookB)
+		other = tag.RowsAffected()
+		return err
+	})
+	if err != nil || own != 1 || other != 0 {
+		t.Fatalf("own %d other %d err %v", own, other, err)
+	}
+}

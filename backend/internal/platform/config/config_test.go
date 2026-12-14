@@ -66,3 +66,19 @@ func TestConfigNeverPrintsTheDatabaseURL(t *testing.T) {
 		}
 	}
 }
+
+func TestPlayerMaxActiveHolds(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"DATABASE_URL": testURL}))
+	if err != nil || cfg.PlayerMaxActiveHolds != 3 {
+		t.Fatalf("default: %v %d", err, cfg.PlayerMaxActiveHolds)
+	}
+	cfg, err = Load(env(map[string]string{"DATABASE_URL": testURL, "PLAYER_MAX_ACTIVE_HOLDS": " 5 "}))
+	if err != nil || cfg.PlayerMaxActiveHolds != 5 {
+		t.Fatalf("override: %v %d", err, cfg.PlayerMaxActiveHolds)
+	}
+	for _, bad := range []string{"0", "21", "-1", "three", "2.5", "1e1"} {
+		if _, err := Load(env(map[string]string{"DATABASE_URL": testURL, "PLAYER_MAX_ACTIVE_HOLDS": bad})); err == nil {
+			t.Errorf("PLAYER_MAX_ACTIVE_HOLDS=%q was accepted", bad)
+		}
+	}
+}

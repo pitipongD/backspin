@@ -15,7 +15,7 @@
       "post": {
         "operationId": "createBookingHold",
         "summary": "Hold a court for an interval and return the booking with its server-side quote",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -51,6 +51,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -62,7 +65,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Holds a court interval for the signed-in player; the user is the caller, never a request field. At most the configured number of active holds per player (default 3) across all venues, otherwise 409. A court that is not public is 404."
       }
     },
     "/bookings/{id}": {
@@ -462,7 +466,7 @@
       "post": {
         "operationId": "createPaymentIntent",
         "summary": "Create the payment intent for a held booking",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -498,6 +502,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -509,14 +516,15 @@
               }
             }
           }
-        }
+        },
+        "description": "Creates (or returns the active) payment intent of the caller's own booking; anyone else's booking is 404."
       }
     },
     "/payment-intents/{id}/slip": {
       "post": {
         "operationId": "submitSlip",
         "summary": "Attach a bank transfer slip reference and hash to a payment intent",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -565,6 +573,9 @@
           },
           "default": {
             "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
           }
         },
         "requestBody": {
@@ -576,7 +587,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Attaches a slip to the intent of the caller's own booking; anyone else's intent is 404."
       }
     },
     "/payments/{id}/verify": {

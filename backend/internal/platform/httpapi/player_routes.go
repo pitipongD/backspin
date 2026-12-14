@@ -25,27 +25,32 @@ func WithCustomerTx(c fiber.Ctx, a *AuthOptions, fn func(tx pgx.Tx) error) error
 	return a.Pool.WithCustomerTx(c.Context(), p.UserID, fn)
 }
 
-// playerBookingJSON is the contract's Booking as a player sees it: no user, organization or hold fields. The hold
-// expiry is not readable by the customer role (it lives in occupancy rows, whose source ids stay hidden).
+// playerBooking is the contract's Booking as a player sees it: no user or organization. The hold expiry is the
+// display copy on the booking row (migration 0021); occupancy rows, whose source ids stay hidden, are not read.
 type playerBooking struct {
 	ID, CourtID, Status string
 	Start, End          time.Time
 	TotalMinor          int64
 	Currency            string
+	HoldExpiresAt       *time.Time
 }
 
 func (b playerBooking) json() fiber.Map {
-	return fiber.Map{
+	out := fiber.Map{
 		"id": b.ID, "court_id": b.CourtID, "status": b.Status,
 		"starts_at": b.Start.UTC().Format(time.RFC3339), "ends_at": b.End.UTC().Format(time.RFC3339),
 		"total": fiber.Map{"amount_minor": b.TotalMinor, "currency": b.Currency},
 	}
+	if b.HoldExpiresAt != nil {
+		out["hold_expires_at"] = b.HoldExpiresAt.UTC().Format(time.RFC3339)
+	}
+	return out
 }
 
-const playerBookingColumns = `id::text, court_id::text, status, starts_at, ends_at, price_total_minor, currency`
+const playerBookingColumns = `id::text, court_id::text, status, starts_at, ends_at, price_total_minor, currency, hold_expires_at`
 
 func scanPlayerBooking(row pgx.Row) (b playerBooking, err error) {
-	err = row.Scan(&b.ID, &b.CourtID, &b.Status, &b.Start, &b.End, &b.TotalMinor, &b.Currency)
+	err = row.Scan(&b.ID, &b.CourtID, &b.Status, &b.Start, &b.End, &b.TotalMinor, &b.Currency, &b.HoldExpiresAt)
 	return
 }
 

@@ -21,6 +21,7 @@ import (
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/identity"
 	"backspin/backend/internal/platform/httpapi"
+	"backspin/backend/internal/player"
 )
 
 type obj = map[string]any
@@ -239,7 +240,7 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 		t.Fatal(err)
 	}
 	// The auth routes need a pool only when a request arrives; registering them does not touch it.
-	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink}})
+	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink, Player: &player.Service{}}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
 		if r.Method == "GET" || r.Method == "POST" {

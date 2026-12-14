@@ -110,6 +110,15 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 	}
 	policy, _ := json.Marshal(policySnapshot{SlotMinutes: slot, BufferMinutes: buffer, HoldTTLSeconds: ttl, BookingHorizonDays: horizon, Cancellation: cancel})
 
+	// The booking row comes first: it is the owner's proof for the occupancy row (the actor-mode policies of
+	// migration 0021 admit an occupancy write only for a booking of the caller) and matches the lock order of
+	// ADR-014 (booking, then occupancy). The hold expiry copy is filled in once the hold exists.
+	if _, err := tx.Exec(ctx, `
+INSERT INTO bookings (id, user_id, organization_id, venue_id, court_id, starts_at, ends_at, timezone, status, quote_snapshot, policy_snapshot, price_total_minor, currency)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'held', $9, $10, $11, $12)`,
+		bookingID, in.UserID, org, venue, in.CourtID, in.Start.UTC(), in.End.UTC(), tzName, quote, policy, total, currency); err != nil {
+		return Booking{}, err
+	}
 	h, err := occupancy.CreateHold(ctx, tx, occupancy.HoldInput{CourtID: in.CourtID, SourceID: bookingID, Start: in.Start, End: in.End, Now: in.Now})
 	if err != nil {
 		return Booking{}, err
@@ -117,10 +126,7 @@ ON CONFLICT (scope, actor_id, key_hash) DO NOTHING RETURNING id::text`,
 	if err := markExpired(ctx, tx, h.ExpiredSourceIDs, in.Now); err != nil {
 		return Booking{}, err
 	}
-	if _, err := tx.Exec(ctx, `
-INSERT INTO bookings (id, user_id, organization_id, venue_id, court_id, starts_at, ends_at, timezone, status, quote_snapshot, policy_snapshot, price_total_minor, currency)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'held', $9, $10, $11, $12)`,
-		bookingID, in.UserID, org, venue, in.CourtID, in.Start.UTC(), in.End.UTC(), tzName, quote, policy, total, currency); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE bookings SET hold_expires_at = $2 WHERE id = $1`, bookingID, h.ExpiresAt); err != nil {
 		return Booking{}, err
 	}
 	if err := event(ctx, tx, bookingID, org, Draft, Held, nil, "hold created", in.Now); err != nil {
@@ -183,7 +189,9 @@ func ConfirmPaid(ctx context.Context, tx pgx.Tx, bookingID string, verifier *str
 }
 
 func apply(ctx context.Context, tx pgx.Tx, b Booking, to Status, actor *string, reason string, now time.Time) error {
-	if _, err := tx.Exec(ctx, `UPDATE bookings SET status = $2 WHERE id = $1`, b.ID, string(to)); err != nil {
+	// The hold expiry copy lives only while the booking is held or awaiting payment.
+	if _, err := tx.Exec(ctx, `UPDATE bookings SET status = $2,
+  hold_expires_at = CASE WHEN $2 IN ('held', 'awaiting_payment') THEN hold_expires_at END WHERE id = $1`, b.ID, string(to)); err != nil {
 		return err
 	}
 	if err := event(ctx, tx, b.ID, b.OrganizationID, b.Status, to, actor, reason, now); err != nil {

@@ -54,5 +54,8 @@ _Historical: this describes the position before acceptance; `SYSTEM_ARCHITECTURE
 - Maximum retry/backoff when a blackout application races with new holds.
 - Behaviour for multi-court bookings (not in launch scope).
 
+## Implementation note: booking row before hold, hold expiry copy (slice 20, 2026-12-26)
+`booking.Create` now inserts the booking row first and then takes the hold (booking, court, occupancy: the order of this ADR), because the actor-mode policy for occupancy admits a write only for a booking of the caller (ADR-013 note). `bookings.hold_expires_at` is a display copy of the hold expiry for the booking's owner; occupancy stays the source of truth for blocking. In actor mode a transaction cannot delete another player's expired hold; the player service clears expired holds in a separate system transaction first, and a hold that expires in between ends as `ErrSlotUnavailable` (409), the caller retries.
+
 ## Approval
 Approver: product owner (name to be recorded) Date: 2026-11-30 Decision: Accepted as drafted, no changes. Open points listed above remain to be resolved during schema review.

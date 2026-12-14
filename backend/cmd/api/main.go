@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -14,6 +15,7 @@ import (
 	"backspin/backend/internal/platform/config"
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/httpapi"
+	"backspin/backend/internal/player"
 )
 
 func main() {
@@ -43,6 +45,7 @@ func run(logger *slog.Logger) error {
 		defer db.Close()
 		readiness = append(readiness, httpapi.ReadinessCheck{Name: "database", Check: db.Ping})
 		auth = &httpapi.AuthOptions{Pool: db, Identity: identity.DefaultConfig()}
+		auth.Player = &player.Service{Pool: db, MaxActiveHolds: cfg.PlayerMaxActiveHolds, Now: time.Now}
 		// Only a local or test process has a verification channel today; elsewhere sign-in works but the register
 		// routes are not registered until a real channel exists.
 		if sink, err := identity.NewLocalSink(cfg.AppEnv); err == nil {

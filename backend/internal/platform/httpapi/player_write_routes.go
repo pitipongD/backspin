@@ -1,0 +1,103 @@
+package httpapi
+
+import (
+	"regexp"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+
+	"backspin/backend/internal/payment"
+)
+
+var slipHashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// registerPlayerWriteRoutes adds the player write routes (slice 20). They exist only when the server was given a
+// player service. The user of every call is the authenticated principal; no request field names a user.
+func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
+	add := func(path string, h fiber.Handler) {
+		routes["POST "+path] = true
+		app.Post(path, Authenticator(a), h)
+	}
+
+	add("/api/v1/booking-holds", func(c fiber.Ctx) error {
+		if !idempotencyKey(c) {
+			return nil
+		}
+		var in struct {
+			CourtID  string `json:"court_id"`
+			StartsAt string `json:"starts_at"`
+			EndsAt   string `json:"ends_at"`
+		}
+		if !decodeBody(c, &in) {
+			return nil
+		}
+		if in.CourtID == "" {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "court_id", "required")
+		}
+		start, err := time.Parse(time.RFC3339, in.StartsAt)
+		if err != nil {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "starts_at", "invalid")
+		}
+		end, err := time.Parse(time.RFC3339, in.EndsAt)
+		if err != nil {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "ends_at", "invalid")
+		}
+		p, _ := PrincipalOf(c)
+		b, err := a.Player.Hold(c.Context(), p.UserID, c.Get("Idempotency-Key"), in.CourtID, start, end)
+		if err != nil {
+			return serviceFailure(c, err)
+		}
+		return c.Status(fiber.StatusCreated).JSON(fiber.Map{"booking": bookingJSON(b)})
+	})
+
+	add("/api/v1/payment-intents", func(c fiber.Ctx) error {
+		if !idempotencyKey(c) {
+			return nil
+		}
+		var in struct {
+			BookingID string `json:"booking_id"`
+		}
+		if !decodeBody(c, &in) {
+			return nil
+		}
+		if in.BookingID == "" {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "booking_id", "required")
+		}
+		p, _ := PrincipalOf(c)
+		intent, err := a.Player.CreateIntent(c.Context(), p.UserID, in.BookingID)
+		if err != nil {
+			return serviceFailure(c, err)
+		}
+		return c.Status(fiber.StatusCreated).JSON(intentJSON(intent))
+	})
+
+	add("/api/v1/payment-intents/:id/slip", func(c fiber.Ctx) error {
+		if !idempotencyKey(c) {
+			return nil
+		}
+		var in struct {
+			SlipReference string `json:"slip_reference"`
+			SlipSHA256    string `json:"slip_sha256"`
+		}
+		if !decodeBody(c, &in) {
+			return nil
+		}
+		if in.SlipReference == "" {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "slip_reference", "required")
+		}
+		if !slipHashPattern.MatchString(in.SlipSHA256) {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "slip_sha256", "invalid")
+		}
+		p, _ := PrincipalOf(c)
+		intent, err := a.Player.SubmitSlip(c.Context(), p.UserID, c.Params("id"), in.SlipReference, in.SlipSHA256)
+		if err != nil {
+			return serviceFailure(c, err)
+		}
+		return c.JSON(intentJSON(intent))
+	})
+}
+
+// intentJSON is the contract's PaymentIntent: no organization, slip or verifier fields.
+func intentJSON(i payment.Intent) fiber.Map {
+	return fiber.Map{"id": i.ID, "booking_id": i.BookingID, "amount": fiber.Map{"amount_minor": i.AmountMinor, "currency": i.Currency}, "status": i.Status}
+}

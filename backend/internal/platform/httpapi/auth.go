@@ -11,6 +11,7 @@ import (
 	"backspin/backend/internal/identity"
 	"backspin/backend/internal/membership"
 	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/player"
 )
 
 // AuthOptions switches on authentication and the /api/v1/auth routes. Channel may be nil: the register routes are then
@@ -19,6 +20,7 @@ type AuthOptions struct {
 	Pool     *database.Pool
 	Identity identity.Config
 	Channel  identity.Channel
+	Player   *player.Service  // nil: the player write routes are not registered
 	Now      func() time.Time // defaults to time.Now
 }
 
