@@ -1,11 +1,23 @@
+import { CourtHero } from "./components/CourtHero";
+import { Explore } from "./features/explore/Explore";
 import { t } from "./i18n/th";
+import "./styles/tokens.css";
+import "./styles/app.css";
 
-// Skeleton only. Business authorization and pricing stay on the server; the UI never decides them.
+// Presentation prototype. Business authorization, pricing and availability stay on the server; the UI never decides them.
 export function App() {
   return (
-    <main>
-      <h1>{t("app.title")}</h1>
-      <p>{t("app.status")}</p>
-    </main>
+    <>
+      <a className="skip" href="#main">{t("app.skip")}</a>
+      <p className="notice">{t("notice.sample")}</p>
+      <header className="masthead">
+        <span className="wordmark">{t("app.title")}</span>
+      </header>
+      <main id="main">
+        <CourtHero />
+        <Explore />
+      </main>
+      <footer className="footer">{t("footer.note")}</footer>
+    </>
   );
 }

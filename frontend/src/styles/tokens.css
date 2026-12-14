@@ -1,0 +1,36 @@
+@font-face {
+  font-family: "Anuphan";
+  src: url("/fonts/Anuphan-Variable.ttf") format("truetype");
+  font-weight: 100 700;
+  font-display: swap;
+}
+
+:root {
+  --paper: #edf1f0;
+  --paper-deep: #dde5e3;
+  --ink: #12222b;
+  --ink-soft: #3f5058;
+  --line: #b9c6c4;
+  --court: #2b5fa8;
+  --surround: #2f6b4f;
+  --white: #f7f8f4;
+  --ball: #d8e32b;
+
+  --font-sans: "Anuphan", "Sukhumvit Set", "Thonburi", "Noto Sans Thai", "Leelawadee UI", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-2: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem);
+  --step-3: clamp(2.1rem, 1.2rem + 3.8vw, 3.75rem);
+
+  --space-1: 0.375rem;
+  --space-2: 0.75rem;
+  --space-3: 1.25rem;
+  --space-4: 2rem;
+  --space-5: 3.5rem;
+
+  --radius: 4px;
+  --tap: 48px;
+  --rule: 2px solid var(--ink);
+}
