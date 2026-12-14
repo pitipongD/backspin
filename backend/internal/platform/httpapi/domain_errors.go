@@ -8,6 +8,7 @@ import (
 
 	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/player"
@@ -58,7 +59,11 @@ var domainErrors = []domainError{
 	{"payment.ErrSelfApproval", payment.ErrSelfApproval, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN"},
 	{"pricing.ErrCurrencyMismatch", pricing.ErrCurrencyMismatch, http.StatusUnprocessableEntity, "PRICE_CURRENCY_MISMATCH"},
 	{"pricing.ErrInvalidInterval", pricing.ErrInvalidInterval, http.StatusBadRequest, "INVALID_INTERVAL"},
+	{"cancellation.ErrInvalidPolicy", cancellation.ErrInvalidPolicy, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
 	{"pricing.ErrNoRule", pricing.ErrNoRule, http.StatusUnprocessableEntity, "NO_PRICE_FOR_INTERVAL"},
+	{"pricing.ErrInvalidRule", pricing.ErrInvalidRule, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"pricing.ErrRuleNotFound", pricing.ErrRuleNotFound, http.StatusNotFound, "PRICE_RULE_NOT_FOUND"},
+	{"pricing.ErrRuleRetired", pricing.ErrRuleRetired, http.StatusConflict, "PRICE_RULE_STATE_CONFLICT"},
 	{"player.ErrNotCancellable", player.ErrNotCancellable, http.StatusConflict, "BOOKING_NOT_CANCELLABLE"},
 	{"player.ErrTooManyHolds", player.ErrTooManyHolds, http.StatusConflict, "TOO_MANY_HOLDS"},
 }

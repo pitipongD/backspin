@@ -15,6 +15,7 @@ const (
 	BookingNoShow    = "booking.no_show"
 	PolicyPublish    = "policy.publish"
 	PriceRulePub     = "price_rule.publish"
+	PriceRuleRetire  = "price_rule.retire"
 	MembershipGrant  = "membership.grant"
 	MembershipRevoke = "membership.revoke"
 	Read             = "audit.read"
@@ -39,6 +40,7 @@ var Covered = []Action{
 	{BookingNoShow, "booking"},
 	{PolicyPublish, "cancellation_policy"},
 	{PriceRulePub, "price_rule"},
+	{PriceRuleRetire, "price_rule"},
 	{MembershipGrant, "membership"},
 	{MembershipRevoke, "membership"},
 }

@@ -43,6 +43,11 @@ func VenueResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, id::text FROM venues WHERE id = $1`)
 }
 
+// PriceRuleResolver resolves a price rule id.
+func PriceRuleResolver() Resolver {
+	return resolverFor(`SELECT organization_id::text, venue_id::text FROM price_rules WHERE id = $1`)
+}
+
 // BookingResolver resolves a booking id.
 func BookingResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, venue_id::text FROM bookings WHERE id = $1`)

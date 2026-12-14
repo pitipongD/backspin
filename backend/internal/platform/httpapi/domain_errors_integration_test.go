@@ -205,7 +205,7 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound,
 		"invalid-booking": booking.ErrInvalidInput, "invalid-payment": payment.ErrInvalidInput,
 		"pricing-norule": pricing.ErrNoRule, "pricing-currency": pricing.ErrCurrencyMismatch, "pricing-interval": pricing.ErrInvalidInterval,
-		"pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
+		"notfound-pricerule": pricing.ErrRuleNotFound, "pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
 	}
 	app.Get("/:name", func(c fiber.Ctx) error { return serviceFailure(c, errs[c.Params("name")]) })
 	get := func(name string) (int, []byte) {

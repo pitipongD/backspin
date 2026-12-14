@@ -1645,6 +1645,321 @@
           }
         }
       }
+    },
+    "/venues/{id}/price-rules": {
+      "post": {
+        "operationId": "createPriceRule",
+        "summary": "Publish a price rule for a venue (staff)",
+        "description": "Needs pricing.manage on the venue. A published rule is never edited: to change a price, retire the rule and publish a new one. Overlap with a published rule of the same specificity answers 409 PRICE_RULE_OVERLAP; the body names no other rule. One audit event.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceRuleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPriceRules",
+        "summary": "Published price rules of a venue (staff)",
+        "description": "Needs pricing.manage on the venue. Published rules only, oldest first. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PriceRule"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/price-rules/{id}/retire": {
+      "post": {
+        "operationId": "retirePriceRule",
+        "summary": "Retire a published price rule (staff)",
+        "description": "Needs pricing.manage on the rule's venue. Reason required, at most 200 characters. Retiring is not refused even when it removes a court's last price: new quotes and holds then answer NO_PRICE_FOR_INTERVAL; existing bookings keep the price they were made at. A retired rule answers 409 PRICE_RULE_STATE_CONFLICT. One audit event with the reason.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Price rule id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceRuleRetireRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/cancellation-policies": {
+      "post": {
+        "operationId": "createCancellationPolicy",
+        "summary": "Publish the next cancellation policy version of a venue (staff)",
+        "description": "Needs pricing.manage on the venue. The new version applies from effective_from (default now; never in the past). Bookings keep the policy snapshot they were made under. One audit event.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getCancellationPolicies",
+        "summary": "The cancellation policy in force now and the next scheduled one (staff)",
+        "description": "Needs pricing.manage on the venue. A venue with no policy answers null in_force, not an error. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationPolicyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2576,6 +2891,343 @@
             "format": "date-time"
           }
         }
+      },
+      "PriceRuleCreateRequest": {
+        "type": "object",
+        "required": [
+          "weekdays",
+          "from",
+          "to",
+          "price",
+          "per_minutes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "court_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A court of this venue; omit for a venue-wide rule. Another venue's court answers 422 on court_id."
+          },
+          "weekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "0 is Sunday"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$",
+            "description": "Exclusive end; 24:00 is the end of the day. Must be after from."
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "description": "With date_from or not at all; venue-local dates, inclusive"
+          },
+          "price": {
+            "type": "object",
+            "required": [
+              "amount_minor",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "amount_minor": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "THB"
+                ]
+              }
+            }
+          },
+          "per_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440
+          }
+        }
+      },
+      "PriceRule": {
+        "type": "object",
+        "required": [
+          "id",
+          "venue_id",
+          "court_id",
+          "weekdays",
+          "from",
+          "to",
+          "date_from",
+          "date_to",
+          "price",
+          "per_minutes",
+          "version",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "venue_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "court_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "date_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "date_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "per_minutes": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "retired"
+            ]
+          }
+        }
+      },
+      "PriceRuleRetireRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "CancellationPolicyRequest": {
+        "type": "object",
+        "required": [
+          "customer_tiers",
+          "venue_cancel_refund_percent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "customer_tiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": [
+                "min_hours_before",
+                "refund_percent"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "min_hours_before": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8760
+                },
+                "refund_percent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              }
+            },
+            "description": "Strictly descending by min_hours_before"
+          },
+          "venue_cancel_refund_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reschedule_limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "With reschedule_notice_hours or not at all"
+          },
+          "reschedule_notice_hours": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8760
+          },
+          "check_in_opens_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "With check_in_closes_minutes or not at all"
+          },
+          "check_in_closes_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Now or later (one minute of grace); default now. A past value answers 422 on effective_from."
+          }
+        }
+      },
+      "CancellationPolicy": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "effective_from",
+          "customer_tiers",
+          "venue_cancel_refund_percent",
+          "reschedule_limit",
+          "reschedule_notice_hours",
+          "check_in_opens_minutes",
+          "check_in_closes_minutes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer_tiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "min_hours_before",
+                "refund_percent"
+              ],
+              "properties": {
+                "min_hours_before": {
+                  "type": "integer"
+                },
+                "refund_percent": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "venue_cancel_refund_percent": {
+            "type": "integer"
+          },
+          "reschedule_limit": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reschedule_notice_hours": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "check_in_opens_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "check_in_closes_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "CancellationPolicyState": {
+        "type": "object",
+        "required": [
+          "in_force",
+          "scheduled"
+        ],
+        "properties": {
+          "in_force": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CancellationPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CancellationPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The earliest version that takes effect later, if any"
+          }
+        }
       }
     }
   },
@@ -2639,6 +3291,10 @@
     "booking.ErrWrongVenue": {
       "status": 422,
       "code": "RESCHEDULE_WRONG_VENUE"
+    },
+    "cancellation.ErrInvalidPolicy": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
     },
     "occupancy.ErrCourtNotBookable": {
       "status": 422,
@@ -2708,9 +3364,21 @@
       "status": 400,
       "code": "INVALID_INTERVAL"
     },
+    "pricing.ErrInvalidRule": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
     "pricing.ErrNoRule": {
       "status": 422,
       "code": "NO_PRICE_FOR_INTERVAL"
+    },
+    "pricing.ErrRuleNotFound": {
+      "status": 404,
+      "code": "PRICE_RULE_NOT_FOUND"
+    },
+    "pricing.ErrRuleRetired": {
+      "status": 409,
+      "code": "PRICE_RULE_STATE_CONFLICT"
     },
     "refund.ErrNoPolicy": {
       "status": 422,

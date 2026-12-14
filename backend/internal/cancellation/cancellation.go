@@ -162,14 +162,24 @@ RETURNING id::text, version`, p.OrganizationID, p.VenueID, p.EffectiveFrom, tier
 
 // LoadPublished returns the latest version whose effective date is not after at, or nil when there is none.
 func LoadPublished(ctx context.Context, tx pgx.Tx, venueID string, at time.Time) (*Policy, error) {
+	return loadOne(ctx, tx, `effective_from <= $2`, `version DESC`, venueID, at)
+}
+
+// LoadScheduled returns the earliest published version whose effective date is later than after, or nil when none is.
+func LoadScheduled(ctx context.Context, tx pgx.Tx, venueID string, after time.Time) (*Policy, error) {
+	return loadOne(ctx, tx, `effective_from > $2`, `version ASC`, venueID, after)
+}
+
+func loadOne(ctx context.Context, tx pgx.Tx, cond, order, venueID string, at time.Time) (*Policy, error) {
 	var p Policy
 	var tiers []byte
 	err := tx.QueryRow(ctx, `
 SELECT id::text, venue_id::text, organization_id::text, version, effective_from, customer_tiers, venue_cancel_refund_percent, reschedule_limit, reschedule_min_notice_hours,
   check_in_opens_minutes_before, check_in_closes_minutes_after
 FROM cancellation_policies
-WHERE venue_id = $1 AND status = 'published' AND effective_from <= $2
-ORDER BY version DESC LIMIT 1`, venueID, at).Scan(&p.ID, &p.VenueID, &p.OrganizationID, &p.Version, &p.EffectiveFrom, &tiers, &p.VenueCancelRefundPercent, &p.RescheduleLimit, &p.RescheduleNoticeHours, &p.CheckInOpensMinutes, &p.CheckInClosesMinutes)
+WHERE venue_id = $1 AND status = 'published' AND `+cond+`
+ORDER BY `+order+` LIMIT 1`, venueID, at).Scan(&p.ID, &p.VenueID, &p.OrganizationID, &p.Version, &p.EffectiveFrom, &tiers, &p.VenueCancelRefundPercent, &p.RescheduleLimit, &p.RescheduleNoticeHours,
+		&p.CheckInOpensMinutes, &p.CheckInClosesMinutes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

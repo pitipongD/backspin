@@ -12,6 +12,7 @@ import (
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/membership"
+	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/pricing"
 	"backspin/backend/internal/refund"
@@ -84,6 +85,20 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 	},
 	"price_rule.publish": func(t *testing.T, env *testdb.Env) {
 		testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy()) // the fixture publishes one rule
+	},
+	"price_rule.retire": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		var id string
+		if err := env.Owner.QueryRow(context.Background(), `SELECT id::text FROM price_rules WHERE venue_id = $1 AND status = 'published' LIMIT 1`, f.Venue.ID).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		err := env.App.WithTenantTx(context.Background(), database.TenantContext{OrgIDs: []string{testdb.OrgA}}, func(tx pgx.Tx) error {
+			_, err := pricing.Retire(context.Background(), tx, staff1, id, "audit coverage")
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	},
 }
 

@@ -272,9 +272,7 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 // The services return these errors; each needs an HTTP status and code in the contract, or a reason why it never
 // reaches a client of this contract.
 var internal = map[string]string{
-	"pricing.ErrOverlap":             "price rule administration is not in this contract",
-	"pricing.ErrInvalidRule":         "price rule administration is not in this contract",
-	"cancellation.ErrInvalidPolicy":  "policy administration is not in this contract",
+	"pricing.ErrOverlap":             "found while quoting it is a venue data fault answered 500; publishing a rule answers 409 PRICE_RULE_OVERLAP in createPriceRule itself",
 	"occupancy.ErrCourtNotFound":     "blackout administration is not in this contract",
 	"occupancy.ErrReasonRequired":    "blackout administration is not in this contract",
 	"occupancy.ErrInvalidInterval":   "blackout administration is not in this contract",

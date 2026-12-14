@@ -226,3 +226,36 @@ RETURNING id, version`,
 	}
 	return r, audit.Record(ctx, tx, ev)
 }
+
+// Errors of Retire.
+var (
+	ErrRuleNotFound = errors.New("pricing: price rule not found")
+	ErrRuleRetired  = errors.New("pricing: price rule is not published")
+)
+
+// Retire takes a published rule out of use: the one change the database allows to a published rule. Bookings keep
+// the price they were made at; only new quotes stop using the rule. Concurrent retires and publishes in one venue
+// serialise on the venue row (the lock order Publish uses). The audit event carries the actor and the reason.
+func Retire(ctx context.Context, tx pgx.Tx, actorID, ruleID, reason string) (Rule, error) {
+	var r Rule
+	err := tx.QueryRow(ctx, `SELECT venue_id::text, organization_id::text FROM price_rules WHERE id = $1`, ruleID).Scan(&r.VenueID, &r.OrganizationID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Rule{}, ErrRuleNotFound
+	}
+	if err != nil {
+		return Rule{}, err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM venues WHERE id = $1 FOR UPDATE`, r.VenueID); err != nil {
+		return Rule{}, err
+	}
+	err = tx.QueryRow(ctx, `UPDATE price_rules SET status = 'retired' WHERE id = $1 AND status = 'published' RETURNING id::text, version`, ruleID).Scan(&r.ID, &r.Version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Rule{}, ErrRuleRetired
+	}
+	if err != nil {
+		return Rule{}, err
+	}
+	return r, audit.Record(ctx, tx, audit.Event{OrganizationID: r.OrganizationID, ActorID: actorID, Action: audit.PriceRuleRetire,
+		TargetType: "price_rule", TargetID: r.ID, Reason: "price rule retired: " + reason,
+		Detail: map[string]any{"venue_id": r.VenueID, "version": r.Version}})
+}
