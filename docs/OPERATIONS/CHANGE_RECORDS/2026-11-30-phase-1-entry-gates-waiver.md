@@ -12,3 +12,4 @@
 - **Extension 24 (2026-12-29):** slice 23, staff cancel and reschedule a booking, see `2026-12-29-phase-1-slice-23-waiver-extension.md`.
 - **Extension 25 (2026-12-30):** slice 24, error statuses and codes follow the contract, see `2026-12-30-phase-1-slice-24-waiver-extension.md`.
 - **Extension 26 (2026-12-31):** slice 25, pricing errors and date checks, see `2026-12-31-phase-1-slice-25-waiver-extension.md`.
+- **Extension 27 (2026-12-31):** slice 26, independent review package (documentation only), see `2026-12-31-phase-1-slice-26-waiver-extension.md`.
