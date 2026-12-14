@@ -4,7 +4,7 @@
 **Release baseline:** Foundation v1.0  
 **Market:** Thailand first  
 **Business:** Multi-vendor court-booking marketplace  
-**Clients:** Responsive web + mobile applications  
+**Clients:** Responsive web (native mobile apps dropped, decision of 2026-12-14)  
 **Stack:** React + TypeScript / Go + Fiber / PostgreSQL / Redis
 
 ## Purpose
@@ -28,7 +28,7 @@ This repository is the product and engineering documentation baseline for Claude
 - Thailand is the initial market; use `Asia/Bangkok` as the default display timezone, while storing timestamps in UTC.
 - THB is the initial settlement/display currency. Design monetary values to support future currencies.
 - Marketplace supports multiple independent court operators and locations.
-- Web is the first-class responsive client. Mobile apps share API contracts and design tokens; the implementation technology for native apps is an ADR to be approved before mobile coding.
+- Web is the only client. It is responsive and mobile-first in layout, but native mobile apps are out of scope (decision of 2026-12-14).
 - Tournament engine is a first-class domain and supports configurable competition formats. Official/federation-sanctioned events require event-specific rule profiles and organizer verification.
 - Begin as a modular monolith. Do not split into microservices without measured operational or scaling justification.
 - Payments are provider-abstracted. PromptPay/Thai QR availability depends on a contracted licensed payment provider and reconciliation/webhook capability; do not assume direct access to bank rails.
@@ -52,7 +52,6 @@ backspin/
 │   ├── OPERATIONS/
 │   └── ADR/
 ├── frontend/
-├── mobile/
 ├── backend/
 ├── contracts/
 ├── infrastructure/

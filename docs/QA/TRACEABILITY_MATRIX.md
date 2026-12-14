@@ -61,7 +61,7 @@
 | 020 | AI agent | 061–063, 214–220, 384–396 | Security (tool authorization, prompt injection corpus) | Not started |
 | 021 | Audit & compliance | 064–066, 110–116, 274–278 | Security, integration (retention), log scanning | In progress (slice 6: AC-064, 110, 111, 116, 274, 275 for the actions built so far; actor unchecked; 066, 112–115, 276–278 not started) |
 | 022 | Platform administration | 067–069, 117–122, 279–284 | Authz matrix, separation of duties | Not started |
-| 023 | Mobile experience | 070–071, 185–190, 345–352 | E2E, resilience, accessibility | Not started |
+| 023 | Mobile web experience (app ACs 185, 186, 188, 345–348, 350, 351 dropped) | 070–071, 187, 189, 190, 349, 352 | E2E, resilience, accessibility | Not started |
 | 024 | Reliability & observability | 072–074, 138–143, 285–292 | Non-functional (restore drill, chaos, load), integration (tracing) | In progress (slice 7: AC-072 for logs only, 138 for the steps built, 142, 143, 286, 289, 291, 292; 073, 074, 139–141, 285, 287, 288, 290 not started) |
 
 ## 4. Gaps and proposed follow-up
@@ -122,7 +122,7 @@ Gaps from §4 that the P1 requirements now address. "Narrowed" means an AC exist
 | G-10 Waitlist promotion; payment independent of eligibility; no silent eligibility change | Narrowed | 155, 156, 157 | ADR-008, DR-37 |
 | G-11 Weather suspension and resume | Narrowed | 171 | Rule-profile parameters (DR-38) |
 | G-12 Scoring variants | Narrowed | 175 (profile required); variant list still in rule profile | ADR-008, DR-35 |
-| G-14 Accessibility WCAG 2.2 AA | Narrowed | 189 (mobile journeys only) | Web journeys still need an AC (UX spec) |
+| G-14 Accessibility WCAG 2.2 AA | Narrowed | 189 (mobile-viewport journeys only) | Web journeys still need an AC (UX spec) |
 | G-17 Live score and offline sync | Narrowed | 177, 179 | DR-39 |
 | G-19 Standings and tie-break calculation | Not closed | 176 only drives updates from published results | Rule profile and DR-39 |
 | G-13, G-15, G-16, G-18 | Unchanged | none | G-13 needs REQ-018 rewrite; others need decisions or a new requirement |

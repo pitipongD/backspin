@@ -27,7 +27,7 @@ Status at foundation: `Draft` for product-owner review. Approval of Foundation d
 | T1-REQ-020 | AI Agent | P2 | Assist with controlled operations |
 | T1-REQ-021 | Audit & Compliance | P0 | Trace sensitive actions and protect data |
 | T1-REQ-022 | Platform Administration | P0 | Operate marketplace safely |
-| T1-REQ-023 | Mobile Experience | P1 | Deliver mobile-first player workflows |
+| T1-REQ-023 | Mobile Experience | P1 | Deliver mobile-first player workflows on responsive web (native app dropped 2026-12-14) |
 | T1-REQ-024 | Reliability & Observability | P0 | Operate production service |
 
 ## Standard requirement template

@@ -14,7 +14,7 @@ Not checked: Playwright's browser build compatibility with this macOS version an
 ## 2. What these tools can and cannot prove
 - **Playwright** can drive real browsers at fixed viewports and check that the booking journey completes, that there is no horizontal scroll (REQ-023 T1-AC-070), and that a disconnect during checkout recovers server state without a duplicate submit (T1-AC-071, with the network set offline in the test).
 - **axe-core** finds a subset of WCAG 2.2 A and AA failures automatically (missing names, contrast, ARIA misuse and similar). Automated checks do not replace T1-AC-189, which also mentions screen reader and keyboard or switch access. A passing axe run is evidence for part of it, not for the whole criterion. Record that wording in test names and reports so a green run is not read as "WCAG 2.2 AA met".
-- Neither tool tests the native app (ADR-003 undecided) or push and deep links on devices.
+- There is no native app (dropped 2026-12-14); push and deep links on devices are out of scope.
 
 ## 3. Decisions needed first
 1. **Approve the dependencies and the browser download.** `npx playwright install` downloads browser binaries from an external source (several hundred megabytes). The owner should approve the source, the browsers to install (suggest Chromium first, WebKit later for iOS Safari coverage) and the CI cache.
