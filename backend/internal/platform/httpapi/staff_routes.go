@@ -99,6 +99,7 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 	})
 
 	writes(app, a, routes)
+	registerBlackoutRoutes(app, a, routes)
 }
 
 // bookingJSON is the contract's Booking: no user or organization id.

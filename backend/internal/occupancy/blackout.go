@@ -8,18 +8,25 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"backspin/backend/internal/audit"
 )
 
 // Errors returned by ApplyBlackout.
 var (
-	ErrCourtNotFound   = errors.New("occupancy: court not found")
-	ErrReasonRequired  = errors.New("occupancy: a blackout needs a reason")
-	ErrInvalidInterval = errors.New("occupancy: interval must have start before end")
+	ErrCourtNotFound    = errors.New("occupancy: court not found")
+	ErrReasonRequired   = errors.New("occupancy: a blackout needs a reason")
+	ErrInvalidInterval  = errors.New("occupancy: interval must have start before end")
+	ErrBlackoutNotFound = errors.New("occupancy: blackout not found")
+	ErrBlackoutLifted   = errors.New("occupancy: blackout is already lifted")
+	ErrBlackoutEnded    = errors.New("occupancy: blackout has already ended")
 )
 
 // BlackoutInput closes a court for maintenance over [Start, End).
 type BlackoutInput struct {
 	CourtID, Reason string
+	// ActorID is the user who closes the court, for the audit event. Empty records a system event.
+	ActorID         string
 	Start, End, Now time.Time
 }
 
@@ -122,5 +129,52 @@ VALUES ($1, $2, 'blackout', $3, tstzrange($4, $5, '[)'))`, in.CourtID, org, res.
 		}
 		res.InsertedRanges++
 	}
-	return res, nil
+	ev := audit.Event{OrganizationID: org, ActorID: in.ActorID, Action: audit.CourtBlackout, TargetType: "court_blackout", TargetID: res.BlackoutID,
+		Reason: "court blackout created: " + strings.TrimSpace(in.Reason),
+		Detail: map[string]any{"court_id": in.CourtID, "starts_at": in.Start.UTC(), "ends_at": in.End.UTC(), "conflicts": len(res.ConflictSourceIDs)}}
+	if in.ActorID == "" {
+		ev.System, ev.Reason = true, ev.Reason+" (no actor known)"
+	}
+	return res, audit.Record(ctx, tx, ev)
+}
+
+// LiftBlackout reopens the court: it records who lifted the blackout and why, and deletes the occupancy rows the
+// blackout owns that end after now (rows that ended are kept as history; rows of bookings and other sources are never
+// touched). The court row lock is the one ApplyBlackout and holds take, so a lift and a hold on the freed interval
+// have one outcome. A blackout that is already lifted or has ended cannot be lifted.
+func LiftBlackout(ctx context.Context, tx pgx.Tx, actorID, blackoutID, reason string, now time.Time) error {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return ErrReasonRequired
+	}
+	var courtID, org string
+	err := tx.QueryRow(ctx, `SELECT court_id::text, organization_id::text FROM court_blackouts WHERE id = $1`, blackoutID).Scan(&courtID, &org)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrBlackoutNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM courts WHERE id = $1 FOR UPDATE`, courtID); err != nil {
+		return err
+	}
+	var lifted bool
+	var end time.Time
+	if err := tx.QueryRow(ctx, `SELECT lifted_at IS NOT NULL, upper(during) FROM court_blackouts WHERE id = $1`, blackoutID).Scan(&lifted, &end); err != nil {
+		return err
+	}
+	switch {
+	case lifted:
+		return ErrBlackoutLifted
+	case !end.After(now):
+		return ErrBlackoutEnded
+	}
+	if _, err := tx.Exec(ctx, `UPDATE court_blackouts SET lifted_at = $2, lifted_by = $3, lift_reason = $4 WHERE id = $1`, blackoutID, now, actorID, reason); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM court_occupancy WHERE source_type = 'blackout' AND source_id = $1 AND upper(during) > $2`, blackoutID, now); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Event{OrganizationID: org, ActorID: actorID, Action: audit.CourtBlackoutLift, TargetType: "court_blackout", TargetID: blackoutID,
+		Reason: "court blackout lifted: " + reason, Detail: map[string]any{"court_id": courtID}})
 }

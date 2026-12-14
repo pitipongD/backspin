@@ -43,6 +43,12 @@ func VenueResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, id::text FROM venues WHERE id = $1`)
 }
 
+// BlackoutResolver resolves a blackout id through its court.
+func BlackoutResolver() Resolver {
+	return resolverFor(`SELECT b.organization_id::text, c.venue_id::text FROM court_blackouts b
+JOIN courts c ON c.id = b.court_id AND c.organization_id = b.organization_id WHERE b.id = $1`)
+}
+
 // BookingResolver resolves a booking id.
 func BookingResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, venue_id::text FROM bookings WHERE id = $1`)

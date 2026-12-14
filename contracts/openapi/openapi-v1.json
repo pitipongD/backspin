@@ -1645,6 +1645,204 @@
           }
         }
       }
+    },
+    "/courts/{id}/blackouts": {
+      "post": {
+        "operationId": "createCourtBlackout",
+        "summary": "Close a court for an interval (staff)",
+        "description": "Needs blackouts.manage on the court's venue. Existing bookings inside the interval are listed in conflicts and are not changed. Time held by another blackout is not listed. One audit event.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Court id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlackoutCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlackoutCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listCourtBlackouts",
+        "summary": "Blackouts of a court that have not ended (staff)",
+        "description": "Needs blackouts.manage. Lifted ones are included with lifted_at. Newest first, at most 100. Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Court id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "$ref": "#/components/schemas/Blackout"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/blackouts/{id}/lift": {
+      "post": {
+        "operationId": "liftBlackout",
+        "summary": "Lift a blackout (staff)",
+        "description": "Needs blackouts.manage. Reason required. The record is kept (lifted_at, reason); the occupancy it still holds from now on is released, bookings and other sources are untouched. Already lifted or already ended answers 409 BLACKOUT_STATE_CONFLICT. One audit event.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Blackout id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlackoutLiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Blackout"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2576,6 +2774,113 @@
             "format": "date-time"
           }
         }
+      },
+      "BlackoutCreateRequest": {
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Not before now (one minute of grace) and at most 365 days ahead"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "After starts_at, at most 90 days after it"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "BlackoutLiftRequest": {
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "Blackout": {
+        "type": "object",
+        "required": [
+          "id",
+          "court_id",
+          "starts_at",
+          "ends_at",
+          "reason",
+          "lifted_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "court_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "lifted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "BlackoutCreated": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Blackout"
+          },
+          {
+            "type": "object",
+            "required": [
+              "conflicts",
+              "conflicts_truncated"
+            ],
+            "properties": {
+              "conflicts": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Ids of bookings inside the interval. They are reported, never changed (DR-17 is open)."
+              },
+              "conflicts_truncated": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
       }
     }
   },
@@ -2640,9 +2945,33 @@
       "status": 422,
       "code": "RESCHEDULE_WRONG_VENUE"
     },
+    "occupancy.ErrBlackoutEnded": {
+      "status": 409,
+      "code": "BLACKOUT_STATE_CONFLICT"
+    },
+    "occupancy.ErrBlackoutLifted": {
+      "status": 409,
+      "code": "BLACKOUT_STATE_CONFLICT"
+    },
+    "occupancy.ErrBlackoutNotFound": {
+      "status": 404,
+      "code": "BLACKOUT_NOT_FOUND"
+    },
     "occupancy.ErrCourtNotBookable": {
       "status": 422,
       "code": "COURT_NOT_BOOKABLE"
+    },
+    "occupancy.ErrCourtNotFound": {
+      "status": 404,
+      "code": "COURT_NOT_FOUND"
+    },
+    "occupancy.ErrInvalidInterval": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
+    },
+    "occupancy.ErrReasonRequired": {
+      "status": 422,
+      "code": "VALIDATION_FAILED"
     },
     "occupancy.ErrSlotUnavailable": {
       "status": 409,

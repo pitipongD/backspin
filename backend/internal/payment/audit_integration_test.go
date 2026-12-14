@@ -12,6 +12,8 @@ import (
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/membership"
+	"backspin/backend/internal/occupancy"
+	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/pricing"
 	"backspin/backend/internal/refund"
@@ -84,6 +86,14 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 	},
 	"price_rule.publish": func(t *testing.T, env *testdb.Env) {
 		testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy()) // the fixture publishes one rule
+	},
+	"court.blackout": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		blackoutFlow(t, env, f, false)
+	},
+	"court.blackout_lift": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		blackoutFlow(t, env, f, true)
 	},
 }
 
@@ -407,5 +417,21 @@ func membershipFlow(t *testing.T, env *testdb.Env, revoke bool) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// blackoutFlow closes the fixture court for tomorrow 09:00 to 12:00 as staff1 and, when lifting, reopens it.
+func blackoutFlow(t *testing.T, env *testdb.Env, f testfixture.Fixture, lift bool) {
+	t.Helper()
+	ctx := context.Background()
+	err := env.App.WithTenantTx(ctx, database.TenantContext{OrgIDs: []string{testdb.OrgA}}, func(tx pgx.Tx) error {
+		res, err := occupancy.ApplyBlackout(ctx, tx, occupancy.BlackoutInput{CourtID: f.Court.ID, ActorID: staff1, Start: testfixture.Tomorrow(9), End: testfixture.Tomorrow(12), Reason: "audit coverage", Now: time.Now()})
+		if err != nil || !lift {
+			return err
+		}
+		return occupancy.LiftBlackout(ctx, tx, staff1, res.BlackoutID, "audit coverage", time.Now())
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
