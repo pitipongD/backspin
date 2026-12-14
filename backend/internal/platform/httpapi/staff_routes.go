@@ -7,7 +7,6 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
 
-	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/report"
@@ -20,20 +19,6 @@ func registerStaffRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool)
 		routes[method+" "+path] = true
 		app.Add([]string{method}, path, Authenticator(a), guard, h)
 	}
-	add("GET", "/api/v1/courts/:id/availability", RequireFunctionFor(a, "bookings.view", "id", CourtResolver()), func(c fiber.Ctx) error {
-		var g availability.Grid
-		err := WithTenantTx(c, a, func(tx pgx.Tx) (err error) {
-			g, err = availability.Day(c.Context(), tx, c.Params("id"), c.Query("date"), a.now())
-			return
-		})
-		switch {
-		case errors.Is(err, availability.ErrInvalidDate):
-			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "date", "invalid")
-		case err != nil:
-			return err
-		}
-		return c.JSON(g)
-	})
 	add("GET", "/api/v1/venues/:id/reports/daily", RequireFunctionFor(a, "reports.view", "id", VenueResolver()), func(c fiber.Ctx) error {
 		var r report.Report
 		err := WithTenantTx(c, a, func(tx pgx.Tx) (err error) {

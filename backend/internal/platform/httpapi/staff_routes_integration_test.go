@@ -45,16 +45,17 @@ func TestAvailability_OwnerManagerAndGrantedStaffSeeTheGrid(t *testing.T) {
 	}
 }
 
-func TestAvailability_StaffWithoutBookingsViewIs403(t *testing.T) {
+// Slice 19: availability is public data for a published court, so staff without bookings.view get the player view
+// (no booking identity) and no refusal; the refusal remains for a court that is not public (see the player tests).
+func TestAvailability_StaffWithoutBookingsViewGetsThePlayerView(t *testing.T) {
 	w := newStaffWorld(t)
-	// manager of venue 1 asks for venue 2's court: visible to the organization but not to this manager
 	before := w.denials(t)
-	resp, _ := do(t, w.h.app, http.MethodGet, "/api/v1/courts/"+w.cA2+"/availability?date="+tomorrowDate(), bearer(w.mgr1))
-	if resp.StatusCode != http.StatusForbidden {
-		t.Fatalf("got %d", resp.StatusCode)
+	resp, body := do(t, w.h.app, http.MethodGet, "/api/v1/courts/"+w.cA2+"/availability?date="+tomorrowDate(), bearer(w.mgr1))
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
 	}
-	if w.denials(t) != before+1 {
-		t.Fatal("the refusal must be recorded")
+	if w.denials(t) != before {
+		t.Fatal("public data must not write a refusal")
 	}
 }
 

@@ -39,6 +39,7 @@
 | Slice 16 court lock for late re-claim | `booking.Reclaim`; ADR-014 note (2026-12-24) | see `PHASE_1_SLICE_16_HANDOFF.md` for the verified counts; no independent review |
 | Slice 17 HTTP authentication and authorization | `internal/platform/httpapi` (2026-12-24) | `scripts/check.sh` exit 0; 370 Go tests passed (22 new), 0 failed, 0 skipped; negative controls failed as expected; no independent review, no real-client or proxy test; see the handoff |
 | Slice 18 staff routes | `internal/platform/httpapi`, OpenAPI contract (2026-12-24) | `scripts/check.sh` exit 0; 390 Go tests passed (20 new), 0 failed, 0 skipped; negative controls failed as expected; no independent review, no real-client test; see the handoff |
+| Slice 19 player read access | migration 0020 (customer role); `database.WithCustomerTx`; `internal/platform/httpapi` player routes, OpenAPI contract (2026-12-25) | `scripts/check.sh` exit 0; 406 Go tests passed (16 new), 0 failed, 0 skipped; 17 SQL test files (1 new); negative controls failed as expected; no independent review | 
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
 ## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)

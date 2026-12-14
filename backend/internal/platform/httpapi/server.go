@@ -75,6 +75,7 @@ func New(opts Options) *fiber.App {
 		app.Get("/api/v1/me", Authenticator(opts.Auth), meHandler)
 		registerAuthRoutes(app, opts.Auth, routes)
 		registerStaffRoutes(app, opts.Auth, routes)
+		registerPlayerRoutes(app, opts.Auth, routes)
 	}
 	return app
 }

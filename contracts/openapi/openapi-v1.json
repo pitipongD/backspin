@@ -69,7 +69,7 @@
       "get": {
         "operationId": "getBooking",
         "summary": "Read one booking",
-        "x-implemented": false,
+        "x-implemented": true,
         "security": [
           {
             "bearerAuth": []
@@ -98,13 +98,20 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
           "404": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "A player reads their own booking; staff with bookings.view read any booking of their venue. A booking that is neither is 404, identical to an unknown id. Staff of the booking's organization without the function who ask for someone else's booking get 403 and one authz.denied event."
       }
     },
     "/bookings/{id}/cancel": {
@@ -986,7 +993,7 @@
       "get": {
         "operationId": "getCourtAvailability",
         "summary": "Daily availability grid of one court with the price of each slot (advisory, BR-003)",
-        "description": "Every slot inside the court's operating windows for one venue-local date. A slot that cannot be booked carries one reason; all occupancy states are reported as occupied and never identify who holds the slot. A slot that can be priced carries its price even when it is not available. The price is advisory: the server quotes again when the hold is created (BR-005).",
+        "description": "Every slot inside the court's operating windows for one venue-local date. A slot that cannot be booked carries one reason; all occupancy states are reported as occupied and never identify who holds the slot. A slot that can be priced carries its price even when it is not available. The price is advisory: the server quotes again when the hold is created (BR-005). Any signed-in user may read it for a published venue's active court; staff with bookings.view read the same grid for their own venues. A court that is not public is 404 for a player.",
         "x-implemented": true,
         "security": [
           {
@@ -1027,7 +1034,16 @@
               }
             }
           },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           },
           "default": {
@@ -1354,6 +1370,167 @@
                         "format": "uuid"
                       }
                     }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues": {
+      "get": {
+        "operationId": "listVenues",
+        "summary": "Published venues (any signed-in user)",
+        "description": "Served from the customer database role: only published venues are visible, whoever the caller is. At most 100.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Venue"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}": {
+      "get": {
+        "operationId": "getVenue",
+        "summary": "One published venue with its booking policy",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/venues/{id}/courts": {
+      "get": {
+        "operationId": "listVenueCourts",
+        "summary": "Bookable courts of a published venue",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Venue id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Court"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/bookings": {
+      "get": {
+        "operationId": "listMyBookings",
+        "summary": "The caller's own bookings, newest first",
+        "description": "Only rows whose user is the caller (customer database role), whatever organizations the caller belongs to. At most 100. The hold expiry is not part of this view.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Booking"
                   }
                 }
               }
@@ -2117,6 +2294,109 @@
           "refresh_expires_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Venue": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of the venue"
+          }
+        }
+      },
+      "VenuePolicy": {
+        "type": "object",
+        "required": [
+          "slot_minutes",
+          "booking_horizon_days",
+          "hold_ttl_seconds"
+        ],
+        "properties": {
+          "slot_minutes": {
+            "type": "integer"
+          },
+          "booking_horizon_days": {
+            "type": "integer"
+          },
+          "hold_ttl_seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "VenueDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "timezone",
+          "policy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/VenuePolicy"
+          }
+        }
+      },
+      "Court": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "surface": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "indoor_outdoor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "indoor",
+              "outdoor",
+              null
+            ]
+          },
+          "lighting": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         }
       }

@@ -5,3 +5,4 @@
 - **Extension 17 (2026-12-24):** slice 16, court lock for late re-claim, see `2026-12-24-phase-1-slice-16-waiver-extension.md`.
 - **Extension 18 (2026-12-24):** slice 17, HTTP authentication and authorization, see `2026-12-24-phase-1-slice-17-waiver-extension.md`.
 - **Extension 19 (2026-12-24):** slice 18, staff routes behind the function guard, see `2026-12-24-phase-1-slice-18-waiver-extension.md`.
+- **Extension 20 (2026-12-25):** slice 19, player read access and the customer database role, see `2026-12-25-phase-1-slice-19-waiver-extension.md`.

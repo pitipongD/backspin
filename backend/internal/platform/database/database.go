@@ -107,3 +107,35 @@ func (p *Pool) WithTenantTx(ctx context.Context, tc TenantContext, fn func(tx pg
 	}
 	return nil
 }
+
+// WithCustomerTx runs fn in a transaction as the customer role for one user (ADR-013, slice 19). The role is switched
+// with SET LOCAL ROLE, so it ends with the transaction and never reaches the next user of the pooled connection. The
+// customer role can read public venue data and the user's own booking rows and can write nothing; there is no
+// organization context. It guards against handler mistakes, not against SQL injection in the API process.
+func (p *Pool) WithCustomerTx(ctx context.Context, userID string, fn func(tx pgx.Tx) error) (err error) {
+	if !uuidPattern.MatchString(userID) {
+		return ErrInvalidTenantContext
+	}
+	tx, err := p.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("database: begin: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			_ = tx.Rollback(ctx)
+		}
+	}()
+	if _, err = tx.Exec(ctx, "SET LOCAL ROLE backspin_customer"); err != nil {
+		return fmt.Errorf("database: switch to the customer role: %w", err)
+	}
+	if _, err = tx.Exec(ctx, "SELECT set_config('app.user_id', $1, true), set_config('app.org_ids', '{}', true)", userID); err != nil {
+		return fmt.Errorf("database: set customer context: %w", err)
+	}
+	if err = fn(tx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("database: commit: %w", err)
+	}
+	return nil
+}
