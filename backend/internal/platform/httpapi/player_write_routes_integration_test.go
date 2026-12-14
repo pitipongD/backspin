@@ -33,9 +33,9 @@ func slotBody(court string, startH int) map[string]any {
 	return map[string]any{"court_id": court, "starts_at": testfixture.Tomorrow(startH).Format(time.RFC3339), "ends_at": testfixture.Tomorrow(startH + 1).Format(time.RFC3339)}
 }
 
-func (w *writerWorld) postP(t *testing.T, path string, body any, tok, key string) (int, []byte) {
+func (w *staffWorld) postP(t *testing.T, path string, body any, tok, key string) (int, []byte) {
 	t.Helper()
-	resp, b := postKey(t, w.staffWorld, path, body, tok, key)
+	resp, b := postKey(t, w, path, body, tok, key)
 	return resp.StatusCode, b
 }
 
@@ -165,22 +165,23 @@ func TestPlayerWrite_TheFourthHoldAndATakenSlipAre409(t *testing.T) {
 	}
 }
 
-func TestPlayerWrite_UnknownAndNonPublicCourtsAre404(t *testing.T) {
+func TestPlayerWrite_UnknownAndNonPublicCourtsAre422WithOneBody(t *testing.T) {
 	w := newWriterWorld(t)
 	w.draft(t, w.vA2)
 	var first string
-	for name, court := range map[string]string{"unknown": "00000000-0000-4000-8000-000000000009", "malformed": "x", "draft venue": w.cA2} {
+	for name, court := range map[string]string{"unknown": "00000000-0000-4000-8000-000000000009", "draft venue": w.cA2} {
 		code, body := w.postP(t, "/api/v1/booking-holds", slotBody(court, 8), w.newTok, "nf-key-00001")
-		if code != http.StatusNotFound && !(name == "malformed" && code == http.StatusUnprocessableEntity) {
+		if code != http.StatusUnprocessableEntity || decodeError(t, body).Code != "COURT_NOT_BOOKABLE" {
 			t.Fatalf("%s: %d %s", name, code, body)
 		}
-		if code == http.StatusNotFound {
-			if s := stable(t, body); first == "" {
-				first = s
-			} else if s != first {
-				t.Fatalf("%s: the 404 body differs", name)
-			}
+		if s := stable(t, body); first == "" {
+			first = s
+		} else if s != first {
+			t.Fatalf("%s: the body differs", name)
 		}
+	}
+	if code, body := w.postP(t, "/api/v1/booking-holds", slotBody("x", 8), w.newTok, "nf-key-00002"); code != http.StatusUnprocessableEntity {
+		t.Fatalf("malformed: %d %s", code, body)
 	}
 }
 

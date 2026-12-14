@@ -25,9 +25,9 @@ type cancelBody struct {
 	} `json:"refund"`
 }
 
-func (w *writerWorld) cancelPath(id string) string { return "/api/v1/bookings/" + id + "/cancel" }
+func (w *staffWorld) cancelPath(id string) string { return "/api/v1/bookings/" + id + "/cancel" }
 
-func (w *writerWorld) startOf(t *testing.T, bookingID string) time.Time {
+func (w *staffWorld) startOf(t *testing.T, bookingID string) time.Time {
 	t.Helper()
 	var s time.Time
 	if err := w.h.env.Owner.QueryRow(context.Background(), `SELECT starts_at FROM bookings WHERE id = $1`, bookingID).Scan(&s); err != nil {
@@ -44,7 +44,7 @@ func (w *writerWorld) refundRows(t *testing.T, bookingID string) (n int) {
 	return n
 }
 
-func (w *writerWorld) cancel(t *testing.T, tok, id, key string, body any) (int, []byte) {
+func (w *staffWorld) cancel(t *testing.T, tok, id, key string, body any) (int, []byte) {
 	t.Helper()
 	return w.postP(t, w.cancelPath(id), body, tok, key)
 }

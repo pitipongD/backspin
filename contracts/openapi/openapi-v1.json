@@ -2688,6 +2688,18 @@
       "status": 403,
       "code": "SELF_APPROVAL_FORBIDDEN"
     },
+    "player.ErrNotCancellable": {
+      "status": 409,
+      "code": "BOOKING_NOT_CANCELLABLE"
+    },
+    "player.ErrNotFound": {
+      "status": 404,
+      "code": "BOOKING_NOT_FOUND"
+    },
+    "player.ErrTooManyHolds": {
+      "status": 409,
+      "code": "TOO_MANY_HOLDS"
+    },
     "pricing.ErrCurrencyMismatch": {
       "status": 422,
       "code": "PRICE_CURRENCY_MISMATCH"

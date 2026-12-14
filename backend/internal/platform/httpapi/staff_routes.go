@@ -16,7 +16,6 @@ import (
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/database"
-	"backspin/backend/internal/player"
 	"backspin/backend/internal/report"
 )
 
@@ -130,17 +129,16 @@ func idempotencyKey(c fiber.Ctx) bool {
 // serviceFailure maps the services' errors to the contract's statuses. Anything unexpected is returned for the
 // generic 500 path.
 func serviceFailure(c fiber.Ctx, err error) error {
-	switch {
-	case errors.Is(err, payment.ErrNotFound), errors.Is(err, booking.ErrNotFound), errors.Is(err, player.ErrNotFound), errors.Is(err, occupancy.ErrCourtNotBookable):
-		return writeError(c, fiber.StatusNotFound)
-	case errors.Is(err, payment.ErrNotPending), errors.Is(err, payment.ErrHoldExpired), errors.Is(err, payment.ErrBookingNotPayable),
-		errors.Is(err, booking.ErrInvalidTransition), errors.Is(err, booking.ErrOutsideCheckInWindow), errors.Is(err, booking.ErrWindowStillOpen),
-		errors.Is(err, booking.ErrNotYetEnded), errors.Is(err, booking.ErrCheckInNotConfigured),
-		errors.Is(err, player.ErrTooManyHolds), errors.Is(err, player.ErrNotCancellable), errors.Is(err, payment.ErrNoCancellationPolicy), errors.Is(err, payment.ErrOverRefund), errors.Is(err, occupancy.ErrSlotUnavailable), errors.Is(err, occupancy.ErrSourceConflict),
-		errors.Is(err, payment.ErrDuplicateSlip), errors.Is(err, booking.ErrRescheduleNotAllowed), errors.Is(err, booking.ErrRescheduleLimit), errors.Is(err, booking.ErrRescheduleNotice), errors.Is(err, booking.ErrPriceDiffers), errors.Is(err, payment.ErrSelfApproval), errors.Is(err, payment.ErrRefundState), errors.Is(err, booking.ErrIdempotencyMismatch):
-		return writeError(c, fiber.StatusConflict)
-	case errors.Is(err, payment.ErrInvalidInput), errors.Is(err, booking.ErrInvalidInput):
-		return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "request", "invalid")
+	if d, ok := domainFor(err); ok {
+		if d.Status == fiber.StatusNotFound {
+			return writeError(c, fiber.StatusNotFound)
+		}
+		return writeDomainError(c, d.Status, d.Code)
+	}
+	for _, e := range internalConflicts {
+		if errors.Is(err, e) {
+			return writeError(c, fiber.StatusConflict)
+		}
 	}
 	var policy *occupancy.PolicyError
 	if errors.As(err, &policy) {
@@ -171,6 +169,9 @@ func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 			if needReason {
 				if !decodeBody(c, &in) {
 					return nil
+				}
+				if strings.TrimSpace(in.Reason) == "" {
+					return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "required")
 				}
 			} else if !decodeOptional(c, &in) {
 				return nil
@@ -239,6 +240,9 @@ func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 		if !decodeBody(c, &in) {
 			return nil
 		}
+		if strings.TrimSpace(in.Reason) == "" {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "required")
+		}
 		p, _ := PrincipalOf(c)
 		var out fiber.Map
 		err := WithTenantTx(c, a, func(tx pgx.Tx) error {
@@ -305,8 +309,8 @@ func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 			return
 		})
 		// The court is the caller's input here, so a court that is missing, hidden or of another venue is a field error.
-		if errors.Is(err, occupancy.ErrCourtNotBookable) || errors.Is(err, booking.ErrWrongVenue) {
-			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "new_court_id", "invalid")
+		if d, ok := domainFor(err); ok && (errors.Is(err, occupancy.ErrCourtNotBookable) || errors.Is(err, booking.ErrWrongVenue)) {
+			return writeDomainError(c, d.Status, d.Code, FieldError{Field: "new_court_id", Code: "invalid"})
 		}
 		if err != nil {
 			return serviceFailure(c, err)

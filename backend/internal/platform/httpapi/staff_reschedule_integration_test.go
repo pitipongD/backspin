@@ -15,6 +15,7 @@ import (
 	"backspin/backend/internal/court"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/testdb"
+	"backspin/backend/internal/player"
 	"backspin/backend/internal/testfixture"
 )
 
@@ -37,6 +38,8 @@ func newRescheduleWorld(t *testing.T) *rescheduleWorld {
 	t.Helper()
 	sw := newStaffWorld(t)
 	w := &rescheduleWorld{staffWorld: sw}
+	sw.h.opts.Player = &player.Service{Pool: sw.h.env.App, MaxActiveHolds: 3, Now: sw.h.opts.Now}
+	sw.h.rebuild()
 	opens, closes, limit, notice := windowOpens, windowCloses, 1, 24
 	err := sw.h.env.App.WithTenantTx(context.Background(), sw.h.tenant(testdb.OrgA), func(tx pgx.Tx) error {
 		_, err := cancellation.Publish(context.Background(), tx, cancellation.Policy{VenueID: sw.vA1, OrganizationID: testdb.OrgA,
@@ -167,7 +170,7 @@ func TestStaffReschedule_RefusalsChangeNothing(t *testing.T) {
 		field string
 	}{
 		"limit used up":        {moved, moveTo(w.cA1, 12, 14, "second move"), http.StatusConflict, ""},
-		"different price":      {fresh, moveTo(w.cA1b, 10, 13, "longer"), http.StatusConflict, ""},
+		"different price":      {fresh, moveTo(w.cA1b, 10, 13, "longer"), http.StatusUnprocessableEntity, ""},
 		"slot taken":           {fresh, moveTo(w.cA1b, 14, 16, "taken"), http.StatusConflict, ""},
 		"not confirmed":        {unpaid, moveTo(w.cA1b, 12, 14, "unpaid"), http.StatusConflict, ""},
 		"court of other venue": {fresh, moveTo(w.cA2, 12, 14, "other venue"), http.StatusUnprocessableEntity, "new_court_id"},
@@ -189,7 +192,7 @@ func TestStaffReschedule_RefusalsChangeNothing(t *testing.T) {
 	late := w.confirmedAt(t, w.cA1, 20)
 	tok := w.at(t, testfixture.Day(3, 20).Add(-time.Hour), "fin@example.com")
 	before := w.snap(t, late)
-	if code, body := w.resched(t, tok, late, "resched-key-004", moveTo(w.cA1b, 10, 12, "too late")); code != http.StatusConflict || w.snap(t, late) != before {
+	if code, body := w.resched(t, tok, late, "resched-key-004", moveTo(w.cA1b, 10, 12, "too late")); code != http.StatusUnprocessableEntity || w.snap(t, late) != before {
 		t.Errorf("too little notice: %d %s", code, body)
 	}
 }

@@ -39,7 +39,7 @@ type refundRow struct {
 	Amount                             int64
 }
 
-func (w *staffCancelWorld) refundOf(t *testing.T, bookingID string) (r refundRow, ok bool) {
+func (w *staffWorld) refundOf(t *testing.T, bookingID string) (r refundRow, ok bool) {
 	t.Helper()
 	err := w.h.env.Owner.QueryRow(context.Background(), `SELECT id::text, status, initiator, requested_by::text, amount_minor FROM refunds WHERE booking_id = $1`, bookingID).
 		Scan(&r.ID, &r.Status, &r.Initiator, &r.RequestedBy, &r.Amount)
@@ -98,7 +98,7 @@ func TestStaffCancel_TheRequesterCannotApproveTheVenueRefund(t *testing.T) {
 		t.Fatalf("%d %s", code, body)
 	}
 	r, _ := w.refundOf(t, w.bA1)
-	if code, body := w.postP(t, "/api/v1/refunds/"+r.ID+"/approve", map[string]string{}, tok, "approve-key-001"); code != http.StatusConflict {
+	if code, body := w.postP(t, "/api/v1/refunds/"+r.ID+"/approve", map[string]string{}, tok, "approve-key-001"); code != http.StatusForbidden {
 		t.Fatalf("the requester approving: %d %s", code, body)
 	}
 	owner := w.at(t, w.h.opts.Now(), "owner@example.com")

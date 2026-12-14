@@ -308,7 +308,7 @@ func TestLifecycleRoutes_CheckInCompleteAndNoShow(t *testing.T) {
 	}
 	// too early: 409, nothing changes
 	tok := w.at(t, start.Add(-2*time.Hour), "desk@example.com")
-	if resp, body := postKey(t, w, "/api/v1/bookings/"+w.bA1+"/check-in", map[string]string{}, tok, k1); resp.StatusCode != http.StatusConflict {
+	if resp, body := postKey(t, w, "/api/v1/bookings/"+w.bA1+"/check-in", map[string]string{}, tok, k1); resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("early check-in: %d %s", resp.StatusCode, body)
 	}
 	// inside the window

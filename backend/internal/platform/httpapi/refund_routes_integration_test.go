@@ -178,7 +178,7 @@ func TestRefundRoutes_TheRequesterCannotDecide(t *testing.T) {
 		if action == "reject" {
 			body["reason"] = "mine"
 		}
-		if code, body := w.act(t, action, id, body, w.finStaff, k1); code != http.StatusConflict {
+		if code, body := w.act(t, action, id, body, w.finStaff, k1); code != http.StatusForbidden || decodeError(t, body).Code != "SELF_APPROVAL_FORBIDDEN" {
 			t.Errorf("%s by the requester: %d %s", action, code, body)
 		}
 	}

@@ -49,8 +49,15 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 		if err != nil {
 			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "ends_at", "invalid")
 		}
+		if !start.Before(end) {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "ends_at", "invalid")
+		}
 		p, _ := PrincipalOf(c)
 		b, err := a.Player.Hold(c.Context(), p.UserID, c.Get("Idempotency-Key"), in.CourtID, start, end)
+		// The court is the caller's input: an unknown court and a court that is not public answer alike.
+		if errors.Is(err, player.ErrNotFound) {
+			return writeDomainError(c, fiber.StatusUnprocessableEntity, "COURT_NOT_BOOKABLE")
+		}
 		if err != nil {
 			return serviceFailure(c, err)
 		}
@@ -144,6 +151,9 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 		}
 		if in.SlipReference == "" {
 			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "slip_reference", "required")
+		}
+		if utf8.RuneCountInString(in.SlipReference) > 200 {
+			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "slip_reference", "invalid")
 		}
 		if !slipHashPattern.MatchString(in.SlipSHA256) {
 			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "slip_sha256", "invalid")
