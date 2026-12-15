@@ -205,7 +205,7 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound,
 		"invalid-booking": booking.ErrInvalidInput, "invalid-payment": payment.ErrInvalidInput,
 		"pricing-norule": pricing.ErrNoRule, "pricing-currency": pricing.ErrCurrencyMismatch, "pricing-interval": pricing.ErrInvalidInterval,
-		"notfound-blackout": occupancy.ErrBlackoutNotFound, "pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
+		"notfound-blackout": occupancy.ErrBlackoutNotFound, "pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "toomany": payment.ErrTooManyConflicts, "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
 	}
 	app.Get("/:name", func(c fiber.Ctx) error { return serviceFailure(c, errs[c.Params("name")]) })
 	get := func(name string) (int, []byte) {
@@ -233,7 +233,7 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	for n, want := range map[string]struct {
 		status int
 		code   string
-	}{"pricing-norule": {422, "NO_PRICE_FOR_INTERVAL"}, "pricing-currency": {422, "PRICE_CURRENCY_MISMATCH"}, "pricing-interval": {400, "INVALID_INTERVAL"}} {
+	}{"pricing-norule": {422, "NO_PRICE_FOR_INTERVAL"}, "pricing-currency": {422, "PRICE_CURRENCY_MISMATCH"}, "pricing-interval": {400, "INVALID_INTERVAL"}, "toomany": {422, "TOO_MANY_CONFLICTS"}} {
 		code, body := get(n)
 		wantError(t, n, code, body, want.status, want.code, "")
 	}

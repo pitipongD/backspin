@@ -1650,7 +1650,7 @@
       "post": {
         "operationId": "createCourtBlackout",
         "summary": "Close a court for an interval (staff)",
-        "description": "Needs blackouts.manage on the court's venue. Existing bookings inside the interval are listed in conflicts and are not changed. Time held by another blackout is not listed. One audit event.",
+        "description": "Needs blackouts.manage on the court's venue, and bookings.manage as well when cancel_conflicting_bookings is true. Existing bookings inside the interval are listed in conflicts and are not changed unless that flag is true (DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system). Time held by another blackout is not listed. One audit event for the closure and one per cancelled booking.",
         "x-implemented": true,
         "security": [
           {
@@ -2798,6 +2798,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "cancel_conflicting_bookings": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, every booking inside the interval that has not started is cancelled as the venue in the same transaction (a full refund is requested for a paid one; the refund still needs a second person to approve; the player is not notified by the system), and the time they free is blocked by this blackout. Needs bookings.manage as well. More than 50 bookings answers 422 TOO_MANY_CONFLICTS and writes nothing."
           }
         }
       },
@@ -2863,7 +2868,9 @@
             "type": "object",
             "required": [
               "conflicts",
-              "conflicts_truncated"
+              "conflicts_truncated",
+              "cancelled_bookings",
+              "skipped_bookings"
             ],
             "properties": {
               "conflicts": {
@@ -2873,10 +2880,59 @@
                   "type": "string",
                   "format": "uuid"
                 },
-                "description": "Ids of bookings inside the interval. They are reported, never changed (DR-17 is open)."
+                "description": "Ids of bookings inside the interval. They are left alone unless cancel_conflicting_bookings was true."
               },
               "conflicts_truncated": {
                 "type": "boolean"
+              },
+              "cancelled_bookings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "booking_id",
+                    "refund_id",
+                    "refund_amount_minor"
+                  ],
+                  "properties": {
+                    "booking_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "refund_id": {
+                      "type": "string",
+                      "description": "Empty when nothing is owed (an unpaid booking)"
+                    },
+                    "refund_amount_minor": {
+                      "type": "integer",
+                      "format": "int64"
+                    }
+                  }
+                },
+                "description": "Empty unless cancel_conflicting_bookings was true"
+              },
+              "skipped_bookings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "booking_id",
+                    "reason"
+                  ],
+                  "properties": {
+                    "booking_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "started"
+                      ]
+                    }
+                  }
+                },
+                "description": "Bookings inside the interval that were not cancelled because they have already started"
               }
             }
           }
@@ -3016,6 +3072,10 @@
     "payment.ErrSelfApproval": {
       "status": 403,
       "code": "SELF_APPROVAL_FORBIDDEN"
+    },
+    "payment.ErrTooManyConflicts": {
+      "status": 422,
+      "code": "TOO_MANY_CONFLICTS"
     },
     "player.ErrNotCancellable": {
       "status": 409,

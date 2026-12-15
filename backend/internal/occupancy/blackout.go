@@ -28,6 +28,8 @@ type BlackoutInput struct {
 	// ActorID is the user who closes the court, for the audit event. Empty records a system event.
 	ActorID         string
 	Start, End, Now time.Time
+	// CancelRequested records in the audit event that the caller will cancel the bookings inside the interval.
+	CancelRequested bool
 }
 
 // BlackoutResult says what a blackout did. Existing bookings and tournament blocks are reported, never modified
@@ -131,7 +133,7 @@ VALUES ($1, $2, 'blackout', $3, tstzrange($4, $5, '[)'))`, in.CourtID, org, res.
 	}
 	ev := audit.Event{OrganizationID: org, ActorID: in.ActorID, Action: audit.CourtBlackout, TargetType: "court_blackout", TargetID: res.BlackoutID,
 		Reason: "court blackout created: " + strings.TrimSpace(in.Reason),
-		Detail: map[string]any{"court_id": in.CourtID, "starts_at": in.Start.UTC(), "ends_at": in.End.UTC(), "conflicts": len(res.ConflictSourceIDs)}}
+		Detail: map[string]any{"court_id": in.CourtID, "starts_at": in.Start.UTC(), "ends_at": in.End.UTC(), "conflicts": len(res.ConflictSourceIDs), "cancel_requested": in.CancelRequested}}
 	if in.ActorID == "" {
 		ev.System, ev.Reason = true, ev.Reason+" (no actor known)"
 	}
@@ -177,4 +179,60 @@ func LiftBlackout(ctx context.Context, tx pgx.Tx, actorID, blackoutID, reason st
 	}
 	return audit.Record(ctx, tx, audit.Event{OrganizationID: org, ActorID: actorID, Action: audit.CourtBlackoutLift, TargetType: "court_blackout", TargetID: blackoutID,
 		Reason: "court blackout lifted: " + reason, Detail: map[string]any{"court_id": courtID}})
+}
+
+// CoverBlackout blocks every part of the blackout's interval that nothing else occupies: after the bookings inside a
+// closure are cancelled their time is free, and without this a hold could take it during the closure. It takes the
+// court row lock like ApplyBlackout, so holds wait. Rows of other sources are never touched. A lifted blackout, or
+// one that has ended, is refused. It returns the number of rows inserted.
+func CoverBlackout(ctx context.Context, tx pgx.Tx, blackoutID string, now time.Time) (int, error) {
+	var courtID, org string
+	err := tx.QueryRow(ctx, `SELECT court_id::text, organization_id::text FROM court_blackouts WHERE id = $1`, blackoutID).Scan(&courtID, &org)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrBlackoutNotFound
+	}
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM courts WHERE id = $1 FOR UPDATE`, courtID); err != nil {
+		return 0, err
+	}
+	var lifted bool
+	var lo, hi time.Time
+	if err := tx.QueryRow(ctx, `SELECT lifted_at IS NOT NULL, lower(during), upper(during) FROM court_blackouts WHERE id = $1`, blackoutID).Scan(&lifted, &lo, &hi); err != nil {
+		return 0, err
+	}
+	switch {
+	case lifted:
+		return 0, ErrBlackoutLifted
+	case !hi.After(now):
+		return 0, ErrBlackoutEnded
+	}
+	rows, err := tx.Query(ctx, `SELECT lower(during), upper(during) FROM court_occupancy WHERE court_id = $1 AND during && tstzrange($2, $3, '[)')`, courtID, lo, hi)
+	if err != nil {
+		return 0, err
+	}
+	var covered [][2]time.Time
+	for rows.Next() {
+		var a, b time.Time
+		if err := rows.Scan(&a, &b); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		covered = append(covered, [2]time.Time{a, b})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, r := range FreeRanges(lo, hi, covered) {
+		if _, err := tx.Exec(ctx, `
+INSERT INTO court_occupancy (court_id, organization_id, source_type, source_id, during)
+VALUES ($1, $2, 'blackout', $3, tstzrange($4, $5, '[)'))`, courtID, org, blackoutID, r[0], r[1]); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }

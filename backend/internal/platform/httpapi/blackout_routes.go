@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -9,11 +10,17 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
 
+	"backspin/backend/internal/membership"
 	"backspin/backend/internal/occupancy"
+	"backspin/backend/internal/payment"
 )
 
 // Slice 29: venue staff close a court for an interval, list the closures and lift one (function blackouts.manage).
-// Bookings inside a blackout are reported, never changed (T1-AC-010, DR-17 is open).
+// Bookings inside a blackout are reported and left alone (T1-AC-010) unless the caller asks for them to be cancelled
+// (slice 31, the DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system).
+
+// errNeedsBookingsManage aborts the transaction of a closure that asks to cancel bookings without bookings.manage.
+var errNeedsBookingsManage = errors.New("httpapi: cancelling bookings needs bookings.manage")
 
 const (
 	maxBlackoutReason = 200
@@ -55,6 +62,7 @@ func registerBlackoutRoutes(app *fiber.App, a *AuthOptions, routes map[string]bo
 			StartsAt *string `json:"starts_at"`
 			EndsAt   *string `json:"ends_at"`
 			Reason   *string `json:"reason"`
+			Cancel   *bool   `json:"cancel_conflicting_bookings"`
 		}
 		if !decodeBody(c, &in) {
 			return nil
@@ -80,11 +88,37 @@ func registerBlackoutRoutes(app *fiber.App, a *AuthOptions, routes map[string]bo
 			return writeFieldErrorStatus(c, fiber.StatusUnprocessableEntity, "reason", "invalid")
 		}
 		p, _ := PrincipalOf(c)
+		cancel := in.Cancel != nil && *in.Cancel
 		var res occupancy.BlackoutResult
+		var closure payment.ClosureResult
+		var org, venue string
 		err := WithTenantTx(c, a, func(tx pgx.Tx) (err error) {
-			res, err = occupancy.ApplyBlackout(c.Context(), tx, occupancy.BlackoutInput{CourtID: c.Params("id"), ActorID: p.UserID, Reason: reason, Start: start, End: end, Now: now})
-			return
+			bi := occupancy.BlackoutInput{CourtID: c.Params("id"), ActorID: p.UserID, Reason: reason, Start: start, End: end, Now: now}
+			if !cancel {
+				res, err = occupancy.ApplyBlackout(c.Context(), tx, bi)
+				return
+			}
+			// Cancelling bookings is a second function; the check runs in the same transaction, so a refusal writes nothing.
+			if err = tx.QueryRow(c.Context(), `SELECT organization_id::text, venue_id::text FROM courts WHERE id = $1`, c.Params("id")).Scan(&org, &venue); err != nil {
+				return err
+			}
+			ok, err := membership.Can(c.Context(), tx, p.UserID, org, venue, "bookings.manage", now)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return errNeedsBookingsManage
+			}
+			closure, err = payment.CloseCourtCancellingBookings(c.Context(), tx, bi)
+			res = closure.Blackout
+			return err
 		})
+		if errors.Is(err, errNeedsBookingsManage) {
+			if err := recordDenial(c, a, p.UserID, p.SessionID, org, venue, "bookings.manage"); err != nil {
+				return err
+			}
+			return writeError(c, fiber.StatusForbidden)
+		}
 		if err != nil {
 			return serviceFailure(c, err)
 		}
@@ -98,6 +132,14 @@ func registerBlackoutRoutes(app *fiber.App, a *AuthOptions, routes map[string]bo
 			conflicts = []string{}
 		}
 		out["conflicts"] = conflicts
+		cancelled, skipped := []fiber.Map{}, []fiber.Map{}
+		for _, x := range closure.Cancelled {
+			cancelled = append(cancelled, fiber.Map{"booking_id": x.BookingID, "refund_id": x.RefundID, "refund_amount_minor": x.RefundMinor})
+		}
+		for _, x := range closure.Skipped {
+			skipped = append(skipped, fiber.Map{"booking_id": x.BookingID, "reason": x.Reason})
+		}
+		out["cancelled_bookings"], out["skipped_bookings"] = cancelled, skipped
 		return c.Status(fiber.StatusCreated).JSON(out)
 	})
 

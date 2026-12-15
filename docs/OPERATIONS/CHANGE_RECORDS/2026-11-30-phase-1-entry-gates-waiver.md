@@ -14,3 +14,4 @@
 - **Extension 26 (2026-12-31):** slice 25, pricing errors and date checks, see `2026-12-31-phase-1-slice-25-waiver-extension.md`.
 - **Extension 27 (2026-12-31):** slice 26, independent review package (documentation only), see `2026-12-31-phase-1-slice-26-waiver-extension.md`.
 - **Extension 30 (2026-12-31):** slice 29, staff close and lift a court blackout over HTTP (migration 0023), see `2026-12-31-phase-1-slice-29-waiver-extension.md`.
+- **Extension 32 (2026-12-31):** slice 31, cancel the bookings inside a court closure (stacked on slice 29, no migration), see `2026-12-31-phase-1-slice-31-waiver-extension.md`.

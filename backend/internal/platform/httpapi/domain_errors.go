@@ -61,6 +61,7 @@ var domainErrors = []domainError{
 	{"payment.ErrNotPending", payment.ErrNotPending, http.StatusConflict, "PAYMENT_NOT_PENDING"},
 	{"payment.ErrOverRefund", payment.ErrOverRefund, http.StatusConflict, "REFUND_EXCEEDS_PAID"},
 	{"payment.ErrRefundState", payment.ErrRefundState, http.StatusConflict, "REFUND_STATE_CONFLICT"},
+	{"payment.ErrTooManyConflicts", payment.ErrTooManyConflicts, http.StatusUnprocessableEntity, "TOO_MANY_CONFLICTS"},
 	{"payment.ErrSelfApproval", payment.ErrSelfApproval, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN"},
 	{"pricing.ErrCurrencyMismatch", pricing.ErrCurrencyMismatch, http.StatusUnprocessableEntity, "PRICE_CURRENCY_MISMATCH"},
 	{"pricing.ErrInvalidInterval", pricing.ErrInvalidInterval, http.StatusBadRequest, "INVALID_INTERVAL"},
