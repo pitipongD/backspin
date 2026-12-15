@@ -29,7 +29,7 @@ var tenantTables = []string{
 
 // identityTables hold platform-scope identity data (no organization). Tests run one package at a time against one
 // database, so every row is removed, children first. A table that does not exist yet is skipped.
-var identityTables = []string{"memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
+var identityTables = []string{"notifications", "memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
 
 // Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
 // for seeding and inspection).

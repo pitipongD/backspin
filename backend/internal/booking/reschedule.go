@@ -152,7 +152,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 			"to_court_id": in.NewCourtID, "to_starts_at": in.NewStart.UTC(), "to_ends_at": in.NewEnd.UTC()}}); err != nil {
 		return err
 	}
-	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "reschedule_no": no, "from_court_id": b.CourtID, "from_starts_at": b.Start.UTC(), "from_ends_at": b.End.UTC(),
+	payload, _ := json.Marshal(map[string]any{"booking_id": b.ID, "user_id": b.UserID, "reschedule_no": no, "from_court_id": b.CourtID, "from_starts_at": b.Start.UTC(), "from_ends_at": b.End.UTC(),
 		"to_court_id": in.NewCourtID, "to_starts_at": in.NewStart.UTC(), "to_ends_at": in.NewEnd.UTC()})
 	if _, err = outbox.Enqueue(ctx, sp, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.rescheduled",
 		Payload: payload, DedupeKey: fmt.Sprintf("booking.rescheduled:%s:%d", b.ID, no)}); err != nil {

@@ -328,7 +328,7 @@ func openException(ctx context.Context, tx pgx.Tx, p Intent, kind string) (bool,
 // enqueueConfirmed writes the booking.confirmed outbox event of a verified payment. late marks a confirmation after
 // the hold ran out (DR-55 part B); the event name and dedupe key stay the same, so a consumer sees one catalogue entry.
 func enqueueConfirmed(ctx context.Context, tx pgx.Tx, b booking.Booking, p Intent, late bool) error {
-	payload := map[string]any{"booking_id": b.ID, "payment_id": p.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
+	payload := map[string]any{"booking_id": b.ID, "user_id": b.UserID, "payment_id": p.ID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
 		"amount_minor": p.AmountMinor, "currency": p.Currency}
 	if late {
 		payload["late"] = true

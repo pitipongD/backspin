@@ -163,7 +163,7 @@ END $$;
 DO $$
 DECLARE
   readable text[] := ARRAY['venues', 'venue_policies', 'courts', 'court_operating_hours', 'price_rules', 'cancellation_policies', 'court_occupancy',
-                           'bookings', 'booking_events', 'payment_intents', 'refunds'];
+                           'bookings', 'booking_events', 'payment_intents', 'refunds', 'notifications'];
   denied text[] := ARRAY['audit_events', 'auth_failures', 'booking_reschedules', 'court_blackouts', 'idempotency_keys', 'inbox_events', 'ledger_accounts',
                          'ledger_entries', 'ledger_transactions', 'memberships', 'organizations', 'outbox_events', 'payment_exceptions',
                          'refresh_tokens', 'scheduled_jobs', 'schema_migrations', 'security_events', 'sessions', 'users', 'verification_challenges'];
@@ -176,6 +176,18 @@ BEGIN
     END IF;
     IF t = ANY (denied) AND has_any_column_privilege('backspin_customer', format('public.%I', t), 'SELECT') THEN
       RAISE EXCEPTION 'table % is classified denied but the customer role can read it', t;
+    END IF;
+    -- Slice 32: a player may mark their own notification read, so notifications.read_at (and no other column) is
+    -- updatable. Everything else stays read-only.
+    IF t = 'notifications' THEN
+      IF NOT has_column_privilege('backspin_customer', 'public.notifications', 'read_at', 'UPDATE')
+         OR has_column_privilege('backspin_customer', 'public.notifications', 'kind', 'UPDATE')
+         OR has_column_privilege('backspin_customer', 'public.notifications', 'payload', 'UPDATE')
+         OR has_column_privilege('backspin_customer', 'public.notifications', 'user_id', 'UPDATE')
+         OR has_table_privilege('backspin_customer', 'public.notifications', 'INSERT, DELETE, TRUNCATE, REFERENCES, TRIGGER') THEN
+        RAISE EXCEPTION 'notifications grants the customer role more than SELECT and UPDATE(read_at)';
+      END IF;
+      CONTINUE;
     END IF;
     IF has_any_column_privilege('backspin_customer', format('public.%I', t), 'INSERT, UPDATE')
        OR has_table_privilege('backspin_customer', format('public.%I', t), 'DELETE, TRUNCATE, REFERENCES, TRIGGER') THEN

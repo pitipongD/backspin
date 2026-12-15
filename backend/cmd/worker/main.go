@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/notification"
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/jobs"
 	"backspin/backend/internal/platform/outbox"
@@ -40,9 +41,13 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
-	// Outbox handlers are added here as features need them (notifications, ...). None exist yet, so any event that
-	// reaches the worker is retried and then marked dead with the class "no_handler".
+	// Outbox handlers are added here as features need them. The player notifications (slice 32) handle
+	// booking.confirmed, booking.rescheduled and booking.cancelled; any other event type has no handler yet, so it is
+	// retried and then marked dead with the class "no_handler".
 	registry := outbox.NewRegistry()
+	if err := notification.Register(registry); err != nil {
+		return err
+	}
 	worker, err := outbox.NewWorker(db, registry, outbox.DefaultWorkerConfig(), logger)
 	if err != nil {
 		return err
