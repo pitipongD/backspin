@@ -313,6 +313,7 @@ func TestLifecycleRoutes_CheckInCompleteAndNoShow(t *testing.T) {
 	}
 	// inside the window
 	tok = w.at(t, start, "desk@example.com")
+	// (Since slice 33 a key is one request: every request below that is not a retry has its own key.)
 	resp, body := postKey(t, w, "/api/v1/bookings/"+w.bA1+"/check-in", map[string]string{}, tok, k1)
 	if s, ch := status(body); resp.StatusCode != http.StatusOK || s != "checked_in" || !ch {
 		t.Fatalf("check-in: %d %s", resp.StatusCode, body)
@@ -325,22 +326,22 @@ func TestLifecycleRoutes_CheckInCompleteAndNoShow(t *testing.T) {
 		t.Fatal("a repeat must not write a second event")
 	}
 	// complete only after the interval ended
-	if resp, _ := postKey(t, w, "/api/v1/bookings/"+w.bA1+"/complete", map[string]string{}, tok, k1); resp.StatusCode != http.StatusConflict {
+	if resp, _ := postKey(t, w, "/api/v1/bookings/"+w.bA1+"/complete", map[string]string{}, tok, "key-00000004"); resp.StatusCode != http.StatusConflict {
 		t.Fatalf("complete before the end: %d", resp.StatusCode)
 	}
 	tok = w.at(t, end, "desk@example.com")
-	resp, body = postKey(t, w, "/api/v1/bookings/"+w.bA1+"/complete", map[string]string{}, tok, k1)
+	resp, body = postKey(t, w, "/api/v1/bookings/"+w.bA1+"/complete", map[string]string{}, tok, "key-00000005")
 	if s, _ := status(body); resp.StatusCode != http.StatusOK || s != "completed" {
 		t.Fatalf("complete: %d %s", resp.StatusCode, body)
 	}
 	// no-show for the other booking: window still open is 409, after it closes 200
 	// bA2 is on the other venue of the organization: only the owner may act on it
 	tok = w.at(t, start.Add(windowCloses*time.Minute), "owner@example.com")
-	if resp, _ := postKey(t, w, "/api/v1/bookings/"+w.bA2+"/no-show", map[string]string{"reason": "absent"}, tok, k1); resp.StatusCode != http.StatusConflict {
+	if resp, _ := postKey(t, w, "/api/v1/bookings/"+w.bA2+"/no-show", map[string]string{"reason": "absent"}, tok, "key-00000006"); resp.StatusCode != http.StatusConflict {
 		t.Fatalf("no-show while the window is open: %d", resp.StatusCode)
 	}
 	tok = w.at(t, start.Add(windowCloses*time.Minute+time.Minute), "owner@example.com")
-	resp, body = postKey(t, w, "/api/v1/bookings/"+w.bA2+"/no-show", map[string]string{"reason": "absent"}, tok, k1)
+	resp, body = postKey(t, w, "/api/v1/bookings/"+w.bA2+"/no-show", map[string]string{"reason": "absent"}, tok, "key-00000007")
 	if s, _ := status(body); resp.StatusCode != http.StatusOK || s != "no_show" {
 		t.Fatalf("no-show: %d %s", resp.StatusCode, body)
 	}

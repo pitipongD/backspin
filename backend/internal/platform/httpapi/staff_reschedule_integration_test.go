@@ -132,8 +132,11 @@ func TestStaffReschedule_MovesAConfirmedBookingAndAudits(t *testing.T) {
 	if err := w.h.env.Owner.QueryRow(context.Background(), `SELECT actor_id::text, reason FROM audit_events WHERE action = 'booking.reschedule' AND target_id = $1`, bid).Scan(&actor, &reason); err != nil || actor != w.userID(t, "fin@example.com") || reason != "court closed for repairs" {
 		t.Fatalf("audit: %q %q %v", actor, reason, err)
 	}
-	// a repeat of the same request changes nothing
-	code, body = w.resched(t, w.finStaff, bid, "resched-key-001", moveTo(w.cA1b, 16, 18, "court closed for repairs"))
+	// a retry with the same key is the first answer; the same move under a new key is the service's own no-op
+	if c2, b2 := w.resched(t, w.finStaff, bid, "resched-key-001", moveTo(w.cA1b, 16, 18, "court closed for repairs")); c2 != code || string(b2) != string(body) {
+		t.Fatalf("retry: %d %s", c2, b2)
+	}
+	code, body = w.resched(t, w.finStaff, bid, "resched-key-002", moveTo(w.cA1b, 16, 18, "court closed for repairs"))
 	var again struct {
 		RescheduleNo int  `json:"reschedule_no"`
 		Changed      bool `json:"changed"`

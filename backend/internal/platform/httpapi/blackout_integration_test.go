@@ -216,7 +216,8 @@ func TestBlackouts_IntervalGuards(t *testing.T) {
 		"start inside grace":   spanBody(now.Add(-30*time.Second), now.Add(h(1)), "x"),
 		"start 365 days ahead": spanBody(now.Add(364*24*h(1)), now.Add(364*24*h(1)+h(1)), "x"),
 	} {
-		if code, out := w.sendBlackout(t, http.MethodPost, blackoutsPath(w.cA1), body, w.closeTok, "black-key-0007"); code != http.StatusCreated {
+		// One key per request: since slice 33 the same key with another body is refused.
+		if code, out := w.sendBlackout(t, http.MethodPost, blackoutsPath(w.cA1), body, w.closeTok, "black-key-0007-"+strings.ReplaceAll(name, " ", "-")); code != http.StatusCreated {
 			t.Errorf("%s: %d %s", name, code, out)
 		}
 	}

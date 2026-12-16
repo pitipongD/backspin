@@ -152,6 +152,17 @@
                   "$ref": "#/components/schemas/CancelResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -186,7 +197,7 @@
             }
           }
         },
-        "description": "Cancels a booking. The caller's own booking is cancelled on the player's terms, whoever the caller is. Otherwise a holder of bookings.manage for the booking's venue cancels it as the venue: a paid booking gets a refund request at the venue percent of the booking's policy, requested by the staff member, so another person must approve it. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). Staff without the function on a booking of their organization get 403; anyone else's booking and an unknown id get 404. The reason is 1 to 500 characters."
+        "description": "Cancels a booking. The caller's own booking is cancelled on the player's terms, whoever the caller is. Otherwise a holder of bookings.manage for the booking's venue cancels it as the venue: a paid booking gets a refund request at the venue percent of the booking's policy, requested by the staff member, so another person must approve it. A booking that has started is 409; a repeat of a cancel that succeeded returns the first result (refund id only). Staff without the function on a booking of their organization get 403; anyone else's booking and an unknown id get 404. The reason is 1 to 500 characters. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/bookings/{id}/reschedule": {
@@ -223,6 +234,17 @@
                   "$ref": "#/components/schemas/RescheduleResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -257,7 +279,7 @@
             }
           }
         },
-        "description": "Staff only: a holder of bookings.manage for the booking's venue moves a confirmed booking to another court of the same venue or another interval at the same price. The booking's own policy decides the limit and the minimum notice; there is no override. Reason 1 to 500 characters. A court that is missing or of another venue is 422 on new_court_id. Repeating a request that already succeeded returns 200 with changed false. A player gets 404; reschedule by players is not built."
+        "description": "Staff only: a holder of bookings.manage for the booking's venue moves a confirmed booking to another court of the same venue or another interval at the same price. The booking's own policy decides the limit and the minimum notice; there is no override. Reason 1 to 500 characters. A court that is missing or of another venue is 422 on new_court_id. Repeating a request that already succeeded returns 200 with changed false. A player gets 404; reschedule by players is not built. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/bookings/{id}/check-in": {
@@ -294,6 +316,17 @@
                   "$ref": "#/components/schemas/LifecycleResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -327,7 +360,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/bookings/{id}/complete": {
@@ -364,6 +398,17 @@
                   "$ref": "#/components/schemas/LifecycleResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -397,7 +442,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/bookings/{id}/no-show": {
@@ -434,6 +480,17 @@
                   "$ref": "#/components/schemas/LifecycleResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -467,7 +524,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/payment-intents": {
@@ -492,6 +550,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentIntent"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -525,7 +594,7 @@
             }
           }
         },
-        "description": "Creates (or returns the active) payment intent of the caller's own booking; anyone else's booking is 404."
+        "description": "Creates (or returns the active) payment intent of the caller's own booking; anyone else's booking is 404. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/payment-intents/{id}/slip": {
@@ -562,6 +631,17 @@
                   "$ref": "#/components/schemas/PaymentIntent"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -596,7 +676,7 @@
             }
           }
         },
-        "description": "Attaches a slip to the intent of the caller's own booking; anyone else's intent is 404."
+        "description": "Attaches a slip to the intent of the caller's own booking; anyone else's intent is 404. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/payments/{id}/verify": {
@@ -633,6 +713,17 @@
                   "$ref": "#/components/schemas/VerifyResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -666,7 +757,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/payments/{id}/reject": {
@@ -703,6 +795,17 @@
                   "$ref": "#/components/schemas/PaymentIntent"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -736,7 +839,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/refunds/{id}/approve": {
@@ -773,6 +877,17 @@
                   "$ref": "#/components/schemas/RefundResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -797,7 +912,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "description": "Needs the function bookings.manage on the refund's venue. The requester of the refund cannot decide it (409). No amount threshold is enforced yet (DR-16 is open)."
+        "description": "Needs the function bookings.manage on the refund's venue. The requester of the refund cannot decide it (409). No amount threshold is enforced yet (DR-16 is open). Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/refunds/{id}/reject": {
@@ -834,6 +949,17 @@
                   "$ref": "#/components/schemas/RefundResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -868,7 +994,7 @@
             }
           }
         },
-        "description": "Needs bookings.manage on the refund's venue; reason 1 to 500 characters. The requester cannot decide it (409)."
+        "description": "Needs bookings.manage on the refund's venue; reason 1 to 500 characters. The requester cannot decide it (409). Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/refunds/{id}/complete": {
@@ -905,6 +1031,17 @@
                   "$ref": "#/components/schemas/RefundResult"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -939,7 +1076,7 @@
             }
           }
         },
-        "description": "Needs bookings.manage on the refund's venue; posts the compensating ledger entry once; a repeat on a completed refund is 200 and changes nothing. transfer_reference is 1 to 200 characters and is never echoed, logged or copied to the audit event."
+        "description": "Needs bookings.manage on the refund's venue; posts the compensating ledger entry once; a repeat on a completed refund is 200 and changes nothing. transfer_reference is 1 to 200 characters and is never echoed, logged or copied to the audit event. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/healthz": {
@@ -1650,7 +1787,7 @@
       "post": {
         "operationId": "createCourtBlackout",
         "summary": "Close a court for an interval (staff)",
-        "description": "Needs blackouts.manage on the court's venue, and bookings.manage as well when cancel_conflicting_bookings is true. Existing bookings inside the interval are listed in conflicts and are not changed unless that flag is true (DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system). Time held by another blackout is not listed. One audit event for the closure and one per cancelled booking.",
+        "description": "Needs blackouts.manage on the court's venue, and bookings.manage as well when cancel_conflicting_bookings is true. Existing bookings inside the interval are listed in conflicts and are not changed unless that flag is true (DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system). Time held by another blackout is not listed. One audit event for the closure and one per cancelled booking. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -1689,6 +1826,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BlackoutCreated"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -1777,7 +1925,7 @@
       "post": {
         "operationId": "liftBlackout",
         "summary": "Lift a blackout (staff)",
-        "description": "Needs blackouts.manage. Reason required. The record is kept (lifted_at, reason); the occupancy it still holds from now on is released, bookings and other sources are untouched. Already lifted or already ended answers 409 BLACKOUT_STATE_CONFLICT. One audit event.",
+        "description": "Needs blackouts.manage. Reason required. The record is kept (lifted_at, reason); the occupancy it still holds from now on is released, bookings and other sources are untouched. Already lifted or already ended answers 409 BLACKOUT_STATE_CONFLICT. One audit event. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -1816,6 +1964,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Blackout"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }

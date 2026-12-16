@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -159,7 +160,7 @@ func decodeOptional(c fiber.Ctx, out any) bool {
 func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(path string, guard fiber.Handler, h fiber.Handler) {
 		routes["POST "+path] = true
-		app.Post(path, Authenticator(a), guard, h)
+		app.Post(path, Authenticator(a), guard, idempotent(a, http.MethodPost, path, h))
 	}
 	lifecycle := func(fn func(c fiber.Ctx, tx pgx.Tx, in booking.LifecycleInput) (booking.LifecycleResult, error), needReason bool) fiber.Handler {
 		return func(c fiber.Ctx) error {

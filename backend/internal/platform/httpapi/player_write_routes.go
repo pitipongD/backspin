@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -23,6 +24,10 @@ var slipHashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(path string, h fiber.Handler) {
 		routes["POST "+path] = true
+		// The hold keeps its own key handling in booking.Create (a hold is rebuilt from its booking).
+		if path != "/api/v1/booking-holds" {
+			h = idempotent(a, http.MethodPost, path, h)
+		}
 		app.Post(path, Authenticator(a), h)
 	}
 
@@ -89,7 +94,7 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 	// Otherwise a holder of bookings.manage for the booking's venue cancels as the venue. Everyone else gets 403 (the
 	// booking belongs to one of their organizations) or the plain 404.
 	routes["POST /api/v1/bookings/:id/cancel"] = true
-	app.Post("/api/v1/bookings/:id/cancel", Authenticator(a), StaffOrPlayer(a, "bookings.manage", "id", BookingResolver()), func(c fiber.Ctx) error {
+	app.Post("/api/v1/bookings/:id/cancel", Authenticator(a), StaffOrPlayer(a, "bookings.manage", "id", BookingResolver()), idempotent(a, http.MethodPost, "/api/v1/bookings/:id/cancel", func(c fiber.Ctx) error {
 		if !idempotencyKey(c) {
 			return nil
 		}
@@ -136,7 +141,7 @@ func registerPlayerWriteRoutes(app *fiber.App, a *AuthOptions, routes map[string
 			out["refund"] = fiber.Map{"amount": fiber.Map{"amount_minor": r.AmountMinor, "currency": "THB"}, "percent": r.Percent, "tier": r.Tier, "explanation": r.Explanation}
 		}
 		return c.JSON(out)
-	})
+	}))
 
 	add("/api/v1/payment-intents/:id/slip", func(c fiber.Ctx) error {
 		if !idempotencyKey(c) {

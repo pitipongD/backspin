@@ -204,8 +204,15 @@ func TestPlayerCancel_AfterTheStartIs409ButARepeatKeepsItsAnswer(t *testing.T) {
 	}
 	tok = w.at(t, w.startOf(t, w.bA1).Add(time.Hour), "customer@example.com")
 	code, body = w.cancel(t, tok, w.bA1, "late-key-00002", reasonBody)
-	if err := json.Unmarshal(body, &again); code != http.StatusOK || err != nil || again.RefundID != first.RefundID || again.BookingStatus != "cancelled" || again.Refund != nil {
+	// Since slice 33 the repeat of the same request is the first answer itself, refund breakdown included.
+	if err := json.Unmarshal(body, &again); code != http.StatusOK || err != nil || again.RefundID != first.RefundID || again.BookingStatus != "cancelled" || again.Refund == nil {
 		t.Fatalf("repeat: %d %s", code, body)
+	}
+	// Another request for the same booking (new key) after the start keeps the service's own answer: no breakdown.
+	code, body = w.cancel(t, tok, w.bA1, "late-key-00003", reasonBody)
+	var other cancelBody
+	if err := json.Unmarshal(body, &other); code != http.StatusOK || err != nil || other.RefundID != first.RefundID || other.Refund != nil {
+		t.Fatalf("new key: %d %s", code, body)
 	}
 	if n := w.refundRows(t, w.bA1); n != 1 {
 		t.Fatalf("%d refund rows", n)

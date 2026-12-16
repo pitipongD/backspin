@@ -16,3 +16,4 @@
 - **Extension 30 (2026-12-31):** slice 29, staff close and lift a court blackout over HTTP (migration 0023), see `2026-12-31-phase-1-slice-29-waiver-extension.md`.
 - **Extension 32 (2026-12-31):** slice 31, cancel the bookings inside a court closure (stacked on slice 29, no migration), see `2026-12-31-phase-1-slice-31-waiver-extension.md`.
 - **Extension 33 (2026-12-31):** slice 32, in-app notifications for players (migration 0024, stacked on slice 31, no new role), see `2026-12-31-phase-1-slice-32-waiver-extension.md`.
+- **Extension 34 (2026-12-31):** slice 33, idempotent replay for write routes (migration 0025, stacked on slice 32, no new role), see `2026-12-31-phase-1-slice-33-waiver-extension.md`.
