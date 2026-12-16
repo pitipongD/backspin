@@ -16,6 +16,7 @@ import (
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/jobs"
 	"backspin/backend/internal/platform/outbox"
+	"backspin/backend/internal/platform/replay"
 )
 
 func main() {
@@ -55,6 +56,10 @@ func run(logger *slog.Logger) error {
 	// Scheduled jobs: the expiry sweep frees holds that ran out (ADR-014 item 8, T1-AC-016).
 	jobRegistry := jobs.NewRegistry()
 	if err := jobRegistry.Register(booking.SweepJobName, booking.SweepJob(db, logger)); err != nil {
+		return err
+	}
+	// Slice 38: stored replay answers older than the window are deleted (hourly).
+	if err := jobRegistry.Register(replay.ExpireJobName, replay.ExpireJob(db, logger)); err != nil {
 		return err
 	}
 	runner, err := jobs.NewRunner(db, jobRegistry, jobs.DefaultConfig(), logger)

@@ -20,3 +20,4 @@
 - **Extension 35 (2026-12-31):** slice 34, staff work queues (read-only bookings-of-the-day and payment queue routes, stacked on slice 33, no migration), see `2026-12-31-phase-1-slice-34-waiver-extension.md`.
 - **Extension 36 (2026-12-31):** slice 35, slip-rejected notice (event, migration 0026 widening the notification kind check, player payment read route, stacked on slice 34), see `2026-12-31-phase-1-slice-35-waiver-extension.md`.
 - **Extension 37 (2026-12-31):** slice 37, unread count and read all for player notifications (two routes, stacked on slice 35, no migration), see `2026-12-31-phase-1-slice-37-waiver-extension.md`.
+- **Extension 38 (2026-12-31):** slice 38, expiry of stored replay answers (migration 0027, a worker delete on one table, a 24-hour provisional window, stacked on slice 37), see `2026-12-31-phase-1-slice-38-waiver-extension.md`.

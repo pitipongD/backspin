@@ -67,12 +67,28 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- 5. The worker and customer roles have no access.
+-- 5. The worker may read the id and creation time and delete expired rows (slice 38) and nothing else; the customer
+--    role has no access.
 SET LOCAL ROLE backspin_worker;
 DO $$
+DECLARE n int;
 BEGIN
-  BEGIN PERFORM count(*) FROM idempotent_responses; RAISE EXCEPTION 'the worker read answers';
+  PERFORM id, created_at FROM idempotent_responses;
+  BEGIN PERFORM body FROM idempotent_responses; RAISE EXCEPTION 'the worker read an answer body';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM request_hash FROM idempotent_responses; RAISE EXCEPTION 'the worker read a request hash';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN INSERT INTO idempotent_responses (actor_id, key_hash, scope, request_hash, status, body) VALUES ('d0000000-0000-0000-0000-0000000000d1', 'w', '/x', 'r', 201, '\x');
+    RAISE EXCEPTION 'the worker inserted an answer';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN UPDATE idempotent_responses SET created_at = now(); RAISE EXCEPTION 'the worker updated an answer';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  n := (SELECT count(*) FROM idempotent_responses);
+  IF n = 0 THEN RAISE EXCEPTION 'the worker sees no answers'; END IF;
+  DELETE FROM idempotent_responses WHERE id IN (SELECT id FROM idempotent_responses WHERE created_at < now() - interval '1 year');
+  IF (SELECT count(*) FROM idempotent_responses) <> n THEN RAISE EXCEPTION 'the worker delete removed fresh answers'; END IF;
+  DELETE FROM idempotent_responses;
+  IF (SELECT count(*) FROM idempotent_responses) <> 0 THEN RAISE EXCEPTION 'the worker could not delete'; END IF;
 END $$;
 RESET ROLE;
 SET LOCAL ROLE backspin_customer;

@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"backspin/backend/internal/platform/replay"
+	"backspin/backend/internal/platform/testdb"
 )
 
 // Slice 32: a player lists their own notifications and marks them read (customer database role, own rows only).
@@ -316,5 +319,34 @@ func TestNotifications_NewRoutesHoldNoUserOrOrganizationFields(t *testing.T) {
 				t.Errorf("%q in %s", banned, b)
 			}
 		}
+	}
+}
+
+// Slice 38: once a stored answer has expired its key is new again; inside the window it still replays.
+func TestIdempotent_AKeyIsNewAgainOnceItsAnswerExpired(t *testing.T) {
+	w := newPlayerWorld(t)
+	worker := testdb.OpenWorker(t)
+	me := w.userID(t, "customer@example.com")
+	w.notify(t, me, "a", time.Minute)
+	w.notify(t, me, "b", 2*time.Minute)
+	if _, n, _ := w.readAll(t, w.customerTok, "expiry-key-0001"); n != 2 {
+		t.Fatalf("first: %d", n)
+	}
+	// inside the window: a run of the job keeps the answer, and the retry still replays "2"
+	if _, err := replay.Expire(context.Background(), worker, replay.Window, replay.Batch, replay.MaxRounds); err != nil {
+		t.Fatal(err)
+	}
+	if _, n, _ := w.readAll(t, w.customerTok, "expiry-key-0001"); n != 2 {
+		t.Fatalf("a retry inside the window did not replay: %d", n)
+	}
+	// past the window: the job removes the answer and the same key runs again (nothing is unread, so it marks 0)
+	if _, err := w.h.env.Owner.Exec(context.Background(), `UPDATE idempotent_responses SET created_at = now() - interval '25 hours'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := replay.Expire(context.Background(), worker, replay.Window, replay.Batch, replay.MaxRounds); err != nil {
+		t.Fatal(err)
+	}
+	if _, n, _ := w.readAll(t, w.customerTok, "expiry-key-0001"); n != 0 {
+		t.Errorf("after expiry the key did not run again: marked %d", n)
 	}
 }
