@@ -62,6 +62,36 @@ WHERE ($1::boolean = false OR read_at IS NULL) ORDER BY created_at DESC, id LIMI
 		return c.JSON(fiber.Map{"items": items})
 	})
 
+	// Slice 37: the badge number, exact and over the caller's own rows only (the row policy supplies the owner).
+	routes["GET /api/v1/me/notifications/unread-count"] = true
+	app.Get("/api/v1/me/notifications/unread-count", Authenticator(a), func(c fiber.Ctx) error {
+		var unread int
+		err := WithCustomerTx(c, a, func(tx pgx.Tx) error {
+			return tx.QueryRow(c.Context(), `SELECT count(*) FROM notifications WHERE read_at IS NULL`).Scan(&unread)
+		})
+		if err != nil {
+			return err
+		}
+		return c.JSON(fiber.Map{"unread": unread})
+	})
+
+	// Slice 37: mark every unread notification of the caller read. Rows already read keep their first read time.
+	// Replayed by key: a retry must answer what the first call answered, not "0 marked".
+	const readAllPath = "/api/v1/me/notifications/read-all"
+	routes["POST "+readAllPath] = true
+	app.Post(readAllPath, Authenticator(a), idempotent(a, http.MethodPost, readAllPath, func(c fiber.Ctx) error {
+		var marked int64
+		err := WithCustomerTx(c, a, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(c.Context(), `UPDATE notifications SET read_at = $1 WHERE read_at IS NULL`, a.now())
+			marked = tag.RowsAffected()
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		return c.JSON(fiber.Map{"marked": marked})
+	}))
+
 	routes["POST /api/v1/me/notifications/:id/read"] = true
 	app.Add([]string{http.MethodPost}, "/api/v1/me/notifications/:id/read", Authenticator(a), func(c fiber.Ctx) error {
 		if !idempotencyKey(c) {

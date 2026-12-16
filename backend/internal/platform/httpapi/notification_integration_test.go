@@ -160,3 +160,161 @@ func TestNotifications_StaffTokenSeesOnlyTheirOwnPlayerRows(t *testing.T) {
 		t.Fatalf("the organization owner's list: %+v", got)
 	}
 }
+
+// Slice 37: unread count and read all.
+
+func (w *playerWorld) unreadCount(t *testing.T, tok string) int {
+	t.Helper()
+	code, body := w.get(t, "/api/v1/me/notifications/unread-count", tok)
+	var out struct {
+		Unread *int `json:"unread"`
+	}
+	if err := json.Unmarshal(body, &out); code != http.StatusOK || err != nil || out.Unread == nil {
+		t.Fatalf("unread count: %d %s %v", code, body, err)
+	}
+	return *out.Unread
+}
+
+func (w *playerWorld) readAll(t *testing.T, tok, key string) (int, int, []byte) {
+	t.Helper()
+	code, body := w.postP(t, "/api/v1/me/notifications/read-all", map[string]string{}, tok, key)
+	var out struct {
+		Marked *int `json:"marked"`
+	}
+	n := -1
+	if code == http.StatusOK {
+		if err := json.Unmarshal(body, &out); err != nil || out.Marked == nil {
+			t.Fatalf("read all: %d %s %v", code, body, err)
+		}
+		n = *out.Marked
+	}
+	return code, n, body
+}
+
+func TestNotifications_UnreadCountIsExactAndOwnRowsOnly(t *testing.T) {
+	w := newPlayerWorld(t)
+	me, other := w.userID(t, "customer@example.com"), w.otherID
+	if n := w.unreadCount(t, w.customerTok); n != 0 {
+		t.Fatalf("a player with none: %d", n)
+	}
+	read := w.notify(t, me, "r0", time.Hour)
+	for i := 1; i <= 3; i++ {
+		w.notify(t, me, "u"+string(rune('0'+i)), time.Duration(i)*time.Minute)
+	}
+	for i := 1; i <= 2; i++ {
+		w.notify(t, other, "o"+string(rune('0'+i)), time.Duration(i)*time.Minute)
+	}
+	if code, _ := w.postP(t, "/api/v1/me/notifications/"+read+"/read", map[string]string{}, w.customerTok, "unread-mark-0001"); code != http.StatusOK {
+		t.Fatalf("mark: %d", code)
+	}
+	if n := w.unreadCount(t, w.customerTok); n != 3 {
+		t.Errorf("own unread: %d, want 3", n)
+	}
+	if n := w.unreadCount(t, w.otherTok); n != 2 {
+		t.Errorf("the other player's unread: %d, want 2", n)
+	}
+	// past the list limit of 50 the count is still exact
+	for i := 0; i < 57; i++ {
+		w.notify(t, me, "bulk-"+strings.Repeat("x", i%7)+string(rune('a'+i/7))+string(rune('a'+i%7)), time.Duration(i+10)*time.Second)
+	}
+	if n := w.unreadCount(t, w.customerTok); n != 60 {
+		t.Errorf("with 60 unread: %d", n)
+	}
+	if got := len(w.listNotifications(t, w.customerTok, "?unread=true")); got != 50 {
+		t.Errorf("the list stays cut at 50: %d", got)
+	}
+}
+
+func TestNotifications_ReadAllMarksOnlyTheCallersUnread(t *testing.T) {
+	w := newPlayerWorld(t)
+	me := w.userID(t, "customer@example.com")
+	w.notify(t, me, "a", time.Minute)
+	w.notify(t, me, "b", 2*time.Minute)
+	w.notify(t, w.otherID, "c", time.Minute)
+	code, n, body := w.readAll(t, w.customerTok, "read-all-0001")
+	if code != http.StatusOK || n != 2 {
+		t.Fatalf("read all: %d %s", code, body)
+	}
+	if got := w.unreadCount(t, w.customerTok); got != 0 {
+		t.Errorf("after read all: %d unread", got)
+	}
+	if got := w.unreadCount(t, w.otherTok); got != 1 {
+		t.Errorf("the other player's row was touched: %d unread", got)
+	}
+}
+
+func TestNotifications_ReadAllKeepsTheFirstReadTime(t *testing.T) {
+	w := newPlayerWorld(t)
+	me := w.userID(t, "customer@example.com")
+	first := w.notify(t, me, "a", time.Minute)
+	w.notify(t, me, "b", 2*time.Minute)
+	var before notificationOut
+	code, body := w.postP(t, "/api/v1/me/notifications/"+first+"/read", map[string]string{}, w.customerTok, "readall-first-1")
+	if err := json.Unmarshal(body, &before); code != http.StatusOK || err != nil || before.ReadAt == nil {
+		t.Fatalf("mark: %d %s %v", code, body, err)
+	}
+	w.h.setNow(w.h.opts.Now().Add(10 * time.Second))
+	if code, n, body := w.readAll(t, w.customerTok, "read-all-0002"); code != http.StatusOK || n != 1 {
+		t.Fatalf("read all: %d %s", code, body)
+	}
+	for _, it := range w.listNotifications(t, w.customerTok, "") {
+		if it.ID == first && (it.ReadAt == nil || *it.ReadAt != *before.ReadAt) {
+			t.Errorf("the first read time changed: %v then %v", *before.ReadAt, it.ReadAt)
+		}
+		if it.ReadAt == nil {
+			t.Errorf("a row is still unread: %+v", it)
+		}
+	}
+}
+
+func TestNotifications_ReadAllSecondCallMarksZero(t *testing.T) {
+	w := newPlayerWorld(t)
+	w.notify(t, w.userID(t, "customer@example.com"), "a", time.Minute)
+	if _, n, _ := w.readAll(t, w.customerTok, "read-all-0003"); n != 1 {
+		t.Fatalf("first: %d", n)
+	}
+	if code, n, body := w.readAll(t, w.customerTok, "read-all-0004"); code != http.StatusOK || n != 0 {
+		t.Fatalf("second with a new key: %d %s", code, body)
+	}
+}
+
+func TestNotifications_ReadAllRetryWithTheSameKeyReplaysTheFirstAnswer(t *testing.T) {
+	w := newPlayerWorld(t)
+	me := w.userID(t, "customer@example.com")
+	w.notify(t, me, "a", time.Minute)
+	w.notify(t, me, "b", 2*time.Minute)
+	_, n1, b1 := w.readAll(t, w.customerTok, "read-all-0005")
+	_, n2, b2 := w.readAll(t, w.customerTok, "read-all-0005")
+	if n1 != 2 || n2 != 2 || stable(t, b1) != stable(t, b2) {
+		t.Fatalf("first %d %s, retry %d %s", n1, b1, n2, b2)
+	}
+	if _, n3, _ := w.readAll(t, w.customerTok, "read-all-0006"); n3 != 0 {
+		t.Errorf("a new key marks nothing more: %d", n3)
+	}
+}
+
+func TestNotifications_NewRoutesNeedASignedInUserAndReadAllAKey(t *testing.T) {
+	w := newPlayerWorld(t)
+	if code, _ := w.get(t, "/api/v1/me/notifications/unread-count", ""); code != http.StatusUnauthorized {
+		t.Errorf("count without a token: %d", code)
+	}
+	if code, _, _ := w.readAll(t, "", "read-all-0007"); code != http.StatusUnauthorized {
+		t.Errorf("read all without a token: %d", code)
+	}
+	code, _, body := w.readAll(t, w.customerTok, "")
+	wantError(t, "no key", code, body, http.StatusBadRequest, "BAD_REQUEST", "Idempotency-Key")
+}
+
+func TestNotifications_NewRoutesHoldNoUserOrOrganizationFields(t *testing.T) {
+	w := newPlayerWorld(t)
+	w.notify(t, w.userID(t, "customer@example.com"), "a", time.Minute)
+	_, body := w.get(t, "/api/v1/me/notifications/unread-count", w.customerTok)
+	_, _, b2 := w.readAll(t, w.customerTok, "read-all-0008")
+	for _, b := range [][]byte{body, b2} {
+		for _, banned := range []string{"user_id", "organization_id", "email"} {
+			if strings.Contains(string(b), banned) {
+				t.Errorf("%q in %s", banned, b)
+			}
+		}
+	}
+}
