@@ -308,8 +308,26 @@ func RejectSlip(ctx context.Context, tx pgx.Tx, paymentID, verifierID, reason st
 	if _, err = tx.Exec(ctx, `UPDATE payment_intents SET status = 'failed', rejection_reason = $2, verified_by = $3, verified_at = now() WHERE id = $1`, paymentID, reason, verifierID); err != nil {
 		return err
 	}
-	return audit.Record(ctx, tx, audit.Event{OrganizationID: p.OrganizationID, ActorID: verifierID, Action: audit.SlipReject, TargetType: "payment_intent",
-		TargetID: p.ID, Reason: reason, Detail: map[string]any{"booking_id": bookingID}})
+	if err := audit.Record(ctx, tx, audit.Event{OrganizationID: p.OrganizationID, ActorID: verifierID, Action: audit.SlipReject, TargetType: "payment_intent",
+		TargetID: p.ID, Reason: reason, Detail: map[string]any{"booking_id": bookingID}}); err != nil {
+		return err
+	}
+	b, err := booking.Load(ctx, tx, bookingID)
+	if err != nil {
+		return err
+	}
+	return enqueueRejected(ctx, tx, b, p)
+}
+
+// enqueueRejected writes the payment.rejected outbox event (slice 35) so the player is told. The staff's reason is
+// deliberately not in it: it is free text and stays on the intent, where the player reads it on demand.
+func enqueueRejected(ctx context.Context, tx pgx.Tx, b booking.Booking, p Intent) error {
+	payload := map[string]any{"booking_id": b.ID, "user_id": b.UserID, "payment_id": p.ID, "amount_minor": p.AmountMinor, "currency": p.Currency,
+		"hold_expires_at": b.HoldExpiresAt.UTC()}
+	raw, _ := json.Marshal(payload)
+	_, err := outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "payment.rejected",
+		Payload: raw, DedupeKey: "payment.rejected:" + p.ID})
+	return err
 }
 
 // auditVerify records the verification decision. The outcome and amounts are stored, never the slip.

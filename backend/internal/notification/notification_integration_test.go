@@ -284,3 +284,97 @@ func TestNotify_HandlerFailureLeavesTheEventToBeRetried(t *testing.T) {
 		t.Fatal("a failed handler left a row")
 	}
 }
+
+// rejected submits a slip for a new booking of `user` and has staff reject it with a reason that must never be copied.
+func (w *world) rejected(t *testing.T, user string, startH, endH int, reason string) (booking.Booking, payment.Intent) {
+	t.Helper()
+	w.n++
+	now := time.Now()
+	var b booking.Booking
+	var in payment.Intent
+	w.tx(t, func(tx pgx.Tx) (err error) {
+		if b, err = booking.Create(context.Background(), tx, booking.CreateInput{UserID: user, CourtID: w.f.Court.ID, IdempotencyKey: "key-" + strings.Repeat("k", w.n),
+			Start: testfixture.Day(3, startH), End: testfixture.Day(3, endH), Now: now}); err != nil {
+			return
+		}
+		if in, err = payment.CreateIntent(context.Background(), tx, b.ID, now); err != nil {
+			return
+		}
+		if _, err = payment.SubmitSlip(context.Background(), tx, payment.SlipInput{BookingID: b.ID, SlipRef: "slip", SlipSHA256: strings.Repeat(string(rune('a'+w.n)), 64), Now: now}); err != nil {
+			return
+		}
+		return payment.RejectSlip(context.Background(), tx, in.ID, w.verifier, reason)
+	})
+	return b, in
+}
+
+func TestNotify_RejectedSlipMakesOneRowWithoutTheReason(t *testing.T) {
+	w := newWorld(t)
+	b, in := w.rejected(t, w.p1, 17, 19, "the name on the slip is Somchai")
+	w.drain(t)
+	rs := w.rows(t)
+	if len(rs) != 1 || rs[0].Kind != KindSlipRejected || rs[0].User != w.p1 || rs[0].Booking != b.ID {
+		t.Fatalf("rows: %+v", rs)
+	}
+	p := rs[0].Payload
+	if len(p) != 5 || p["payment_id"] != in.ID || p["booking_id"] != b.ID || p["amount_minor"] != float64(in.AmountMinor) || p["currency"] != "THB" || p["hold_expires_at"] == nil {
+		t.Errorf("payload: %v", p)
+	}
+	var text string
+	if err := w.env.Owner.QueryRow(context.Background(), `SELECT payload::text FROM notifications`).Scan(&text); err != nil || strings.Contains(text, "Somchai") {
+		t.Errorf("the staff's reason reached the notifications table: %s %v", text, err)
+	}
+}
+
+func TestNotify_RejectedSlipRedeliveryMakesOneRow(t *testing.T) {
+	w := newWorld(t)
+	w.rejected(t, w.p1, 17, 19, "blurry")
+	w.drain(t)
+	if _, err := w.env.Owner.Exec(context.Background(), `DELETE FROM inbox_events; UPDATE outbox_events SET status = 'pending', available_at = now(), locked_until = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	w.drain(t)
+	if n := len(w.rows(t)); n != 1 {
+		t.Fatalf("%d rows after a redelivery", n)
+	}
+}
+
+func TestNotify_ConfirmedAfterRejectedResubmissionMakesTwoRows(t *testing.T) {
+	w := newWorld(t)
+	b, _ := w.rejected(t, w.p1, 17, 19, "blurry")
+	now := time.Now()
+	w.tx(t, func(tx pgx.Tx) error {
+		in, err := payment.CreateIntent(context.Background(), tx, b.ID, now)
+		if err != nil {
+			return err
+		}
+		if _, err = payment.SubmitSlip(context.Background(), tx, payment.SlipInput{BookingID: b.ID, SlipRef: "slip2", SlipSHA256: strings.Repeat("f", 64), Now: now}); err != nil {
+			return err
+		}
+		r, err := payment.VerifySlip(context.Background(), tx, payment.VerifyInput{PaymentID: in.ID, VerifierID: w.verifier, ReceivedMinor: in.AmountMinor, Now: now})
+		if err == nil && r.Outcome != "confirmed" {
+			t.Fatalf("verify: %+v", r)
+		}
+		return err
+	})
+	w.drain(t)
+	if k := kinds(w.rows(t)); k[KindSlipRejected] != 1 || k[KindConfirmed] != 1 || len(k) != 2 {
+		t.Fatalf("kinds: %v", k)
+	}
+}
+
+func TestNotify_RejectedEventWithExtraFieldsStoresOnlyTheAllowList(t *testing.T) {
+	w := newWorld(t)
+	raw, _ := json.Marshal(map[string]any{"booking_id": testfixture.ID(71), "user_id": w.p1, "payment_id": testfixture.ID(72), "amount_minor": 100, "currency": "THB",
+		"hold_expires_at": "2030-01-01T00:00:00Z", "reason": "name Somchai", "slip_ref": "s3://x", "verified_by": w.verifier})
+	w.tx(t, func(tx pgx.Tx) error {
+		_, err := outbox.Enqueue(context.Background(), tx, outbox.NewEvent{AggregateType: "booking", AggregateID: testfixture.ID(71), EventType: "payment.rejected",
+			Payload: raw, DedupeKey: "payment.rejected:extra"})
+		return err
+	})
+	w.drain(t)
+	rs := w.rows(t)
+	if len(rs) != 1 || len(rs[0].Payload) != 5 {
+		t.Fatalf("rows: %+v", rs)
+	}
+}

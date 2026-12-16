@@ -2275,6 +2275,64 @@
           }
         }
       }
+    },
+    "/bookings/{id}/payments": {
+      "get": {
+        "operationId": "listBookingPayments",
+        "summary": "Payment intents of the signed-in player's own booking",
+        "description": "Only the booking's own player; any other caller, an unknown id and a malformed id get the same 404. Newest first, at most 50. rejection_reason appears on failed intents only. No slip reference, slip hash, verifier or user id (T1-AC-066). Read-only.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Booking id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "$ref": "#/components/schemas/PlayerPayment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3391,7 +3449,8 @@
             "enum": [
               "booking_confirmed",
               "booking_rescheduled",
-              "booking_cancelled_by_venue"
+              "booking_cancelled_by_venue",
+              "payment_slip_rejected"
             ]
           },
           "booking_id": {
@@ -3531,6 +3590,56 @@
           "rejection_reason": {
             "type": "string",
             "description": "Only on failed intents."
+          }
+        }
+      },
+      "PlayerPayment": {
+        "type": "object",
+        "required": [
+          "payment_id",
+          "status",
+          "amount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "pending",
+              "succeeded",
+              "failed",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "amount": {
+            "type": "object",
+            "required": [
+              "amount_minor",
+              "currency"
+            ],
+            "properties": {
+              "amount_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "currency": {
+                "type": "string"
+              }
+            }
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejection_reason": {
+            "type": "string",
+            "description": "Only on failed intents: the reason staff gave when they rejected the slip."
           }
         }
       }

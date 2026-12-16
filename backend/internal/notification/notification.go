@@ -22,6 +22,7 @@ const (
 	KindConfirmed        = "booking_confirmed"
 	KindRescheduled      = "booking_rescheduled"
 	KindCancelledByVenue = "booking_cancelled_by_venue"
+	KindSlipRejected     = "payment_slip_rejected"
 )
 
 // Consumer is the inbox name of these handlers.
@@ -31,14 +32,19 @@ var (
 	confirmedFields   = []string{"booking_id", "court_id", "starts_at", "ends_at", "amount_minor", "currency", "late"}
 	rescheduledFields = []string{"booking_id", "reschedule_no", "from_court_id", "from_starts_at", "from_ends_at", "to_court_id", "to_starts_at", "to_ends_at"}
 	cancelledFields   = []string{"booking_id", "court_id", "starts_at", "ends_at", "refund_id", "refund_amount_minor"}
+	// slipRejectedFields leaves out the staff's reason on purpose: it is free text; the player reads it from their payments.
+	slipRejectedFields = []string{"booking_id", "payment_id", "amount_minor", "currency", "hold_expires_at"}
 )
 
-// Register adds the consumers for booking.confirmed, booking.rescheduled and booking.cancelled to the registry.
+// Register adds the consumers for booking.confirmed, booking.rescheduled, booking.cancelled and payment.rejected to the registry.
 func Register(reg *outbox.Registry) error {
 	if err := reg.Register("booking.confirmed", Consumer, handler(KindConfirmed, confirmedFields, nil)); err != nil {
 		return err
 	}
 	if err := reg.Register("booking.rescheduled", Consumer, handler(KindRescheduled, rescheduledFields, nil)); err != nil {
+		return err
+	}
+	if err := reg.Register("payment.rejected", Consumer, handler(KindSlipRejected, slipRejectedFields, nil)); err != nil {
 		return err
 	}
 	// A player who cancels knows it: only a venue cancel is told.

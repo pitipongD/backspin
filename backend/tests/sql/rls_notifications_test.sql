@@ -17,6 +17,8 @@ BEGIN
   BEGIN INSERT INTO notifications (user_id, kind, booking_id, dedupe_key) VALUES ('d0000000-0000-0000-0000-0000000000c1', 'booking_confirmed', 'a6000000-0000-0000-0000-000000000001', 'k1');
     RAISE EXCEPTION 'a second row with the same dedupe key was accepted';
   EXCEPTION WHEN unique_violation THEN NULL; END;
+  -- slice 35: the fourth kind is accepted
+  INSERT INTO notifications (user_id, kind, booking_id, payload, dedupe_key) VALUES ('d0000000-0000-0000-0000-0000000000c1', 'payment_slip_rejected', 'a6000000-0000-0000-0000-000000000001', '{"payment_id":"x"}', 'k-rej');
   BEGIN INSERT INTO notifications (user_id, kind, booking_id, dedupe_key) VALUES ('d0000000-0000-0000-0000-0000000000c1', 'something_else', 'a6000000-0000-0000-0000-000000000001', 'k2');
     RAISE EXCEPTION 'an unknown kind was accepted';
   EXCEPTION WHEN check_violation THEN NULL; END;
@@ -30,6 +32,7 @@ SET LOCAL ROLE backspin_worker;
 DO $$
 BEGIN
   INSERT INTO notifications (user_id, kind, booking_id, payload, dedupe_key) VALUES ('d0000000-0000-0000-0000-0000000000c1', 'booking_rescheduled', 'a6000000-0000-0000-0000-000000000001', '{}', 'w1');
+  INSERT INTO notifications (user_id, kind, booking_id, payload, dedupe_key) VALUES ('d0000000-0000-0000-0000-0000000000c1', 'payment_slip_rejected', 'a6000000-0000-0000-0000-000000000001', '{}', 'w2');
   BEGIN PERFORM count(*) FROM notifications; RAISE EXCEPTION 'the worker read notifications';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN UPDATE notifications SET read_at = now(); RAISE EXCEPTION 'the worker updated notifications';
@@ -62,7 +65,8 @@ SET LOCAL app.user_id = 'd0000000-0000-0000-0000-0000000000c1';
 DO $$
 DECLARE n integer;
 BEGIN
-  IF (SELECT count(*) FROM notifications) <> 2 THEN RAISE EXCEPTION 'player 1 should see two rows (own, one of them from the worker)'; END IF;
+  IF (SELECT count(*) FROM notifications) <> 4 THEN RAISE EXCEPTION 'player 1 should see four rows (own: the seed, the owner-inserted and two from the worker)'; END IF;
+  IF (SELECT count(*) FROM notifications WHERE kind = 'payment_slip_rejected') <> 2 THEN RAISE EXCEPTION 'player 1 should read both rejected-slip rows'; END IF;
   IF EXISTS (SELECT 1 FROM notifications WHERE user_id <> 'd0000000-0000-0000-0000-0000000000c1') THEN RAISE EXCEPTION 'player 1 sees another player'; END IF;
   UPDATE notifications SET read_at = now() WHERE id = 'e0000000-0000-0000-0000-000000000001';
   GET DIAGNOSTICS n = ROW_COUNT;
