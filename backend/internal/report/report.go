@@ -86,6 +86,12 @@ func dayWindow(tz *time.Location, date string) (time.Time, time.Time, error) {
 	return d, time.Date(d.Year(), d.Month(), d.Day()+1, 0, 0, 0, 0, tz), nil
 }
 
+// DayWindow is dayWindow for other packages: [local midnight, next local midnight) of a YYYY-MM-DD date in tz, or
+// ErrInvalidDate.
+func DayWindow(tz *time.Location, date string) (time.Time, time.Time, error) {
+	return dayWindow(tz, date)
+}
+
 // Day builds the report. The date is checked before any database access; a missing venue and a venue hidden by
 // row-level security are the same answer.
 func Day(ctx context.Context, tx pgx.Tx, venueID, date string) (Report, error) {

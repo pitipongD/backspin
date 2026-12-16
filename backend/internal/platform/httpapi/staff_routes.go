@@ -100,6 +100,7 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 	})
 
 	writes(app, a, routes)
+	registerStaffQueueRoutes(app, a, routes)
 	registerBlackoutRoutes(app, a, routes)
 }
 
