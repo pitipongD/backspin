@@ -1634,7 +1634,7 @@
       "patch": {
         "operationId": "updateVenue",
         "summary": "Edit a venue (owner or the venue's manager)",
-        "description": "Needs the owner of the organization or the manager of the venue; venue staff never. version must be the current one (409 VERSION_CONFLICT otherwise). Name and policy values change in any status except archived; timezone only in draft or rejected (409 VENUE_STATE_CONFLICT). One audit event listing the field names.",
+        "description": "Needs the owner of the organization or the manager of the venue; venue staff never. version must be the current one (409 VERSION_CONFLICT otherwise). Name and policy values change in any status except archived; timezone only in draft or rejected (409 VENUE_STATE_CONFLICT). One audit event listing the field names. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -1673,6 +1673,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -2898,6 +2909,17 @@
                   "$ref": "#/components/schemas/CourtSetup"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -2921,7 +2943,8 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Change the name, surface or capacity of a court that is not archived (function courts.manage). Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/courts/{id}/status": {
@@ -3050,6 +3073,17 @@
                   "$ref": "#/components/schemas/CourtHours"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -3073,7 +3107,8 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Replace the weekly operating hours of a court from a date (function hours.manage). Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/venues/{id}/price-rules": {

@@ -408,7 +408,7 @@ func TestVenues_ParallelEditsOneWins(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			code, _ := w.send(t, http.MethodPatch, "/api/v1/venues/"+v.ID, map[string]any{"version": 1, "name": "Race " + string(rune('A'+i))}, w.owner, "venue-key-0018")
+			code, _ := w.send(t, http.MethodPatch, "/api/v1/venues/"+v.ID, map[string]any{"version": 1, "name": "Race " + string(rune('A'+i))}, w.owner, freshKey("venue-race"))
 			codes <- code
 		}(i)
 	}

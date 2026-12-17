@@ -60,7 +60,7 @@ func venuePolicyField(in venuePolicyIn) string {
 func registerVenueRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(method, path string, guard fiber.Handler, h fiber.Handler) {
 		routes[method+" "+path] = true
-		if method == http.MethodPost {
+		if method == http.MethodPost || method == http.MethodPatch || method == http.MethodPut {
 			h = idempotent(a, method, path, h)
 		}
 		if guard == nil {

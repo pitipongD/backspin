@@ -203,3 +203,77 @@ func TestIdempotent_VenueWritesReplay(t *testing.T) {
 
 	keyReused(t, "publish with the create key", step("/publish", "venue-rp-0001"))
 }
+
+// Slice 50: the three PATCH and PUT writes replay as well.
+
+func TestIdempotent_CourtEditAndHoursReplay(t *testing.T) {
+	w := newSetupWorld(t)
+	courtPath := "/api/v1/courts/" + w.cA1
+	replayed(t, "edit court", func() keyed {
+		return w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": "Renamed once"}, w.courtsTok, "edit-rp-0001")
+	}, http.StatusOK, func() int { return w.auditCount(t, "court.update", w.cA1) })
+	replayed(t, "replace hours", func() keyed {
+		return w.sendK(t, http.MethodPut, w.hoursPath(w.cA1), map[string]any{"windows": weekWindows("08:00", "20:00")}, w.hoursTok, "edit-rp-0002")
+	}, http.StatusOK, func() int { return w.auditCount(t, "court.hours_replace", w.cA1) })
+
+	// the key is the caller's: the owner uses one key for an edit, then for the hours of the same court
+	if got := w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": "By owner"}, w.owner, "edit-rp-0005"); got.Code != http.StatusOK {
+		t.Fatalf("owner edit: %d %s", got.Code, got.Body)
+	}
+	keyReused(t, "hours with the edit key", w.sendK(t, http.MethodPut, w.hoursPath(w.cA1), map[string]any{"windows": weekWindows("09:00", "21:00")}, w.owner, "edit-rp-0005"))
+	keyReused(t, "same key, other body", w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": "Changed body"}, w.courtsTok, "edit-rp-0001"))
+
+	// a refused edit stores nothing
+	stored := w.storedCount(t)
+	if got := w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": "Nope"}, w.hoursTok, "edit-rp-0003"); got.Code != http.StatusForbidden {
+		t.Errorf("a holder of another function: %d %s", got.Code, got.Body)
+	}
+	if n := w.storedCount(t); n != stored {
+		t.Errorf("a refused request stored %d answers", n-stored)
+	}
+	// a failed edit is not stored: the corrected request with the same key runs
+	bad := w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": ""}, w.courtsTok, "edit-rp-0004")
+	if bad.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("an empty name: %d %s", bad.Code, bad.Body)
+	}
+	if got := w.sendK(t, http.MethodPatch, courtPath, map[string]any{"name": "Fixed"}, w.courtsTok, "edit-rp-0004"); got.Code != http.StatusOK || got.Replay != "" {
+		t.Errorf("the corrected retry: %d replay %q %s", got.Code, got.Replay, got.Body)
+	}
+}
+
+func TestIdempotent_VenueEditReplay(t *testing.T) {
+	w := newVenueWorld(t)
+	v := w.create(t, "edit-rp-0010", "Edit Venue")
+	path := "/api/v1/venues/" + v.ID
+	first := replayed(t, "edit venue", func() keyed {
+		return w.sendK(t, http.MethodPatch, path, map[string]any{"version": v.Version, "name": "Edited once"}, w.owner, "edit-rp-0011")
+	}, http.StatusOK, func() int { return w.audit(t, "venue.edit", v.ID) })
+	var got venueOut
+	if err := json.Unmarshal(first.Body, &got); err != nil || got.Version != v.Version+1 {
+		t.Fatalf("first answer: %s %v", first.Body, err)
+	}
+	if now := w.get(t, v.ID, w.owner); now.Version != v.Version+1 {
+		t.Errorf("the version moved to %d, want %d (one edit)", now.Version, v.Version+1)
+	}
+
+	keyReused(t, "same key, other body", w.sendK(t, http.MethodPatch, path, map[string]any{"version": v.Version, "name": "Other"}, w.owner, "edit-rp-0011"))
+	keyReused(t, "venue edit with the create key", w.sendK(t, http.MethodPatch, path, map[string]any{"version": got.Version, "name": "X"}, w.owner, "edit-rp-0010"))
+
+	// a failed edit is not stored
+	bad := w.sendK(t, http.MethodPatch, path, map[string]any{"version": got.Version, "name": ""}, w.owner, "edit-rp-0012")
+	if bad.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("an empty name: %d %s", bad.Code, bad.Body)
+	}
+	if ok := w.sendK(t, http.MethodPatch, path, map[string]any{"version": got.Version, "name": "Fixed"}, w.owner, "edit-rp-0012"); ok.Code != http.StatusOK || ok.Replay != "" {
+		t.Errorf("the corrected retry: %d replay %q %s", ok.Code, ok.Replay, ok.Body)
+	}
+
+	// a refused edit stores nothing
+	stored := w.storedCount(t)
+	if r := w.sendK(t, http.MethodPatch, path, map[string]any{"version": 1, "name": "Nope"}, w.mgrA2, "edit-rp-0013"); r.Code < 400 {
+		t.Errorf("a manager of another venue: %d %s", r.Code, r.Body)
+	}
+	if n := w.storedCount(t); n != stored {
+		t.Errorf("a refused request stored %d answers", n-stored)
+	}
+}

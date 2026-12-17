@@ -103,19 +103,19 @@ func TestIdempotent_SameKeyOnAnotherRouteIs422KeyReused(t *testing.T) {
 	}
 }
 
-// Every POST route is wrapped, except the hold (booking.Create keeps its own key table), mark-read (a repeat is
+// Every write route (any method but GET, HEAD and OPTIONS) is wrapped, except the hold (booking.Create keeps its own key table), mark-read (a repeat is
 // harmless) and the sign-in family. A route added later fails here with its name.
 func TestIdempotent_EveryMutatingRouteIsWrappedOrExempt(t *testing.T) {
 	w := newWriterWorld(t)
 	exempt := map[string]bool{"/api/v1/booking-holds": true, "/api/v1/me/notifications/:id/read": true}
 	n := 0
 	for _, r := range w.h.app.GetRoutes(true) {
-		if r.Method != http.MethodPost || exempt[r.Path] || strings.HasPrefix(r.Path, "/api/v1/auth/") {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions || exempt[r.Path] || strings.HasPrefix(r.Path, "/api/v1/auth/") {
 			continue
 		}
 		n++
 		if !isWrapped(r.Method, r.Path) {
-			t.Errorf("POST %s is not idempotent-wrapped", r.Path)
+			t.Errorf("%s %s is not idempotent-wrapped", r.Method, r.Path)
 		}
 	}
 	if n < 10 {
