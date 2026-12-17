@@ -52,6 +52,9 @@ func courtJSON(v court.CourtView) fiber.Map {
 func registerCourtSetupRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(method, path string, guard fiber.Handler, h fiber.Handler) {
 		routes[method+" "+path] = true
+		if method == http.MethodPost {
+			h = idempotent(a, method, path, h)
+		}
 		app.Add([]string{method}, path, Authenticator(a), guard, h)
 	}
 	venueGuard := RequireFunctionFor(a, "courts.manage", "id", VenueResolver())

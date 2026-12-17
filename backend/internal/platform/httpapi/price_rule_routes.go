@@ -155,6 +155,9 @@ var errCourtScope = errors.New("court does not belong to the venue")
 func registerPriceRuleRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(method, path string, guard fiber.Handler, h fiber.Handler) {
 		routes[method+" "+path] = true
+		if method == http.MethodPost {
+			h = idempotent(a, method, path, h)
+		}
 		app.Add([]string{method}, path, Authenticator(a), guard, h)
 	}
 	venueGuard := RequireFunctionFor(a, "pricing.manage", "id", VenueResolver())

@@ -442,7 +442,7 @@ func TestVenues_ReadinessGates(t *testing.T) {
 	w := newVenueWorld(t)
 	v := w.create(t, "venue-key-0020", "Ready Venue")
 	post := func(suffix string) (int, []byte) {
-		return w.send(t, http.MethodPost, "/api/v1/venues/"+v.ID+suffix, map[string]any{}, w.owner, "venue-key-0021")
+		return w.send(t, http.MethodPost, "/api/v1/venues/"+v.ID+suffix, map[string]any{}, w.owner, freshKey("venue-step"))
 	}
 	unchanged := func(status string) {
 		t.Helper()
@@ -483,7 +483,7 @@ func TestVenues_SubmitPublishUnpublishLifecycle(t *testing.T) {
 	w.addCourt(t, v.ID, "active")
 	step := func(suffix, tok string, want int) venueOut {
 		t.Helper()
-		code, body := w.send(t, http.MethodPost, "/api/v1/venues/"+v.ID+suffix, map[string]any{}, tok, "venue-key-0023")
+		code, body := w.send(t, http.MethodPost, "/api/v1/venues/"+v.ID+suffix, map[string]any{}, tok, freshKey("venue-step"))
 		if want != http.StatusOK {
 			wantError(t, suffix, code, body, want, "VENUE_STATE_CONFLICT", "")
 			return venueOut{}
@@ -523,7 +523,7 @@ func TestVenues_SubmitPublishUnpublishLifecycle(t *testing.T) {
 
 func (w *venueWorld) mgrStep(t *testing.T, venue, suffix string) venueOut {
 	t.Helper()
-	code, body := w.send(t, http.MethodPost, "/api/v1/venues/"+venue+suffix, map[string]any{}, w.mgr1, "venue-key-0025")
+	code, body := w.send(t, http.MethodPost, "/api/v1/venues/"+venue+suffix, map[string]any{}, w.mgr1, freshKey("venue-step"))
 	return venueDecode(t, code, body, http.StatusOK)
 }
 

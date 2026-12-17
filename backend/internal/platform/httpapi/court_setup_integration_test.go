@@ -334,14 +334,14 @@ func TestCourtSetup_ArchivedCourtCannotBeEdited(t *testing.T) {
 	}
 }
 
-// The HTTP layer checks that a key is present but does not store it (see the slice 22 handoff): a repeated create
-// with the same key makes a second court. This test names the behavior so that a key store changes it on purpose.
-func TestCourtSetup_RepeatedCreateWithTheSameKeyMakesASecondCourt(t *testing.T) {
+// Since slice 49 a repeated create with the same key and body is answered again with the first court and makes no
+// second one (the full replay checks are in idempotent_setup_integration_test.go).
+func TestCourtSetup_RepeatedCreateWithTheSameKeyMakesNoSecondCourt(t *testing.T) {
 	w := newSetupWorld(t)
 	a := w.createCourt(t, w.owner, w.vA1, "cs-key-rp-01", map[string]any{"name": "Twice"})
 	b := w.createCourt(t, w.owner, w.vA1, "cs-key-rp-01", map[string]any{"name": "Twice"})
-	if a.ID == b.ID {
-		t.Fatal("the same court came back: a key store exists now, so update this test and the handoff")
+	if a.ID != b.ID {
+		t.Fatalf("a second court was made: %s and %s", a.ID, b.ID)
 	}
 }
 

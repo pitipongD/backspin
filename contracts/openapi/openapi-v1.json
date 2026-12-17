@@ -1791,6 +1791,17 @@
                   "$ref": "#/components/schemas/CourtSetup"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -1811,7 +1822,8 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Create a court in draft status (function courts.manage). Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/me/bookings": {
@@ -2956,6 +2968,17 @@
                   "$ref": "#/components/schemas/CourtSetup"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -2979,7 +3002,8 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Move a court to active, maintenance or suspended (function courts.manage); archiving is not available here. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored."
       }
     },
     "/courts/{id}/operating-hours": {
@@ -3056,7 +3080,7 @@
       "post": {
         "operationId": "createPriceRule",
         "summary": "Publish a price rule for a venue (staff)",
-        "description": "Needs pricing.manage on the venue. A published rule is never edited: to change a price, retire the rule and publish a new one. Overlap with a published rule of the same specificity answers 409 PRICE_RULE_OVERLAP; the body names no other rule. One audit event.",
+        "description": "Needs pricing.manage on the venue. A published rule is never edited: to change a price, retire the rule and publish a new one. Overlap with a published rule of the same specificity answers 409 PRICE_RULE_OVERLAP; the body names no other rule. One audit event. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3095,6 +3119,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PriceRule"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -3185,7 +3220,7 @@
       "post": {
         "operationId": "retirePriceRule",
         "summary": "Retire a published price rule (staff)",
-        "description": "Needs pricing.manage on the rule's venue. Reason required, at most 200 characters. Retiring is not refused even when it removes a court's last price: new quotes and holds then answer NO_PRICE_FOR_INTERVAL; existing bookings keep the price they were made at. A retired rule answers 409 PRICE_RULE_STATE_CONFLICT. One audit event with the reason.",
+        "description": "Needs pricing.manage on the rule's venue. Reason required, at most 200 characters. Retiring is not refused even when it removes a court's last price: new quotes and holds then answer NO_PRICE_FOR_INTERVAL; existing bookings keep the price they were made at. A retired rule answers 409 PRICE_RULE_STATE_CONFLICT. One audit event with the reason. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3226,6 +3261,17 @@
                   "$ref": "#/components/schemas/PriceRule"
                 }
               }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
             }
           },
           "400": {
@@ -3256,7 +3302,7 @@
       "post": {
         "operationId": "createCancellationPolicy",
         "summary": "Publish the next cancellation policy version of a venue (staff)",
-        "description": "Needs pricing.manage on the venue. The new version applies from effective_from (default now; never in the past). Bookings keep the policy snapshot they were made under. One audit event.",
+        "description": "Needs pricing.manage on the venue. The new version applies from effective_from (default now; never in the past). Bookings keep the policy snapshot they were made under. One audit event. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3295,6 +3341,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CancellationPolicy"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -3464,7 +3521,7 @@
       "post": {
         "operationId": "submitVenue",
         "summary": "Submit a draft venue for review",
-        "description": "draft to pending_review. Needs at least one court that is not archived (422 VENUE_NOT_READY otherwise). Owner or the venue's manager.",
+        "description": "draft to pending_review. Needs at least one court that is not archived (422 VENUE_NOT_READY otherwise). Owner or the venue's manager. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3493,6 +3550,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -3525,7 +3593,7 @@
       "post": {
         "operationId": "publishVenue",
         "summary": "Publish an approved venue",
-        "description": "approved or unpublished to published. Needs at least one active court (422 VENUE_NOT_READY otherwise). Owner or the venue's manager. Approval itself is a platform step that this API does not offer.",
+        "description": "approved or unpublished to published. Needs at least one active court (422 VENUE_NOT_READY otherwise). Owner or the venue's manager. Approval itself is a platform step that this API does not offer. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3554,6 +3622,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -3586,7 +3665,7 @@
       "post": {
         "operationId": "unpublishVenue",
         "summary": "Unpublish a venue",
-        "description": "published to unpublished; new holds on its courts are refused. Owner or the venue's manager.",
+        "description": "published to unpublished; new holds on its courts are refused. Owner or the venue's manager. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3615,6 +3694,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
@@ -3647,7 +3737,7 @@
       "post": {
         "operationId": "createVenue",
         "summary": "Create a draft venue (organization owner)",
-        "description": "Only an owner of the organization in the path (403 for anyone else, whether the organization exists or not). The organization comes from the path, never from the body. The venue starts as draft, version 1, with its policy. One audit event. Approval is not part of this API: a reviewer moves a submitted venue to approved.",
+        "description": "Only an owner of the organization in the path (403 for anyone else, whether the organization exists or not). The organization comes from the path, never from the body. The venue starts as draft, version 1, with its policy. One audit event. Approval is not part of this API: a reviewer moves a submitted venue to approved. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -3686,6 +3776,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StaffVenue"
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
                 }
               }
             }
