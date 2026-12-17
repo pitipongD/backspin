@@ -1,6 +1,6 @@
 # Phase 1 merge plan: how the stack can reach `main`
 
-**Status:** Draft, 2026-12-31, branch `phase1-slice53-merge-plan`, cut from `main` (`9681564`). Documents only. **Nothing in this document has been executed.** The commands are written, not run; the only things run were read-only simulations (`git merge-tree --write-tree`, which writes objects but no ref and no working tree; refs were compared before and after and are identical). The choice between the options is the owner's.
+**Status:** Draft, with an Outcome section added after option X was executed, 2026-12-31, branch `phase1-slice53-merge-plan`, cut from `main` (`9681564`). Documents only. **Nothing in this document has been executed.** The commands are written, not run; the only things run were read-only simulations (`git merge-tree --write-tree`, which writes objects but no ref and no working tree; refs were compared before and after and are identical). The choice between the options is the owner's.
 
 ## Facts (checked)
 - `main` is at `9681564` and has not moved; every branch of the stack was cut from it. `main` is **not protected**, has **no required checks** (the repository has no CI), allows merge commits, squash and rebase, and **does not delete head branches on merge**.
@@ -8,7 +8,7 @@
 - **The head of slice 51 contains the head of every other code branch**: 19 of 19 checked with `git merge-base --is-ancestor`. That is slices 27 to 46 (pull requests 32 to 40, 42 to 44, 46, 47, 49 to 51) and slices 49 and 50 (pull requests 54 and 55). So merging pull request 56 brings in all of them.
 - It is `main` plus 23 commits (3 of them merge commits), 180 files, six migrations (0023 to 0028, in this order: `0023_court_blackout_lift`, `0024_notifications`, `0025_idempotent_responses`, `0026_notification_slip_rejected`, `0027_idempotent_responses_expiry`, `0028_create_organization`).
 - Slice 52 (pull request #57) ran every code branch: Go tests green on all 20 (counts equal to the counts claimed), SQL tests green on the ten at migration 0027 or 0028.
-- GitHub does not close pull requests whose commits reach `main` by another route: that is why pull requests 11 to 26 had to be closed by hand (they stayed open although their heads were ancestors of `main`).
+- What GitHub does with pull requests whose commits reach `main` by another route (observed when option X was executed, see "Outcome"): a pull request whose base is `main` (32 to 35) was marked merged by GitHub itself once its commits were in `main`; a pull request stacked on another branch (36 and later) stayed open and had to be closed by hand. Pull requests 11 to 26 had also stayed open and were closed by hand.
 
 ## Simulated results (read-only, `git merge-tree`)
 
@@ -32,7 +32,7 @@ Same final tree as merging every pull request one by one (proved by the simulati
 2. `gh pr merge 56 --merge` (never `--squash` or `--rebase`, never `--delete-branch`).
 3. On the owner's machine: `git fetch origin && git switch main && git merge --ff-only origin/main`.
 4. Checks on the new `main`, in `backend/` and at the repository root: `go test -race -p 1 -count=1 ./...` (expect 744 passed, 0 failed), `bash scripts/db.sh migrate` (migrations 0023 to 0028 apply in order on a database at 0022; the local database is already at 0028), `bash scripts/db.sh test` (expect exit 0), `bash scripts/check.sh` (expect exit 0).
-5. Close the 19 pull requests that are now contained (32 to 40, 42 to 44, 46, 47, 49 to 51, 54, 55) with a comment such as "already contained in main through PR 56", as was done for 11 to 26. Keep branches.
+5. Check which of the 19 contained pull requests (32 to 40, 42 to 44, 46, 47, 49 to 51, 54, 55) GitHub has already marked merged (those whose base is `main`: 32 to 35); close the rest with a comment such as "already contained in main through PR 56", as was done for 11 to 26. Keep branches.
 6. Handle the documents-only pull requests separately: merge #30, #41, #45, #48, #52, #53, #57 as they are; update #31 by hand (two files).
 
 **Effort:** one merge, one check cycle (my estimate: the checks take minutes; the owner's review of a 180-file diff is the long part). **What it loses:** the per-slice pull request audit trail (each slice reviewed in its own pull request before merging). **Undo:** see below.
@@ -45,7 +45,7 @@ For each of the 17 pull requests in order (PRs 34, 36, 37, 38, 39, 40, 42, 43, 4
 2. `gh pr merge <N> --merge`.
 3. `git fetch origin && git switch main && git merge --ff-only origin/main`, then the checks of option X step 4. After each merge the Go count should equal the count in `PHASE_1_STACK_VERIFICATION.md` for that slice (509, 527, 546, 556, 567, 580, 587, 593, 596, 612, 621, 634, 646, 661, 736, 738, 744). **Expectation, not verified:** the tree after each merge should equal that slice's head tree.
 4. SQL tests: the local database is at 0028 and the first ten steps would end with the environment mismatch recorded in slice 52 (exit 3). To check them for real, use a database built at that level; not done here.
-5. After the last step, close 32, 33, 35 (slices 27, 28, 30), which are contained in 54, and run the documents steps of option X (step 6).
+5. After the last step, check 32, 33 and 35 (slices 27, 28, 30): their base is `main` and their commits are in `main` through 54, so GitHub is expected to mark them merged itself (observed in option X for 32 to 35); close any that stay open. Then run the documents steps of option X (step 6).
 
 **Effort:** 17 merges and 17 check cycles (my estimate: the Go suite alone took about 2 minutes per branch in slice 52). **What it gains:** every intermediate `main` is checked and has its own review record. **What it costs:** time, and 17 chances to mis-order a step; a retarget forgotten before a merge makes that pull request's diff and conflicts include the previous slice's commits.
 
@@ -69,3 +69,12 @@ Merging does not need these settled to be technically possible; the owner decide
 
 ## Recommendation (mine, not a decision)
 **Option X**, with the checks of step 4 run on the merged `main` and the 19 contained pull requests closed afterwards. Reason: the final tree is identical to Z (proved by simulation), history keeps every commit individually either way, and slice 52 already showed each branch green on its own, so Z's 17 intermediate check cycles would mostly repeat that. Z is better only if someone will actually review each slice's pull request one by one. **Cost if wrong:** a single large merge is harder to review and a bad finding in one slice means reverting individual commits rather than one small merge; the one-merge undo (`git revert -m 1`) is simple but removes everything.
+
+## Outcome: option X was executed
+Done at the owner's explicit instruction (not part of this slice's documents-only scope; recorded here so the plan and what happened are in one place).
+- Before: `main` still `9681564`, PR 56 mergeable and clean, simulation clean.
+- PR 56 retargeted to `main` and merged with a merge commit: `8d11cd3`. The tree of `main` equals the tree of the slice 51 head (`0738b0d2…`), as the simulation predicted.
+- Checks on the new `main` in a throw-away worktree (removed): `scripts/check.sh` exit 0 ("all local checks passed": secret scan, traceability, migrate, Go, frontend typecheck, build and audit, SQL RLS tests) and Go `-race -p 1`: 744 passed, 0 failed, 0 skipped. The first `check.sh` attempt stopped because the worktree lacked the git-ignored `gitleaks` binary and `node_modules`; they were supplied and the whole script was rerun.
+- Contained pull requests: 32, 33, 34, 35 were marked merged by GitHub itself (base `main`); 36 to 40, 42 to 44, 46, 47, 49 to 51, 54 and 55 were closed by hand with a comment; branches kept.
+- Still open after it: 30, 31, 41, 45, 48, 52, 53, 57, 58. #31 is expected to conflict with the new `main` in `CHANGELOG.md` and `PHASE_1_BACKLOG.md` (simulation, not yet tried).
+- Undo, if wanted: a new branch with `git revert -m 1 8d11cd3`, reviewed as an ordinary pull request; it removes the whole stack at once.

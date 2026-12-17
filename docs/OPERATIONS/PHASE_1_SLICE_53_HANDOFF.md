@@ -13,6 +13,9 @@
 ## What was NOT done
 No command of the plan was executed: nothing merged, retargeted, closed, commented or pushed (other than this documents branch when asked). Simulated clean merges are not test runs. The expectation that each intermediate `main` of option Z equals the slice's head tree, and GitHub's handling of a deleted base branch, are stated as expectations. The forecast after a first conflict is not reported because it builds on an unresolved tree.
 
+## Correction after execution
+The plan first said GitHub does not close pull requests whose commits reach `main` by another route. When option X was executed, those with base `main` (32 to 35) were marked merged by GitHub; the stacked ones stayed open and were closed by hand. The plan and an Outcome section now say so.
+
 ## Gate
 `scripts/check.sh` on this documents-only branch (cut from `main`) ran and **exited 3** at the SQL step ("table idempotent_responses has row-level security but no actor-mode classification"), the same environment mismatch as slices 47, 48 and 52; the database was not reset. The diff against `main` has no file outside `docs/`.
 
