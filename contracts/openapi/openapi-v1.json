@@ -2449,6 +2449,118 @@
         }
       }
     },
+    "/organizations/{organization_id}/members": {
+      "get": {
+        "operationId": "listMembers",
+        "summary": "List the members of an organization the caller may see",
+        "description": "Active, unexpired memberships of the organization. An owner sees all of them; a manager, and staff holding staff.manage, see only the memberships on the venues they manage (never owners or other venues). Includes each member's email, shown only to those people. Ordered owner, manager, staff, then venue, then email; at most 200 are returned (provisional). A caller who is not a member of the organization gets 404, the same as for an organization that does not exist; a member without the right gets 403.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "members"
+                  ],
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "user_id",
+                          "email",
+                          "role",
+                          "venue_id",
+                          "functions",
+                          "granted_at",
+                          "expires_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "owner",
+                              "manager",
+                              "staff"
+                            ]
+                          },
+                          "venue_id": {
+                            "type": "string",
+                            "description": "Empty for owners."
+                          },
+                          "functions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "granted_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expires_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/me/notifications/read-all": {
       "post": {
         "operationId": "markAllNotificationsRead",

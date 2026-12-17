@@ -79,6 +79,7 @@ func New(opts Options) *fiber.App {
 		registerNotificationRoutes(app, opts.Auth, routes)
 		registerOrganizationRoutes(app, opts.Auth, routes)
 		registerMyOrganizationRoutes(app, opts.Auth, routes)
+		registerMemberRoutes(app, opts.Auth, routes)
 		if opts.Auth.Player != nil {
 			registerPlayerWriteRoutes(app, opts.Auth, routes)
 		}
