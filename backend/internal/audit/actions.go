@@ -21,6 +21,10 @@ const (
 	CourtBlackout      = "court.blackout"
 	CourtBlackoutLift  = "court.blackout_lift"
 	Read               = "audit.read"
+	CourtCreate        = "court.create"
+	CourtUpdate        = "court.update"
+	CourtStatus        = "court.status"
+	HoursReplace       = "court.hours_replace"
 )
 
 // Action is a covered action and the type of record its events point at.
@@ -47,4 +51,8 @@ var Covered = []Action{
 	{MembershipRevoke, "membership"},
 	{CourtBlackout, "court_blackout"},
 	{CourtBlackoutLift, "court_blackout"},
+	{CourtCreate, "court"},
+	{CourtUpdate, "court"},
+	{CourtStatus, "court"},
+	{HoursReplace, "court"},
 }

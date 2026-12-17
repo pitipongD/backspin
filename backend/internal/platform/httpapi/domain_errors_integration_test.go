@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/testdb"
@@ -202,7 +203,7 @@ func TestDomainErrors_BodiesCarryNothingElse(t *testing.T) {
 func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	app := fiber.New()
 	errs := map[string]error{
-		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound,
+		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound, "notfound-court": court.ErrNotFound,
 		"invalid-booking": booking.ErrInvalidInput, "invalid-payment": payment.ErrInvalidInput,
 		"pricing-norule": pricing.ErrNoRule, "pricing-currency": pricing.ErrCurrencyMismatch, "pricing-interval": pricing.ErrInvalidInterval,
 		"notfound-blackout": occupancy.ErrBlackoutNotFound, "pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "toomany": payment.ErrTooManyConflicts, "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
@@ -217,7 +218,7 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 		return resp.StatusCode, body
 	}
 	var first string
-	for _, n := range []string{"notfound-booking", "notfound-payment", "notfound-player"} {
+	for _, n := range []string{"notfound-booking", "notfound-payment", "notfound-player", "notfound-court"} {
 		code, body := get(n)
 		wantError(t, n, code, body, http.StatusNotFound, "NOT_FOUND", "")
 		if s := stable(t, body); first == "" {

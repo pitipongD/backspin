@@ -11,6 +11,7 @@ import (
 
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/membership"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/platform/database"
@@ -46,6 +47,10 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 		}
 	},
 	"organization.create": func(t *testing.T, env *testdb.Env) { organizationFlow(t, env) },
+	"court.create":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "create") },
+	"court.update":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "update") },
+	"court.status":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "status") },
+	"court.hours_replace": func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "hours") },
 	"membership.grant":    func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
 	"membership.revoke":   func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
 	"refund.request":      func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
@@ -462,4 +467,27 @@ func organizationFlow(t *testing.T, env *testdb.Env) {
 		t.Fatal(err)
 	}
 	env.ForgetOrganization(t, c.OrganizationID)
+}
+
+// courtFlow runs one court setup call by the venue staff and returns; the audit test counts its event.
+func courtFlow(t *testing.T, env *testdb.Env, which string) {
+	t.Helper()
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	ctx := context.Background()
+	mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error {
+		switch which {
+		case "create":
+			_, err := court.Create(ctx, tx, verifier, court.NewCourt{VenueID: f.Venue.ID, OrganizationID: testdb.OrgA, Name: "Court 2", Surface: "hard", Capacity: 4})
+			return err
+		case "update":
+			name := "Renamed"
+			_, err := court.Edit(ctx, tx, verifier, f.Court.ID, court.CourtEdit{Name: &name})
+			return err
+		case "status":
+			return court.ChangeStatus(ctx, tx, verifier, f.Court.ID, court.StatusMaintenance, time.Now())
+		default:
+			_, err := court.ChangeHours(ctx, tx, verifier, f.Court.ID, []court.Window{{Weekday: 1, Open: "08:00", Close: "20:00"}}, nil, time.Now())
+			return err
+		}
+	})
 }

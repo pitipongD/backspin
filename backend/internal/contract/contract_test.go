@@ -243,7 +243,7 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink, Player: &player.Service{}}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
-		if r.Method == "GET" || r.Method == "POST" {
+		if r.Method == "GET" || r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
 			served[r.Method+" "+contractPath(r.Path)] = true
 		}
 	}
@@ -290,7 +290,7 @@ var internal = map[string]string{
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player", "membership"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player", "membership", "court"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {
