@@ -1,13 +1,17 @@
-# Phase 1 — Gate status (updated 2026-12-02)
+# Phase 1 — Gate status (updated 2026-12-02; stale rows corrected after pull request 29)
 
 **Status:** Snapshot written from the repository and from commands actually run on 2026-12-02 (`scripts/check.sh` exited 0). It replaces the 2026-11-30 snapshot. It is not an approval. Phase 1 items 1, 2 and the item 10 framework were started under the owner's waiver (`CHANGE_RECORDS/2026-11-30-phase-1-entry-gates-waiver.md`, approver name and end date still to be entered). No product code was added after 2026-11-30; the work since then is documentation, review and tooling (traceability script, draft CI file).
+
+**Correction after pull request 29.** Slices 9 to 26 were merged into `main` as one pull request (#29, merged by the owner 2026-12-14 08:23 UTC, merge commit `9681564`) without an independent review. Rows below that still said "not started" or "nothing identity-related was built" were written on 2026-12-02 and were corrected on the date of this change from the repository (what exists, tests found with `grep`), not by a new full run: the last full run on record is slice 25/26 (494 top-level Go tests passed, `scripts/check.sh` exit 0). Rows marked *(corrected)* changed; everything else is as written on 2026-12-02.
+
+**Correction after pull request 56.** Slices 27 to 51 reached `main` on 2026-12-17 through pull request 56 (merge commit `8d11cd3`; its tree equals the head of slice 51), without an independent review. Rows below that say a slice is on a branch "stacked on" another describe where the work was done and verified; the code is now in `main`, and those branches and their pull requests are history (pull requests 32 to 35 were marked merged by GitHub; the other fifteen contained ones, which were stacked on other branches, were closed by hand; branches kept). The test counts in those rows were rerun on every branch on 2026-12-31 (`PHASE_1_STACK_VERIFICATION.md`) and on the merged `main`: 744 passed, 0 failed, `scripts/check.sh` exit 0. The rows themselves are not rewritten.
 
 ## 1. Entry gates (from `PHASE_1_BACKLOG.md`)
 | Gate | Status | Evidence and what is still needed |
 |---|---|---|
 | P0 requirements reviewed and approved (REQ-001–007, 017, 021, 022, 024) | **Not met** (waived for items 1, 2 and the item 10 framework only) | All 24 requirements are Draft v2 and none is approved. Reviews exist for all 24 (`REQ_REVIEWS/`) and step 1 fixes were applied: header and wording corrections and 176 proposed ACs (T1-AC-221 to 396, marked **[PROPOSED]**), so the total is 396. Contradictions and decision-dependent gaps are untouched. Open points are listed in `P0_DECISIONS_BACKLOG.md` and `P1_P2_DECISIONS_BACKLOG.md` |
 | DR-03 / ADR-015 toolchain and CI decided | **Not met** | ADR-015 is In review. Versions in use: Go 1.27.4, Fiber v3.7.0, pgx v5.13.0, Node 26.13.1, React 19.3.1, TypeScript 7.0.2, Vite 8.4.0, PostgreSQL 18, Redis 8 (digest-pinned). CI platform, test tooling and pooler mode are undecided. A draft workflow exists as `infrastructure/ci/github-actions-ci.yml.draft` and is not active |
-| DR-04 / ADR-004 identity decided | **Not met** | Blocks item 3 (identity, sessions, MFA, authorization middleware). Nothing identity-related was built |
+| DR-04 / ADR-004 identity decided | **Not met** | *(corrected)* Decided in part: answers recorded in `CHANGE_RECORDS/2026-12-24-dr-04-identity-decision.md`; identity core, memberships, HTTP authentication and the function guard exist (slices 14, 15, 17, 18). Still unbuilt: MFA and step-up, platform roles, invitations, organization creation. ADR status in `ADR-0002-OPEN-DECISIONS.md` was not re-read for this correction |
 | Accepted: ADR-007, ADR-013, ADR-014; DR-05, DR-11, DR-12, DR-28 | **Met in the repository, approver names missing** | Seven draft change records exist and need the approver's name (`CHANGE_RECORDS/`). The reviews found open points inside the accepted ADRs: DR-54 (outbox ordering), DR-55 (cross-tenant rows under RLS, late-payment re-claim) |
 | Workshop decisions DR-08, 09, 10, 25 (and DR-07) recorded | **Partly met** | Session run in chat on 2026-11-30 with the product owner only (no venue, finance, support or engineering input): DR-08, 09 and 10 decided; DR-25 approach decided with no values; DR-07 per-line rounding decided with mode and remainder owner left to finance. Open blocker for item 8: the policy for staff-entered pay-later, cash and comped bookings (REQ-005 OD-8). The reviews also found that the late-payment path (`expired → confirmed` or a new booking) is not settled (DR-55) |
 
@@ -69,21 +73,22 @@
 | Slice 30 venue setup routes | `court` venue lifecycle; `membership.IsOwner`, `CanManageVenue`; venue routes; OpenAPI contract (2026-12-31) | `scripts/check.sh` exit 0; 516 Go tests passed (22 new), 0 failed, 0 skipped; 18 SQL test files (no migration); negative controls failed as expected except two noted in the handoff (several first passed or did not build and were redone); no independent review; approval of venues not built |
 | Traceability | `scripts/check-traceability`: AC IDs defined once, no dangling references, 24 requirements, all Draft | Run by `check.sh`, passes |
 
-## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`)
+## 3. Phase 1 exit criteria (from `PHASE_1_BACKLOG.md`) *(corrected)*
+Status from tests found in the repository and the last full run (494 passed, slice 25/26). "Tests exist" is not "the criterion is met": no independent review has read these tests.
 | Criterion | Status |
 |---|---|
-| Concurrency test shows no overlapping blocking occupancy under parallel hold attempts | **Not started** (needs `court_occupancy`, item 7; DR-53 asks whether `completed` keeps its occupancy row) |
-| Cross-tenant access tests fail closed for every tenant-owned resource | **Partial**: only `organizations` exists and is tested at both the SQL and Go level |
-| Duplicate and replayed webhooks do not double-confirm or double-ledger | **Not started** (item 9) |
-| Audit entries exist for privileged and financial actions | **Not started** (item 4; the retention versus append-only question blocks parts of it, see `P0_DECISIONS_BACKLOG.md` 1.4) |
-| Tests tagged with T1-AC IDs; results reported from actual runs | **Not met**: results are from actual runs and the traceability check exists, but no test carries an AC tag yet |
+| Concurrency test shows no overlapping blocking occupancy under parallel hold attempts | **Tests exist and passed in the last full run**: `TestHold_T1_AC_015_ParallelOverlapExactlyOneWins` and `TestHold_T1_AC_015_ParallelDifferentIntervalsAllWin` (`internal/occupancy`), plus the exclusion constraint. DR-53 (does `completed` keep its occupancy row) still open. Single-process goroutine tests only; several processes against one database were never run |
+| Cross-tenant access tests fail closed for every tenant-owned resource | **Partial**: cross-tenant tests exist for court, booking, payment, refund, reschedule, ledger, cancellation policy, occupancy, blackout and the HTTP resolvers; there is no check that every tenant-owned table has one, and the review package lists a production owner role bound by row-level security as untried |
+| Duplicate and replayed webhooks do not double-confirm or double-ledger | **Not met as written**: no webhook path or mock payment adapter was built (the owner chose the manual slip path). Parallel and duplicate verification of a slip is tested (`TestPayment_T1_AC_262_ParallelVerifyOneConfirmation`, `TestPayment_DuplicateSlipRejected`) |
+| Audit entries exist for privileged and financial actions | **Partial**: migration 0015 and `internal/audit` exist, one event per state-changing service call, and the guard writes one `authz.denied` event per refusal; the retention versus append-only question (`P0_DECISIONS_BACKLOG.md` 1.4) is open |
+| Tests tagged with T1-AC IDs; results reported from actual runs | **Partial**: 39 Go tests carry a `T1_AC` tag in their name (found with `grep`) out of 396 defined ACs; results are from actual runs |
 
 ## 4. Traceability of the requirements
 - 396 ACs are defined. 361 appear in a §2 business-rule row of `TRACEABILITY_MATRIX.md` and 35 are recorded as REQ-only (no business rule covers them). The mapping of the 104 ACs from the P1/P2 rewrites and of the proposed ACs 221 to 396 is a proposal made in the requirement reviews; it stays unconfirmed until the requirements are approved.
-- Test status for every requirement is "Not started".
+- *(corrected)* Test status per requirement was not re-derived. 39 Go tests carry a `T1_AC` tag; the other acceptance criteria have no tagged test, and the matrix's test-status column was not updated.
 
 ## 5. Not covered by any check yet
-Frontend lint and unit tests; Go vulnerability scan; SAST; an active CI platform file; load or performance tests; accessibility checks; any test of the 396 acceptance criteria. Secret scanning of the working tree and staged changes is covered (gitleaks, pre-commit hook, `scripts/check.sh`). The repository is on a local `main` branch with a repo-local author identity; there is no remote, no review trail and no CI.
+Frontend lint and unit tests; Go vulnerability scan; SAST; an active CI platform file; load or performance tests; accessibility checks; any test of the 396 acceptance criteria. Secret scanning of the working tree and staged changes is covered (gitleaks, pre-commit hook, `scripts/check.sh`). *(corrected)* The repository has a GitHub remote (`pitipongD/backspin`) and pull requests, but **no review trail** (no independent review of any slice; #29 was merged unreviewed) and **no active CI** (no `.github/workflows`; the draft is `infrastructure/ci/github-actions-ci.yml.draft`).
 
 ## 6. Risks created by starting under the waiver
 - Requirements and decisions are unapproved, so tables and code may be reworked. The scaffold is small: three migrations and four Go packages.
