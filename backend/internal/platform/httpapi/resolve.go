@@ -49,6 +49,11 @@ func BlackoutResolver() Resolver {
 JOIN courts c ON c.id = b.court_id AND c.organization_id = b.organization_id WHERE b.id = $1`)
 }
 
+// PriceRuleResolver resolves a price rule id.
+func PriceRuleResolver() Resolver {
+	return resolverFor(`SELECT organization_id::text, venue_id::text FROM price_rules WHERE id = $1`)
+}
+
 // BookingResolver resolves a booking id.
 func BookingResolver() Resolver {
 	return resolverFor(`SELECT organization_id::text, venue_id::text FROM bookings WHERE id = $1`)

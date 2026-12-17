@@ -101,6 +101,20 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 		blackoutFlow(t, env, f, true)
 	},
+	"price_rule.retire": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		var id string
+		if err := env.Owner.QueryRow(context.Background(), `SELECT id::text FROM price_rules WHERE venue_id = $1 AND status = 'published' LIMIT 1`, f.Venue.ID).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		err := env.App.WithTenantTx(context.Background(), database.TenantContext{OrgIDs: []string{testdb.OrgA}}, func(tx pgx.Tx) error {
+			_, err := pricing.Retire(context.Background(), tx, staff1, id, "audit coverage")
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	},
 }
 
 // refundFlow confirms and cancels a booking (one refund requested), then goes `steps` further: 1 approve, 2 approve and

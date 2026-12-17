@@ -25,6 +25,7 @@ const (
 	CourtUpdate        = "court.update"
 	CourtStatus        = "court.status"
 	HoursReplace       = "court.hours_replace"
+	PriceRuleRetire    = "price_rule.retire"
 )
 
 // Action is a covered action and the type of record its events point at.
@@ -46,6 +47,7 @@ var Covered = []Action{
 	{BookingNoShow, "booking"},
 	{PolicyPublish, "cancellation_policy"},
 	{PriceRulePub, "price_rule"},
+	{PriceRuleRetire, "price_rule"},
 	{MembershipGrant, "membership"},
 	{OrganizationCreate, "organization"},
 	{MembershipRevoke, "membership"},
