@@ -2427,6 +2427,102 @@
           }
         }
       }
+    },
+    "/organizations": {
+      "post": {
+        "operationId": "createOrganization",
+        "summary": "Create an organization and become its first owner",
+        "description": "Any signed-in user may create an organization and becomes its first and only owner (T1-REQ-002). The creator is always the caller: the body carries the two names and nothing else, so a field naming a user, organization or role is refused with 400. One user may own at most a provisional five organizations; past that the answer is 409 ORGANIZATION_LIMIT_REACHED. There is no platform approval or verification step yet (DR-23 is open), and no invitation, editing or suspension. A retry with the same Idempotency-Key replays the first answer.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "legal_name",
+                  "display_name"
+                ],
+                "properties": {
+                  "legal_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "display_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "legal_name",
+                    "display_name",
+                    "role"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "legal_name": {
+                      "type": "string"
+                    },
+                    "display_name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3807,6 +3903,10 @@
     "occupancy.ErrBlackoutLifted": {
       "status": 409,
       "code": "BLACKOUT_STATE_CONFLICT"
+    },
+    "membership.ErrTooManyOrganizations": {
+      "status": 409,
+      "code": "ORGANIZATION_LIMIT_REACHED"
     },
     "occupancy.ErrBlackoutNoNewTime": {
       "status": 409,

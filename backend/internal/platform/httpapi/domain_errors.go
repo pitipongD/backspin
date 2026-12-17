@@ -8,6 +8,7 @@ import (
 
 	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/membership"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/player"
@@ -49,6 +50,7 @@ var domainErrors = []domainError{
 	{"occupancy.ErrBlackoutNotFound", occupancy.ErrBlackoutNotFound, http.StatusNotFound, "BLACKOUT_NOT_FOUND"},
 	{"occupancy.ErrBlackoutLifted", occupancy.ErrBlackoutLifted, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
 	{"occupancy.ErrBlackoutEnded", occupancy.ErrBlackoutEnded, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
+	{"membership.ErrTooManyOrganizations", membership.ErrTooManyOrganizations, http.StatusConflict, "ORGANIZATION_LIMIT_REACHED"},
 	{"occupancy.ErrBlackoutNoNewTime", occupancy.ErrBlackoutNoNewTime, http.StatusConflict, "BLACKOUT_ALREADY_CLOSED"},
 	{"occupancy.ErrCourtNotFound", occupancy.ErrCourtNotFound, http.StatusNotFound, "COURT_NOT_FOUND"},
 	{"occupancy.ErrReasonRequired", occupancy.ErrReasonRequired, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},

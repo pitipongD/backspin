@@ -281,12 +281,16 @@ var internal = map[string]string{
 	"booking.ErrConfirmNeedsPayment": "confirmation is a result of slip verification, not an endpoint",
 	"booking.ErrReclaimTooLate":      "answered inside slip verification as the late_receipt outcome, never returned to a client",
 	"booking.ErrReclaimNotAllowed":   "answered inside slip verification as the late_receipt outcome, never returned to a client",
+	"membership.ErrForbidden":        "no membership route returns it yet (slice 44 only creates an organization); the services refuse with it",
+	"membership.ErrNotFound":         "no membership route returns it yet (slice 44 only creates an organization)",
+	"membership.ErrInvalid":          "slice 44: the route validates names first, so it is reached only by an unknown or disabled user with a live token",
+	"membership.ErrLastOwner":        "no membership route returns it yet (slice 44 only creates an organization)",
 }
 
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player", "membership"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {

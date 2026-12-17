@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -156,4 +157,40 @@ func requireLocal(t *testing.T, raw string) {
 	if err != nil || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
 		t.Fatalf("integration tests only run against a local database")
 	}
+}
+
+// ForgetOrganization removes an organization that a test created through app.create_organization (Setup's cleanup
+// only knows OrgA and OrgB), with its memberships and audit events, when the test ends. Audit rows are append-only
+// for every role; the local superuser switches the trigger off for its own transaction, as Setup's cleanup does.
+func (e *Env) ForgetOrganization(t *testing.T, id string) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx := context.Background()
+		tx, err := e.Owner.Begin(ctx)
+		if err != nil {
+			t.Errorf("forget organization: %v", err)
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		for _, q := range []string{
+			"SET LOCAL session_replication_role = replica",
+			"DELETE FROM audit_events WHERE organization_id = $1",
+			"DELETE FROM memberships WHERE organization_id = $1",
+			"DELETE FROM organizations WHERE id = $1",
+		} {
+			var err error
+			if strings.HasPrefix(q, "SET") {
+				_, err = tx.Exec(ctx, q)
+			} else {
+				_, err = tx.Exec(ctx, q, id)
+			}
+			if err != nil {
+				t.Errorf("forget organization: %v", err)
+				return
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Errorf("forget organization: %v", err)
+		}
+	})
 }

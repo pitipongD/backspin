@@ -45,12 +45,13 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 			t.Fatal(err)
 		}
 	},
-	"membership.grant":  func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
-	"membership.revoke": func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
-	"refund.request":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
-	"refund.approve":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
-	"refund.reject":     func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
-	"refund.complete":   func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
+	"organization.create": func(t *testing.T, env *testdb.Env) { organizationFlow(t, env) },
+	"membership.grant":    func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
+	"membership.revoke":   func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
+	"refund.request":      func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
+	"refund.approve":      func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
+	"refund.reject":       func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
+	"refund.complete":     func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
 	"booking.reschedule": func(t *testing.T, env *testdb.Env) {
 		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 		publishReschedulePolicy(t, env, f.Venue.ID, 1, 24)
@@ -146,7 +147,7 @@ func TestAudit_T1_AC_274_EveryCoveredActionEmitsExactlyOne(t *testing.T) {
 			}
 			// Every event carries the fields of T1-AC-275 and the right target type.
 			if count(t, env, `SELECT count(*) FROM audit_events WHERE action = $1 AND target_type = $2 AND length(btrim(reason)) > 0
-AND length(btrim(correlation_id)) > 0 AND organization_id = $3`, a.Name, a.TargetType, testdb.OrgA) != 1 {
+AND length(btrim(correlation_id)) > 0 AND `+tenantCondition(a.Name), a.Name, a.TargetType, testdb.OrgA) != 1 {
 				t.Fatalf("%s event lacks tenant, target type %s, reason or correlation id", a.Name, a.TargetType)
 			}
 		})
@@ -434,4 +435,31 @@ func blackoutFlow(t *testing.T, env *testdb.Env, f testfixture.Fixture, lift boo
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// tenantCondition is the tenant check of the coverage test: events belong to the fixture organization, except the
+// creation of an organization, whose event belongs to the organization it made (and points at it).
+func tenantCondition(action string) string {
+	if action == audit.OrganizationCreate {
+		return "organization_id = target_id AND $3::uuid IS NOT NULL"
+	}
+	return "organization_id = $3"
+}
+
+// organizationFlow creates an organization as a signed-in user through the one controlled path.
+func organizationFlow(t *testing.T, env *testdb.Env) {
+	t.Helper()
+	ctx := context.Background()
+	user := testfixture.ID(972)
+	if _, err := env.Owner.Exec(ctx, `INSERT INTO users (id, email_normalized, email_verified_at, password_hash) VALUES ($1, 'org-audit@example.com', now(), 'pbkdf2-sha256$1$a$b')`, user); err != nil {
+		t.Fatal(err)
+	}
+	var c membership.Created
+	if err := env.App.WithTenantTx(ctx, database.TenantContext{UserID: user}, func(tx pgx.Tx) (err error) {
+		c, err = membership.CreateOrganization(ctx, tx, user, "Audit Co", "Audit", 5, time.Now())
+		return
+	}); err != nil {
+		t.Fatal(err)
+	}
+	env.ForgetOrganization(t, c.OrganizationID)
 }
