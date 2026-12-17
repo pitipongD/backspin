@@ -243,7 +243,7 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 	app := httpapi.New(httpapi.Options{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: &httpapi.AuthOptions{Channel: sink, Player: &player.Service{}}})
 	served := map[string]bool{}
 	for _, r := range app.GetRoutes(true) {
-		if r.Method == "GET" || r.Method == "POST" {
+		if r.Method == "GET" || r.Method == "POST" || r.Method == "PATCH" || r.Method == "PUT" {
 			served[r.Method+" "+contractPath(r.Path)] = true
 		}
 	}
@@ -272,24 +272,23 @@ func TestContract_ImplementedPathsAreServedAndServedPublicRoutesAreDocumented(t 
 // The services return these errors; each needs an HTTP status and code in the contract, or a reason why it never
 // reaches a client of this contract.
 var internal = map[string]string{
-	"pricing.ErrOverlap":             "price rule administration is not in this contract",
-	"pricing.ErrInvalidRule":         "price rule administration is not in this contract",
-	"cancellation.ErrInvalidPolicy":  "policy administration is not in this contract",
-	"occupancy.ErrCourtNotFound":     "blackout administration is not in this contract",
-	"occupancy.ErrReasonRequired":    "blackout administration is not in this contract",
-	"occupancy.ErrInvalidInterval":   "blackout administration is not in this contract",
+	"pricing.ErrOverlap":             "found while quoting it is a venue data fault answered 500; publishing a rule answers 409 PRICE_RULE_OVERLAP in createPriceRule itself",
 	"refund.ErrInvalidInitiator":     "the initiator is set by the server from the route, never by a client",
 	"refund.ErrInvalidAmount":        "derived from stored data, not from a request",
 	"occupancy.ErrSourceConflict":    "an internal consistency error, never a client mistake",
 	"booking.ErrConfirmNeedsPayment": "confirmation is a result of slip verification, not an endpoint",
 	"booking.ErrReclaimTooLate":      "answered inside slip verification as the late_receipt outcome, never returned to a client",
 	"booking.ErrReclaimNotAllowed":   "answered inside slip verification as the late_receipt outcome, never returned to a client",
+	"membership.ErrForbidden":        "no membership route returns it yet (slice 44 only creates an organization); the services refuse with it",
+	"membership.ErrNotFound":         "no membership route returns it yet (slice 44 only creates an organization)",
+	"membership.ErrInvalid":          "slice 44: the route validates names first, so it is reached only by an unknown or disabled user with a live token",
+	"membership.ErrLastOwner":        "no membership route returns it yet (slice 44 only creates an organization)",
 }
 
 func scanErrors(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player"} {
+	for _, pkg := range []string{"booking", "payment", "refund", "occupancy", "pricing", "cancellation", "availability", "report", "player", "membership", "court"} {
 		fset := token.NewFileSet()
 		pkgs, err := parser.ParseDir(fset, filepath.Join("..", pkg), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
 		if err != nil {

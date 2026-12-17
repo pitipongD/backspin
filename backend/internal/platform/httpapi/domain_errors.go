@@ -8,6 +8,9 @@ import (
 
 	"backspin/backend/internal/availability"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/cancellation"
+	"backspin/backend/internal/court"
+	"backspin/backend/internal/membership"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/player"
@@ -46,8 +49,27 @@ var domainErrors = []domainError{
 	{"booking.ErrRescheduleNotice", booking.ErrRescheduleNotice, http.StatusUnprocessableEntity, "RESCHEDULE_NOTICE_TOO_SHORT"},
 	{"booking.ErrWindowStillOpen", booking.ErrWindowStillOpen, http.StatusConflict, "CHECK_IN_WINDOW_OPEN"},
 	{"booking.ErrWrongVenue", booking.ErrWrongVenue, http.StatusUnprocessableEntity, "RESCHEDULE_WRONG_VENUE"},
+	{"occupancy.ErrBlackoutNotFound", occupancy.ErrBlackoutNotFound, http.StatusNotFound, "BLACKOUT_NOT_FOUND"},
+	{"occupancy.ErrBlackoutLifted", occupancy.ErrBlackoutLifted, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
+	{"occupancy.ErrBlackoutEnded", occupancy.ErrBlackoutEnded, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
+	{"membership.ErrTooManyOrganizations", membership.ErrTooManyOrganizations, http.StatusConflict, "ORGANIZATION_LIMIT_REACHED"},
+	{"occupancy.ErrBlackoutNoNewTime", occupancy.ErrBlackoutNoNewTime, http.StatusConflict, "BLACKOUT_ALREADY_CLOSED"},
+	{"occupancy.ErrCourtNotFound", occupancy.ErrCourtNotFound, http.StatusNotFound, "COURT_NOT_FOUND"},
+	{"occupancy.ErrReasonRequired", occupancy.ErrReasonRequired, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"occupancy.ErrInvalidInterval", occupancy.ErrInvalidInterval, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"court.ErrVenueNotFound", court.ErrVenueNotFound, http.StatusNotFound, "VENUE_NOT_FOUND"},
+	{"court.ErrVenueTransition", court.ErrVenueTransition, http.StatusConflict, "VENUE_STATE_CONFLICT"},
+	{"court.ErrVenueVersionConflict", court.ErrVenueVersionConflict, http.StatusConflict, "VERSION_CONFLICT"},
+	{"court.ErrVenueNotReady", court.ErrVenueNotReady, http.StatusUnprocessableEntity, "VENUE_NOT_READY"},
+	{"court.ErrVenueInvalid", court.ErrVenueInvalid, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
 	{"occupancy.ErrCourtNotBookable", occupancy.ErrCourtNotBookable, http.StatusUnprocessableEntity, "COURT_NOT_BOOKABLE"},
 	{"occupancy.ErrSlotUnavailable", occupancy.ErrSlotUnavailable, http.StatusConflict, "BOOKING_SLOT_UNAVAILABLE"},
+	{"court.ErrArchived", court.ErrArchived, http.StatusConflict, "COURT_ARCHIVED"},
+	{"court.ErrHoursConflict", court.ErrHoursConflict, http.StatusConflict, "HOURS_CHANGE_CONFLICT"},
+	{"court.ErrInvalidWindows", court.ErrInvalidWindows, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"court.ErrInvalidTransition", court.ErrInvalidTransition, http.StatusConflict, "COURT_STATE_CONFLICT"},
+	{"court.ErrNotActivatable", court.ErrNotActivatable, http.StatusUnprocessableEntity, "COURT_NOT_ACTIVATABLE"},
+	{"court.ErrNotFound", court.ErrNotFound, http.StatusNotFound, "COURT_NOT_FOUND"},
 	{"payment.ErrBookingNotPayable", payment.ErrBookingNotPayable, http.StatusConflict, "BOOKING_NOT_PAYABLE"},
 	{"payment.ErrDuplicateSlip", payment.ErrDuplicateSlip, http.StatusConflict, "DUPLICATE_SLIP"},
 	{"payment.ErrHoldExpired", payment.ErrHoldExpired, http.StatusConflict, "HOLD_EXPIRED"},
@@ -55,10 +77,15 @@ var domainErrors = []domainError{
 	{"payment.ErrNotPending", payment.ErrNotPending, http.StatusConflict, "PAYMENT_NOT_PENDING"},
 	{"payment.ErrOverRefund", payment.ErrOverRefund, http.StatusConflict, "REFUND_EXCEEDS_PAID"},
 	{"payment.ErrRefundState", payment.ErrRefundState, http.StatusConflict, "REFUND_STATE_CONFLICT"},
+	{"payment.ErrTooManyConflicts", payment.ErrTooManyConflicts, http.StatusUnprocessableEntity, "TOO_MANY_CONFLICTS"},
 	{"payment.ErrSelfApproval", payment.ErrSelfApproval, http.StatusForbidden, "SELF_APPROVAL_FORBIDDEN"},
 	{"pricing.ErrCurrencyMismatch", pricing.ErrCurrencyMismatch, http.StatusUnprocessableEntity, "PRICE_CURRENCY_MISMATCH"},
 	{"pricing.ErrInvalidInterval", pricing.ErrInvalidInterval, http.StatusBadRequest, "INVALID_INTERVAL"},
+	{"cancellation.ErrInvalidPolicy", cancellation.ErrInvalidPolicy, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
 	{"pricing.ErrNoRule", pricing.ErrNoRule, http.StatusUnprocessableEntity, "NO_PRICE_FOR_INTERVAL"},
+	{"pricing.ErrInvalidRule", pricing.ErrInvalidRule, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
+	{"pricing.ErrRuleNotFound", pricing.ErrRuleNotFound, http.StatusNotFound, "PRICE_RULE_NOT_FOUND"},
+	{"pricing.ErrRuleRetired", pricing.ErrRuleRetired, http.StatusConflict, "PRICE_RULE_STATE_CONFLICT"},
 	{"player.ErrNotCancellable", player.ErrNotCancellable, http.StatusConflict, "BOOKING_NOT_CANCELLABLE"},
 	{"player.ErrTooManyHolds", player.ErrTooManyHolds, http.StatusConflict, "TOO_MANY_HOLDS"},
 }

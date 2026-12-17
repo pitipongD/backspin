@@ -11,7 +11,10 @@ import (
 
 	"backspin/backend/internal/audit"
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/membership"
+	"backspin/backend/internal/occupancy"
+	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/testdb"
 	"backspin/backend/internal/pricing"
 	"backspin/backend/internal/refund"
@@ -43,12 +46,17 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 			t.Fatal(err)
 		}
 	},
-	"membership.grant":  func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
-	"membership.revoke": func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
-	"refund.request":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
-	"refund.approve":    func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
-	"refund.reject":     func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
-	"refund.complete":   func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
+	"organization.create": func(t *testing.T, env *testdb.Env) { organizationFlow(t, env) },
+	"court.create":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "create") },
+	"court.update":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "update") },
+	"court.status":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "status") },
+	"court.hours_replace": func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "hours") },
+	"membership.grant":    func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, false) },
+	"membership.revoke":   func(t *testing.T, env *testdb.Env) { membershipFlow(t, env, true) },
+	"refund.request":      func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 0) },
+	"refund.approve":      func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 1) },
+	"refund.reject":       func(t *testing.T, env *testdb.Env) { refundFlow(t, env, -1) },
+	"refund.complete":     func(t *testing.T, env *testdb.Env) { refundFlow(t, env, 2) },
 	"booking.reschedule": func(t *testing.T, env *testdb.Env) {
 		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
 		publishReschedulePolicy(t, env, f.Venue.ID, 1, 24)
@@ -85,6 +93,33 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 	"price_rule.publish": func(t *testing.T, env *testdb.Env) {
 		testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy()) // the fixture publishes one rule
 	},
+	"court.blackout": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		blackoutFlow(t, env, f, false)
+	},
+	"court.blackout_lift": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		blackoutFlow(t, env, f, true)
+	},
+	"price_rule.retire": func(t *testing.T, env *testdb.Env) {
+		f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+		var id string
+		if err := env.Owner.QueryRow(context.Background(), `SELECT id::text FROM price_rules WHERE venue_id = $1 AND status = 'published' LIMIT 1`, f.Venue.ID).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		err := env.App.WithTenantTx(context.Background(), database.TenantContext{OrgIDs: []string{testdb.OrgA}}, func(tx pgx.Tx) error {
+			_, err := pricing.Retire(context.Background(), tx, staff1, id, "audit coverage")
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	},
+	"venue.create":    func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 1) },
+	"venue.edit":      func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 2) },
+	"venue.submit":    func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 3) },
+	"venue.publish":   func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 4) },
+	"venue.unpublish": func(t *testing.T, env *testdb.Env) { venueAuditFlow(t, env, 5) },
 }
 
 // refundFlow confirms and cancels a booking (one refund requested), then goes `steps` further: 1 approve, 2 approve and
@@ -136,7 +171,7 @@ func TestAudit_T1_AC_274_EveryCoveredActionEmitsExactlyOne(t *testing.T) {
 			}
 			// Every event carries the fields of T1-AC-275 and the right target type.
 			if count(t, env, `SELECT count(*) FROM audit_events WHERE action = $1 AND target_type = $2 AND length(btrim(reason)) > 0
-AND length(btrim(correlation_id)) > 0 AND organization_id = $3`, a.Name, a.TargetType, testdb.OrgA) != 1 {
+AND length(btrim(correlation_id)) > 0 AND `+tenantCondition(a.Name), a.Name, a.TargetType, testdb.OrgA) != 1 {
 				t.Fatalf("%s event lacks tenant, target type %s, reason or correlation id", a.Name, a.TargetType)
 			}
 		})
@@ -407,5 +442,107 @@ func membershipFlow(t *testing.T, env *testdb.Env, revoke bool) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// blackoutFlow closes the fixture court for tomorrow 09:00 to 12:00 as staff1 and, when lifting, reopens it.
+func blackoutFlow(t *testing.T, env *testdb.Env, f testfixture.Fixture, lift bool) {
+	t.Helper()
+	ctx := context.Background()
+	err := env.App.WithTenantTx(ctx, database.TenantContext{OrgIDs: []string{testdb.OrgA}}, func(tx pgx.Tx) error {
+		res, err := occupancy.ApplyBlackout(ctx, tx, occupancy.BlackoutInput{CourtID: f.Court.ID, ActorID: staff1, Start: testfixture.Tomorrow(9), End: testfixture.Tomorrow(12), Reason: "audit coverage", Now: time.Now()})
+		if err != nil || !lift {
+			return err
+		}
+		return occupancy.LiftBlackout(ctx, tx, staff1, res.BlackoutID, "audit coverage", time.Now())
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// tenantCondition is the tenant check of the coverage test: events belong to the fixture organization, except the
+// creation of an organization, whose event belongs to the organization it made (and points at it).
+func tenantCondition(action string) string {
+	if action == audit.OrganizationCreate {
+		return "organization_id = target_id AND $3::uuid IS NOT NULL"
+	}
+	return "organization_id = $3"
+}
+
+// organizationFlow creates an organization as a signed-in user through the one controlled path.
+func organizationFlow(t *testing.T, env *testdb.Env) {
+	t.Helper()
+	ctx := context.Background()
+	user := testfixture.ID(972)
+	if _, err := env.Owner.Exec(ctx, `INSERT INTO users (id, email_normalized, email_verified_at, password_hash) VALUES ($1, 'org-audit@example.com', now(), 'pbkdf2-sha256$1$a$b')`, user); err != nil {
+		t.Fatal(err)
+	}
+	var c membership.Created
+	if err := env.App.WithTenantTx(ctx, database.TenantContext{UserID: user}, func(tx pgx.Tx) (err error) {
+		c, err = membership.CreateOrganization(ctx, tx, user, "Audit Co", "Audit", 5, time.Now())
+		return
+	}); err != nil {
+		t.Fatal(err)
+	}
+	env.ForgetOrganization(t, c.OrganizationID)
+}
+
+// courtFlow runs one court setup call by the venue staff and returns; the audit test counts its event.
+func courtFlow(t *testing.T, env *testdb.Env, which string) {
+	t.Helper()
+	f := testfixture.New(t, env, testdb.OrgA, testfixture.DefaultPolicy())
+	ctx := context.Background()
+	mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error {
+		switch which {
+		case "create":
+			_, err := court.Create(ctx, tx, verifier, court.NewCourt{VenueID: f.Venue.ID, OrganizationID: testdb.OrgA, Name: "Court 2", Surface: "hard", Capacity: 4})
+			return err
+		case "update":
+			name := "Renamed"
+			_, err := court.Edit(ctx, tx, verifier, f.Court.ID, court.CourtEdit{Name: &name})
+			return err
+		case "status":
+			return court.ChangeStatus(ctx, tx, verifier, f.Court.ID, court.StatusMaintenance, time.Now())
+		default:
+			_, err := court.ChangeHours(ctx, tx, verifier, f.Court.ID, []court.Window{{Weekday: 1, Open: "08:00", Close: "20:00"}}, nil, time.Now())
+			return err
+		}
+	})
+}
+
+// venueAuditFlow creates a draft venue as staff1 and goes `upTo` steps: 1 create, 2 edit, 3 submit, 4 publish
+// (a database update stands in for the platform approval, which is not built), 5 unpublish. Each step emits one event,
+// so a test for one action runs the flow only as far as that action and still counts the others it passed.
+func venueAuditFlow(t *testing.T, env *testdb.Env, upTo int) {
+	t.Helper()
+	ctx := context.Background()
+	var v court.VenueView
+	mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		v, err = court.CreateVenueDraft(ctx, tx, staff1, court.NewVenueDraft{OrganizationID: testdb.OrgA, Name: "Audit Venue", Timezone: "Asia/Bangkok",
+			Policy: court.VenuePolicy{SlotMinutes: 60, BookingHorizonDays: 14, HoldTTLSeconds: 900}})
+		return
+	})
+	if upTo >= 2 {
+		name := "Audit Venue 2"
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error {
+			_, err := court.EditVenue(ctx, tx, staff1, v.ID, 1, court.VenueEdit{Name: &name})
+			return err
+		})
+	}
+	if upTo >= 3 {
+		if _, err := env.Owner.Exec(ctx, `INSERT INTO courts (venue_id, organization_id, name, status) VALUES ($1, $2, 'C', 'active')`, v.ID, testdb.OrgA); err != nil {
+			t.Fatal(err)
+		}
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.SubmitVenue(ctx, tx, staff1, v.ID); return err })
+	}
+	if upTo >= 4 {
+		if _, err := env.Owner.Exec(ctx, `UPDATE venues SET status = 'approved' WHERE id = $1`, v.ID); err != nil {
+			t.Fatal(err)
+		}
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.PublishVenue(ctx, tx, staff1, v.ID); return err })
+	}
+	if upTo >= 5 {
+		mustRun(t, env, testdb.OrgA, func(tx pgx.Tx) error { _, err := court.UnpublishVenue(ctx, tx, staff1, v.ID); return err })
 	}
 }

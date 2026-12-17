@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/database"
@@ -99,6 +101,12 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 	})
 
 	writes(app, a, routes)
+	registerStaffQueueRoutes(app, a, routes)
+	registerBlackoutRoutes(app, a, routes)
+	registerCourtSetupRoutes(app, a, routes)
+	registerPriceRuleRoutes(app, a, routes)
+	registerPolicyRoutes(app, a, routes)
+	registerVenueRoutes(app, a, routes)
 }
 
 // bookingJSON is the contract's Booking: no user or organization id.
@@ -129,6 +137,22 @@ func idempotencyKey(c fiber.Ctx) bool {
 // serviceFailure maps the services' errors to the contract's statuses. Anything unexpected is returned for the
 // generic 500 path.
 func serviceFailure(c fiber.Ctx, err error) error {
+	var activation *court.ActivationError
+	if errors.As(err, &activation) {
+		fields := make([]FieldError, 0, len(activation.Missing))
+		for _, m := range activation.Missing {
+			fields = append(fields, FieldError{Field: m, Code: "missing"})
+		}
+		return writeDomainError(c, fiber.StatusUnprocessableEntity, "COURT_NOT_ACTIVATABLE", fields...)
+	}
+	var notReady *court.VenueNotReadyError
+	if errors.As(err, &notReady) {
+		fields := make([]FieldError, 0, len(notReady.Missing))
+		for _, m := range notReady.Missing {
+			fields = append(fields, FieldError{Field: m, Code: "missing"})
+		}
+		return writeDomainError(c, fiber.StatusUnprocessableEntity, "VENUE_NOT_READY", fields...)
+	}
 	if d, ok := domainFor(err); ok {
 		if d.Status == fiber.StatusNotFound {
 			return writeError(c, fiber.StatusNotFound)
@@ -158,7 +182,7 @@ func decodeOptional(c fiber.Ctx, out any) bool {
 func writes(app *fiber.App, a *AuthOptions, routes map[string]bool) {
 	add := func(path string, guard fiber.Handler, h fiber.Handler) {
 		routes["POST "+path] = true
-		app.Post(path, Authenticator(a), guard, h)
+		app.Post(path, Authenticator(a), guard, idempotent(a, http.MethodPost, path, h))
 	}
 	lifecycle := func(fn func(c fiber.Ctx, tx pgx.Tx, in booking.LifecycleInput) (booking.LifecycleResult, error), needReason bool) fiber.Handler {
 		return func(c fiber.Ctx) error {

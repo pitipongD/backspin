@@ -11,7 +11,7 @@ import (
 	"sync"
 	"syscall"
 
-	"backspin/backend/internal/booking"
+	"backspin/backend/internal/notification"
 	"backspin/backend/internal/platform/database"
 	"backspin/backend/internal/platform/jobs"
 	"backspin/backend/internal/platform/outbox"
@@ -40,16 +40,20 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
-	// Outbox handlers are added here as features need them (notifications, ...). None exist yet, so any event that
-	// reaches the worker is retried and then marked dead with the class "no_handler".
+	// Outbox handlers are added here as features need them. The player notifications (slice 32) handle
+	// booking.confirmed, booking.rescheduled and booking.cancelled; any other event type has no handler yet, so it is
+	// retried and then marked dead with the class "no_handler".
 	registry := outbox.NewRegistry()
+	if err := notification.Register(registry); err != nil {
+		return err
+	}
 	worker, err := outbox.NewWorker(db, registry, outbox.DefaultWorkerConfig(), logger)
 	if err != nil {
 		return err
 	}
 	// Scheduled jobs: the expiry sweep frees holds that ran out (ADR-014 item 8, T1-AC-016).
-	jobRegistry := jobs.NewRegistry()
-	if err := jobRegistry.Register(booking.SweepJobName, booking.SweepJob(db, logger)); err != nil {
+	jobRegistry, err := buildJobRegistry(db, logger)
+	if err != nil {
 		return err
 	}
 	runner, err := jobs.NewRunner(db, jobRegistry, jobs.DefaultConfig(), logger)

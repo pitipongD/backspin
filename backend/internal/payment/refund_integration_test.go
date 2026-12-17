@@ -239,7 +239,7 @@ func TestCancel_T1_AC_245_PendingSlipThenVerifyNeverConfirms(t *testing.T) {
 	if bookingStatus(t, env, b.ID) != booking.Cancelled ||
 		count(t, env, "SELECT count(*) FROM ledger_transactions") != 1 ||
 		count(t, env, "SELECT count(*) FROM payment_exceptions WHERE payment_id = $1 AND kind = 'late_payment' AND status = 'open'", in.ID) != 1 ||
-		count(t, env, "SELECT count(*) FROM outbox_events WHERE aggregate_id = $1", b.ID) != 0 {
+		count(t, env, "SELECT count(*) FROM outbox_events WHERE aggregate_id = $1 AND event_type <> 'booking.cancelled'", b.ID) != 0 {
 		t.Fatal("expected a cancelled booking, one receipt, one open exception and no confirmation event")
 	}
 }

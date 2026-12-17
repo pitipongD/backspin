@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -29,7 +30,7 @@ var tenantTables = []string{
 
 // identityTables hold platform-scope identity data (no organization). Tests run one package at a time against one
 // database, so every row is removed, children first. A table that does not exist yet is skipped.
-var identityTables = []string{"memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
+var identityTables = []string{"notifications", "memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
 
 // Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
 // for seeding and inspection).
@@ -156,4 +157,40 @@ func requireLocal(t *testing.T, raw string) {
 	if err != nil || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1") {
 		t.Fatalf("integration tests only run against a local database")
 	}
+}
+
+// ForgetOrganization removes an organization that a test created through app.create_organization (Setup's cleanup
+// only knows OrgA and OrgB), with its memberships and audit events, when the test ends. Audit rows are append-only
+// for every role; the local superuser switches the trigger off for its own transaction, as Setup's cleanup does.
+func (e *Env) ForgetOrganization(t *testing.T, id string) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx := context.Background()
+		tx, err := e.Owner.Begin(ctx)
+		if err != nil {
+			t.Errorf("forget organization: %v", err)
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		for _, q := range []string{
+			"SET LOCAL session_replication_role = replica",
+			"DELETE FROM audit_events WHERE organization_id = $1",
+			"DELETE FROM memberships WHERE organization_id = $1",
+			"DELETE FROM organizations WHERE id = $1",
+		} {
+			var err error
+			if strings.HasPrefix(q, "SET") {
+				_, err = tx.Exec(ctx, q)
+			} else {
+				_, err = tx.Exec(ctx, q, id)
+			}
+			if err != nil {
+				t.Errorf("forget organization: %v", err)
+				return
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Errorf("forget organization: %v", err)
+		}
+	})
 }

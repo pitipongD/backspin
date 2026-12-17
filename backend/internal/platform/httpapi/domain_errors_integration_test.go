@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"backspin/backend/internal/booking"
+	"backspin/backend/internal/court"
 	"backspin/backend/internal/occupancy"
 	"backspin/backend/internal/payment"
 	"backspin/backend/internal/platform/testdb"
@@ -202,10 +203,11 @@ func TestDomainErrors_BodiesCarryNothingElse(t *testing.T) {
 func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	app := fiber.New()
 	errs := map[string]error{
-		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound,
+		"notfound-booking": booking.ErrNotFound, "notfound-payment": payment.ErrNotFound, "notfound-player": player.ErrNotFound, "notfound-court": court.ErrNotFound, "notfound-venue": court.ErrVenueNotFound,
+		"venue-notready": &court.VenueNotReadyError{Missing: []string{"courts"}}, "venue-version": court.ErrVenueVersionConflict,
 		"invalid-booking": booking.ErrInvalidInput, "invalid-payment": payment.ErrInvalidInput,
 		"pricing-norule": pricing.ErrNoRule, "pricing-currency": pricing.ErrCurrencyMismatch, "pricing-interval": pricing.ErrInvalidInterval,
-		"pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
+		"notfound-blackout": occupancy.ErrBlackoutNotFound, "notfound-pricerule": pricing.ErrRuleNotFound, "pricing-overlap": fmt.Errorf("%w: rules a and b", pricing.ErrOverlap), "toomany": payment.ErrTooManyConflicts, "internal": occupancy.ErrSourceConflict, "unexpected": errors.New("boom"),
 	}
 	app.Get("/:name", func(c fiber.Ctx) error { return serviceFailure(c, errs[c.Params("name")]) })
 	get := func(name string) (int, []byte) {
@@ -217,7 +219,7 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 		return resp.StatusCode, body
 	}
 	var first string
-	for _, n := range []string{"notfound-booking", "notfound-payment", "notfound-player"} {
+	for _, n := range []string{"notfound-booking", "notfound-payment", "notfound-player", "notfound-court", "notfound-venue"} {
 		code, body := get(n)
 		wantError(t, n, code, body, http.StatusNotFound, "NOT_FOUND", "")
 		if s := stable(t, body); first == "" {
@@ -226,6 +228,10 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 			t.Errorf("%s: the 404 body differs", n)
 		}
 	}
+	code, body := get("venue-notready")
+	wantError(t, "venue-notready", code, body, http.StatusUnprocessableEntity, "VENUE_NOT_READY", "courts")
+	code, body = get("venue-version")
+	wantError(t, "venue-version", code, body, http.StatusConflict, "VERSION_CONFLICT", "")
 	for _, n := range []string{"invalid-booking", "invalid-payment"} {
 		code, body := get(n)
 		wantError(t, n, code, body, http.StatusBadRequest, "INVALID_REQUEST", "")
@@ -233,13 +239,13 @@ func TestDomainErrors_ServiceFailureBranches(t *testing.T) {
 	for n, want := range map[string]struct {
 		status int
 		code   string
-	}{"pricing-norule": {422, "NO_PRICE_FOR_INTERVAL"}, "pricing-currency": {422, "PRICE_CURRENCY_MISMATCH"}, "pricing-interval": {400, "INVALID_INTERVAL"}} {
+	}{"pricing-norule": {422, "NO_PRICE_FOR_INTERVAL"}, "pricing-currency": {422, "PRICE_CURRENCY_MISMATCH"}, "pricing-interval": {400, "INVALID_INTERVAL"}, "toomany": {422, "TOO_MANY_CONFLICTS"}} {
 		code, body := get(n)
 		wantError(t, n, code, body, want.status, want.code, "")
 	}
 	if code, _ := get("pricing-overlap"); code != http.StatusInternalServerError {
 		t.Errorf("a price overlap answered %d, want 500", code)
 	}
-	code, body := get("internal")
+	code, body = get("internal")
 	wantError(t, "internal conflict", code, body, http.StatusConflict, "CONFLICT", "")
 }

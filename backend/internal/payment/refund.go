@@ -2,6 +2,7 @@ package payment
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"backspin/backend/internal/cancellation"
 	"backspin/backend/internal/ledger"
 	"backspin/backend/internal/platform/database"
+	"backspin/backend/internal/platform/outbox"
 	"backspin/backend/internal/refund"
 )
 
@@ -70,6 +72,9 @@ func CancelBooking(ctx context.Context, tx pgx.Tx, in CancelInput) (CancelResult
 		if err := auditCancel(ctx, tx, b, in, map[string]any{"previous_status": string(b.Status)}); err != nil {
 			return CancelResult{}, err
 		}
+		if err := enqueueCancelled(ctx, tx, b, in, "", 0); err != nil {
+			return CancelResult{}, err
+		}
 		return CancelResult{BookingStatus: booking.Cancelled}, nil
 	case booking.Confirmed:
 		var raw []byte
@@ -112,10 +117,26 @@ func CancelBooking(ctx context.Context, tx pgx.Tx, in CancelInput) (CancelResult
 		if err := auditCancel(ctx, tx, b, in, detail); err != nil {
 			return CancelResult{}, err
 		}
+		if err := enqueueCancelled(ctx, tx, b, in, res.RefundID, calc.AmountMinor); err != nil {
+			return CancelResult{}, err
+		}
 		return res, nil
 	default:
 		return CancelResult{}, fmt.Errorf("%w: %s -> %s", booking.ErrInvalidTransition, b.Status, booking.Cancelled)
 	}
+}
+
+// enqueueCancelled queues booking.cancelled in the cancel's transaction (slice 32). The booking row is locked by the
+// caller, so the events of one booking stay in order. The payload holds identifiers, times and the refund only.
+func enqueueCancelled(ctx context.Context, tx pgx.Tx, b booking.Booking, in CancelInput, refundID string, refundMinor int64) error {
+	payload, err := json.Marshal(map[string]any{"booking_id": b.ID, "user_id": b.UserID, "court_id": b.CourtID, "starts_at": b.Start.UTC(), "ends_at": b.End.UTC(),
+		"initiator": string(in.Initiator), "refund_id": refundID, "refund_amount_minor": refundMinor})
+	if err != nil {
+		return err
+	}
+	_, err = outbox.Enqueue(ctx, tx, outbox.NewEvent{AggregateType: "booking", AggregateID: b.ID, EventType: "booking.cancelled",
+		Payload: payload, DedupeKey: "booking.cancelled:" + b.ID})
+	return err
 }
 
 func auditCancel(ctx context.Context, tx pgx.Tx, b booking.Booking, in CancelInput, detail map[string]any) error {

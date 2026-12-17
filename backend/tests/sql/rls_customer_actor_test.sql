@@ -221,7 +221,7 @@ RESET ROLE;
 DO $$
 DECLARE
   deny_all text[] := ARRAY['booking_reschedules', 'court_blackouts', 'ledger_accounts', 'ledger_entries', 'ledger_transactions',
-                           'memberships', 'payment_exceptions'];
+                           'idempotent_responses', 'memberships', 'notifications', 'payment_exceptions'];
   own_scoped text[] := ARRAY['audit_events', 'refunds'];
   deny_writes text[] := ARRAY['cancellation_policies', 'court_operating_hours', 'courts', 'organizations', 'price_rules', 'venue_policies', 'venues'];
   own_writes text[] := ARRAY['booking_events', 'bookings', 'court_occupancy', 'idempotency_keys', 'payment_intents'];

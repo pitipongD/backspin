@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -36,11 +37,13 @@ func (r *Registry) Register(name string, j Job) error {
 	return nil
 }
 
-func (r *Registry) names() []string {
+// Names returns the registered job names, sorted; the slice is a copy.
+func (r *Registry) Names() []string {
 	out := make([]string, 0, len(r.byName))
 	for n := range r.byName {
 		out = append(out, n)
 	}
+	sort.Strings(out)
 	return out
 }
 
@@ -137,7 +140,7 @@ func (r *Runner) claim(ctx context.Context) (name string, token int64, interval 
 	if err != nil {
 		return "", 0, 0, false, fmt.Errorf("jobs: begin claim: %w", err)
 	}
-	err = tx.QueryRow(ctx, claimSQL, r.reg.names(), r.cfg.Lease.Seconds()).Scan(&name, &token, &interval)
+	err = tx.QueryRow(ctx, claimSQL, r.reg.Names(), r.cfg.Lease.Seconds()).Scan(&name, &token, &interval)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_ = tx.Rollback(ctx)
 		return "", 0, 0, false, nil

@@ -13,3 +13,15 @@
 - **Extension 25 (2026-12-30):** slice 24, error statuses and codes follow the contract, see `2026-12-30-phase-1-slice-24-waiver-extension.md`.
 - **Extension 26 (2026-12-31):** slice 25, pricing errors and date checks, see `2026-12-31-phase-1-slice-25-waiver-extension.md`.
 - **Extension 27 (2026-12-31):** slice 26, independent review package (documentation only), see `2026-12-31-phase-1-slice-26-waiver-extension.md`.
+- **Extension 30 (2026-12-31):** slice 29, staff close and lift a court blackout over HTTP (migration 0023), see `2026-12-31-phase-1-slice-29-waiver-extension.md`.
+- **Extension 32 (2026-12-31):** slice 31, cancel the bookings inside a court closure (stacked on slice 29, no migration), see `2026-12-31-phase-1-slice-31-waiver-extension.md`.
+- **Extension 33 (2026-12-31):** slice 32, in-app notifications for players (migration 0024, stacked on slice 31, no new role), see `2026-12-31-phase-1-slice-32-waiver-extension.md`.
+- **Extension 34 (2026-12-31):** slice 33, idempotent replay for write routes (migration 0025, stacked on slice 32, no new role), see `2026-12-31-phase-1-slice-33-waiver-extension.md`.
+- **Extension 35 (2026-12-31):** slice 34, staff work queues (read-only bookings-of-the-day and payment queue routes, stacked on slice 33, no migration), see `2026-12-31-phase-1-slice-34-waiver-extension.md`.
+- **Extension 36 (2026-12-31):** slice 35, slip-rejected notice (event, migration 0026 widening the notification kind check, player payment read route, stacked on slice 34), see `2026-12-31-phase-1-slice-35-waiver-extension.md`.
+- **Extension 37 (2026-12-31):** slice 37, unread count and read all for player notifications (two routes, stacked on slice 35, no migration), see `2026-12-31-phase-1-slice-37-waiver-extension.md`.
+- **Extension 38 (2026-12-31):** slice 38, expiry of stored replay answers (migration 0027, a worker delete on one table, a 24-hour provisional window, stacked on slice 37), see `2026-12-31-phase-1-slice-38-waiver-extension.md`.
+- **Extension 39 (2026-12-31):** slice 39, a test that keeps the worker's registered jobs and the seeded `scheduled_jobs` rows in step (no migration, no runtime change, stacked on slice 38), see `2026-12-31-phase-1-slice-39-waiver-extension.md`.
+- **Extension 28 (2026-12-31):** slice 27, court setup routes (create, edit, status, operating hours), see `2026-12-31-phase-1-slice-27-waiver-extension.md`.
+- **Extension 29 (2026-12-31):** slice 28, price rule and cancellation policy routes, see `2026-12-31-phase-1-slice-28-waiver-extension.md` (numbered 29 because slice 27 carries 28).
+- **Extension 31 (2026-12-31):** slice 30, venue setup over HTTP (no migration), see `2026-12-31-phase-1-slice-30-waiver-extension.md`.

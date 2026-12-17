@@ -64,6 +64,8 @@ func registerPlayerRoutes(app *fiber.App, a *AuthOptions, routes map[string]bool
 		app.Add([]string{"GET"}, path, chain[0], chain[1:]...)
 	}
 
+	registerPlayerPaymentRoutes(app, a, routes)
+
 	add("/api/v1/venues", func(c fiber.Ctx) error {
 		out := []fiber.Map{}
 		err := WithCustomerTx(c, a, func(tx pgx.Tx) error {

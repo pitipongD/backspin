@@ -17,11 +17,12 @@ import (
 // AuthOptions switches on authentication and the /api/v1/auth routes. Channel may be nil: the register routes are then
 // not registered (only a local or test process has a channel today).
 type AuthOptions struct {
-	Pool     *database.Pool
-	Identity identity.Config
-	Channel  identity.Channel
-	Player   *player.Service  // nil: the player write routes are not registered
-	Now      func() time.Time // defaults to time.Now
+	Pool                  *database.Pool
+	Identity              identity.Config
+	Channel               identity.Channel
+	Player                *player.Service  // nil: the player write routes are not registered
+	MaxOwnedOrganizations int              // organizations one user may own; 0 means 5 (provisional, slice 44)
+	Now                   func() time.Time // defaults to time.Now
 }
 
 func (a *AuthOptions) now() time.Time {
