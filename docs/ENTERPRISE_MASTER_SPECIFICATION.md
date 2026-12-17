@@ -40,7 +40,7 @@ BACKSPIN is a multi-vendor tennis ecosystem connecting players, court operators,
 
 ## 5. Platforms and product surfaces
 ### 5.1 Player experience
-Responsive web is the first-class client; native mobile apps share the same API contracts and follow once ADR-003 (mobile framework, Open) is accepted. "Mobile-first" in §3 refers to design priority (small-screen layouts, touch targets), not to native-app delivery order. Experience scope: discovery, search, venue details, availability, booking, payment, cancellation, community, open matches, tournament discovery/registration, live scores, profile and notifications.
+Responsive web is the only client; native mobile apps are out of scope (decision of 2026-12-14, ADR-003 Dropped). "Mobile-first" in §3 refers to design priority (small-screen layouts, touch targets) on the web client. Experience scope: discovery, search, venue details, availability, booking, payment, cancellation, community, open matches, tournament discovery/registration, live scores, profile and notifications.
 
 ### 5.2 Venue owner portal
 Organization onboarding, venue/court inventory, operating hours, price rules, blackout periods, bookings, members, staff, services, event hosting, payout/reconciliation reports and analytics.
@@ -97,12 +97,13 @@ KYC/business review, venue/organizer approval, marketplace configuration, commis
 | M18 | T1-REQ-021, 022, 024 |
 | Cross-cutting (client surface) | T1-REQ-023 Mobile Experience |
 
-This mapping is a proposal derived from requirement titles; confirm it at requirements review. Official/staff tools (§5.4) are covered only indirectly (check-in in REQ-005, scoring in REQ-014); a dedicated requirement or an explicit decision on their placement (DR-42) is still needed.
+This mapping is a proposal derived from requirement titles; confirm it at requirements review. Official/staff tools (§5.4) are covered only indirectly (check-in in REQ-005, scoring in REQ-014); a dedicated requirement or an explicit decision on their placement (responsive web, since native apps are dropped) is still needed.
 
 ## 7. Out of scope for initial launch unless separately approved
 - Hardware gate/lighting/IoT control.
 - Automated camera line-calling or AI video officiating.
 - Native smartwatch integrations.
+- Native mobile apps (iOS/Android), app-store release, push tokens, device registry and app version gating (dropped 2026-12-14).
 - Federation-certified rating or ranking without an approved governing-body integration.
 - Cross-border settlement and multi-currency payout.
 - Betting, gambling or prize pools that trigger regulated activity.
@@ -171,7 +172,6 @@ Initial targets are proposed engineering objectives, not measured guarantees:
 
 ## 13. Dependencies and decisions still required
 - Payment provider(s), merchant model, settlement and refund contract.
-- Mobile implementation choice (React Native/Expo or separate native clients).
 - Identity verification/KYC provider and level by role.
 - SMS/OTP, email, push and LINE providers.
 - Map/geocoding provider and commercial terms.
@@ -194,6 +194,6 @@ Release by vertical slices:
 Sequencing notes:
 - Booking confirmation requires verified payment (BR-004), so slice 3 uses the mock payment adapter and webhook simulation until slice 4 integrates a real provider (ADR-002). `REQUIREMENTS_MASTER.md` groups REQ-007 under Foundation for the ledger and adapter; real provider integration stays in slice 4.
 - Release grouping in `REQUIREMENTS_MASTER.md` (e.g. REQ-008 and REQ-019 as P1) and these slices must be reconciled at requirements review; where they differ, the priority and decisions in the requirements index govern until reconciled.
-- Native mobile delivery is not scheduled here; it follows ADR-003.
+- Native mobile delivery is out of scope (dropped 2026-12-14).
 
 Each release must pass its own security, data migration, observability, acceptance and rollback gates.

@@ -6,7 +6,7 @@ Use a **modular monolith** for the first production releases. One deployable Go 
 ## 2. Logical context
 ```mermaid
 flowchart TB
-  Player[Player Web / Mobile]
+  Player[Player Web]
   Owner[Venue Owner Portal]
   Organizer[Organizer Portal]
   Staff[Official / Staff App]
@@ -69,7 +69,7 @@ Each module owns its domain model and application services. Avoid cross-module r
 | Intelligence | `analytics`, `ai` | M16, M17 | 019, 020 |
 | Platform Ops | `audit`, `platform` | M18 | 021, 022, 024 |
 
-Gaps: no package is named for reviews/disputes (REQ-018) or open matches/community (REQ-009); decide at scaffolding whether they live in `players`/`booking` or get their own packages. REQ-023 (mobile) is a client concern and has no backend package. This mapping is a proposal and must be confirmed with the requirements review.
+Gaps: no package is named for reviews/disputes (REQ-018) or open matches/community (REQ-009); decide at scaffolding whether they live in `players`/`booking` or get their own packages. REQ-023 (mobile web) is a client concern and has no backend package. This mapping is a proposal and must be confirmed with the requirements review.
 
 ## 4. Suggested repository structure
 ```text
@@ -78,7 +78,6 @@ backspin/
 ├── CLAUDE.md
 ├── docs/
 ├── frontend/                 # React + TypeScript web clients
-├── mobile/                   # mobile client; framework ADR required
 ├── backend/
 │   ├── cmd/api/
 │   ├── cmd/worker/
@@ -111,7 +110,7 @@ backspin/
 
 ## 5. Technology baseline
 - Web: React, TypeScript strict mode, Vite, accessible component system, responsive CSS.
-- Mobile: choose React Native/Expo or native clients through ADR; do not assume web React is automatically a native app.
+- Mobile: no native app (dropped 2026-12-14). The responsive web client is the only client.
 - Backend: Go + Fiber; pin supported Go/Fiber versions and review Fiber v3 compatibility before adoption.
 - Database: PostgreSQL; use migrations and `tstzrange`/exclusion constraints or equivalent transaction-safe design for court interval conflicts.
 - Cache/coordination: Redis for cache and rate limits only; it holds no durable job state and is never the sole correctness guarantee (ADR-007, §6). PostgreSQL remains source of truth.
@@ -191,4 +190,4 @@ None of these is decided; each needs a decision or an ADR before the affected co
 - **API contract:** no OpenAPI draft exists yet (`contracts/openapi` has only a README); the webhook path and an error-code catalogue are not specified.
 
 ## 12. Architecture decision records required
-The canonical register is `docs/ADR/ADR-0002-OPEN-DECISIONS.md`; do not define ADR IDs here. Decisions this architecture depends on: ADR-002 payments/merchant model, ADR-003 mobile, ADR-004 identity/OTP/sessions, ADR-005 hosting/data region, ADR-006 maps, ADR-007 job queue, ADR-008 tournament rule profiles, ADR-009 rating, ADR-012 search/geospatial, ADR-013 tenant isolation/RLS, ADR-014 court occupancy/booking concurrency, ADR-015 toolchain/CI/runtime versions.
+The canonical register is `docs/ADR/ADR-0002-OPEN-DECISIONS.md`; do not define ADR IDs here. Decisions this architecture depends on: ADR-002 payments/merchant model, ADR-003 (dropped), ADR-004 identity/OTP/sessions, ADR-005 hosting/data region, ADR-006 maps, ADR-007 job queue, ADR-008 tournament rule profiles, ADR-009 rating, ADR-012 search/geospatial, ADR-013 tenant isolation/RLS, ADR-014 court occupancy/booking concurrency, ADR-015 toolchain/CI/runtime versions.

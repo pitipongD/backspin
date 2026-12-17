@@ -58,14 +58,14 @@ Consolidates every open decision (OD-n) from the Draft v2 P0 requirements (T1-RE
 
 | ID | Decision | Source | Blocks |
 |---|---|---|---|
-| DR-31 | Mobile framework | ADR-003 | Any mobile code; REQ-023 |
+| DR-31 | Mobile framework | ADR-003 | Dropped 2026-12-14: no native app |
 | DR-32 | Tournament rule profiles | ADR-008 | REQ-010–014 |
 | DR-33 | Rating model | ADR-009 | Rating display; REQ-008 |
 | DR-34 | Minor participation: age thresholds, guardian consent, safeguarding | ADR-011 | All junior features |
 
 ## Tier P1 — decisions raised by the P1 requirement rewrite (Draft v2: 008, 010–014, 019, 023)
 
-Most depend on ADR-008 (tournament rule profiles, DR-32) and ADR-003 (mobile, DR-31). They are not needed for the foundation slice.
+Most depend on ADR-008 (tournament rule profiles, DR-32) (ADR-003 mobile, DR-31, is dropped). They are not needed for the foundation slice.
 
 | ID | Decision | Sources | Owner (role) |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Most depend on ADR-008 (tournament rule profiles, DR-32) and ADR-003 (mobile, DR
 | DR-39 | Live scoring: one active scorer vs arbitration, live-feed mechanism, standings/tie-break ownership | REQ-014/OD-2,5,6 | Architecture + Tournament Product Owner |
 | DR-40 | Player profile policy: default visibility, rating model at launch (ADR-009), date of birth collection and age verification, friends model, profile retention | REQ-008/OD-1–5; ADR-009, ADR-011 | Product + Legal ⚖ |
 | DR-41 | Analytics: metric catalogue and definitions, freshness targets, small-count suppression, export formats/retention, separate analytics store | REQ-019/OD-1–5 | Product + Architecture |
-| DR-42 | Mobile delivery: framework (ADR-003), minimum OS/browser versions, store accounts and release ownership, device-integrity policy, staff tools placement | REQ-023/OD-1–5 | Product + Engineering |
+| DR-42 | Mobile delivery (native app dropped 2026-12-14). Remaining: minimum browser versions and staff tools placement on responsive web | REQ-023/OD-1–5 | Product + Engineering |
 
 ## Tier P2 — decisions raised by the P2 requirement rewrite (Draft v2: 009, 015, 016, 018, 020)
 

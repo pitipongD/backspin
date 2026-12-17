@@ -9,7 +9,7 @@ Status values: `Open` · `In review` · `Accepted` · `Superseded`.
 | ID | Decision | Options to evaluate | Owner (role) | Status | Blocks |
 |---|---|---|---|---|---|
 | ADR-002 | Payment provider/merchant model | Thai provider(s), marketplace split settlement, merchant of record | Product + Finance + Legal | Open | Real payments, ledger/settlement design, REQ-007 |
-| ADR-003 | Mobile framework | React Native/Expo vs native | Product + Engineering | Open | Any mobile code, REQ-023 |
+| ADR-003 | Mobile framework | React Native/Expo vs native | Product + Engineering | Dropped 2026-12-14 (no native app) | Nothing; REQ-023 app ACs removed |
 | ADR-004 | Identity/OTP | Managed identity vs custom auth; SMS providers; session/refresh strategy | Security + Engineering | Open | `/auth/*` endpoints, REQ-001 |
 | ADR-005 | Hosting/data region | Thai/ASEAN cloud region; managed services | DevOps + Legal | Open | Staging/production, RPO/RTO validation |
 | ADR-006 | Maps | Google Maps/Mapbox/other | Product | Open | Map search UI |

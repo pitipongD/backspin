@@ -41,7 +41,7 @@ Most rows depend on ADR-008 (rule profiles, still Open). Decide DR-35 first; it 
 | 2.7 | **DR-53 (early):** outcome states of a `disputed` booking and whether a dispute before play blocks the slot | R18-C1 | REQ-005 state machine; REQ-018 |
 | 2.8 | **DR-41 analytics:** metric catalogue, freshness (near real time or daily), small-count suppression for venue as well as platform reports, timezone for platform reports | R19-C7, C8, C10 | REQ-019 AC-058, 181 |
 | 2.9 | **DR-47 AI assistant:** first personas and tools, which actions are low risk, whether a user may approve their own consequential action, disclosure wording and Thai quality bar, cost budget | R20-C1, C3, C11 | REQ-020 AC-061, 063, 218, 219 |
-| 2.10 | **DR-42 mobile:** web-only or app at launch (decides which ACs have a subject), minimum OS and browser versions, whether a version gate may block payment recovery, where staff check-in and scoring ship | R23-C1, C6, C10, C11 | REQ-023 AC-185, 186, 190 |
+| 2.10 | **DR-42 mobile:** web-only is decided (native app dropped 2026-12-14). Remaining: minimum browser versions, where staff check-in and scoring ship on web | R23-C1, C6, C10, C11 | REQ-023 AC-185, 186, 190 |
 | 2.11 | Push and lock-screen content: what counts as sensitive in a preview | R23-C13 | REQ-023 AC-055 link |
 | 2.12 | Prize or wager fields in an event: say "no field exists" or reject such content | R10 §4 | REQ-010 |
 
@@ -84,8 +84,8 @@ Most rows depend on ADR-008 (rule profiles, still Open). Decide DR-35 first; it 
 ## 6. Engineering and DevOps
 | # | Decision | Review item | Blocks |
 |---|---|---|---|
-| 6.1 | **DR-52 (with the P0 row 5.1):** assertable performance targets for the solver, score entry latency, live-feed lag, report latency and low-end mobile devices | R13 gap 12; R14 gap 15; R19 gap 14; R23 gap 11 | REQ-013, 014, 019, 023 AC gaps |
-| 6.2 | Store accounts, signing and release ownership for any mobile app | R23 §4 | REQ-023; ADR-003 |
+| 6.1 | **DR-52 (with the P0 row 5.1):** assertable performance targets for the solver, score entry latency, live-feed lag, report latency and low-end phone browsers | R13 gap 12; R14 gap 15; R19 gap 14; R23 gap 11 | REQ-013, 014, 019, 023 AC gaps |
+| 6.2 | ~~Store accounts, signing and release ownership for any mobile app~~ Dropped 2026-12-14 | R23 §4 | none |
 | 6.3 | Release gates: determinism check failures at zero (REQ-012), red-team review before each AI tool (REQ-020) | R12 §4; R20 gap 17 | REQ-012, REQ-020 |
 
 ## 7. Suggested order

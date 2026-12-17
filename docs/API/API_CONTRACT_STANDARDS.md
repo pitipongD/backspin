@@ -63,7 +63,6 @@ Authoritative lists are in each requirement's section 10; this table is a summar
 | Profile and community | `/me/profile`, `/me/blocks`, `/open-matches` | REQ-008, 009 |
 | Tournament | `/tournaments/{id}/publish`, `/amendments`, `/entries/{id}/withdraw`, `/draws/{id}/approve|publish|revise`, `/matches/{id}/schedule`, `/matches/{id}/live` | REQ-010–014 |
 | Reports | `/organizations/{id}/reports/{key}`, `/exports/{id}` | REQ-019 |
-| Mobile | `/me/devices`, `/app/versions` | REQ-023 |
 | P2 | `/membership-plans`, `/memberships`, `/lesson-bookings`, `/bookings/{id}/review`, `/bookings/{id}/disputes`, `/ai/sessions` | REQ-015, 016, 018, 020 |
 
 ## Webhooks

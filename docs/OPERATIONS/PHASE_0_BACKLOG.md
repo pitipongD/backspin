@@ -35,7 +35,7 @@ Owner and target date are **unassigned for every item**: a named person and date
 - P0 requirements reviewed and approved.
 - Business Rules values requiring configuration have owners and initial values.
 - Payment provider and merchant/settlement model selected or a documented launch constraint accepted.
-- Mobile framework and hosting decisions recorded.
+- Hosting decisions recorded (mobile framework dropped 2026-12-14).
 - UX prototypes tested with representative users (a test plan with participants per role and pass criteria is written before testing).
 - ERD and API contracts reviewed.
 - Test environments and CI approach agreed (ADR-015 accepted; environments and test-data rules in `TEST_STRATEGY.md` reviewed and a named owner for each).

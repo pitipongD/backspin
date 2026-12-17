@@ -51,7 +51,7 @@
 ### Suites referenced by requirements but not defined above
 Each suite is tied to the acceptance criteria that already exist; no new thresholds are set here.
 - **Reliability and recovery (REQ-024):** database restart, Redis down, provider timeout and slow-query injection while checking invariants (no double booking, no phantom confirmation, no duplicate charge); scheduled restore drill into an isolated environment that measures achieved RPO and RTO (T1-AC-073, 139); readiness behaviour under dependency failure.
-- **Mobile and resilience (REQ-023):** viewport matrix; network loss and airplane mode during hold, payment and confirmation; resume after the app is killed in the background; deep-link authorization; secure-store and minimum-version checks (T1-AC-070, 071, 185–190).
+- **Mobile and resilience (REQ-023):** viewport matrix; network loss and airplane mode during hold, payment and confirmation; resume after the browser tab is killed in the background; deep-link authorization (T1-AC-070, 071, 187, 189, 190, 349, 352). Native-app checks (secure store, version gate, push tokens) are dropped.
 - **Offline scoring (REQ-014):** offline score entry, sync reconciliation and conflict handling (T1-AC-177, 179).
 - **Registration capacity (REQ-011):** concurrent entries to the last slot, waitlist promotion, doubles partner validation, entry payment independent of eligibility (T1-AC-155–160).
 - **Retention and data-subject requests (REQ-021):** retention jobs honour class and legal hold; export, correction and deletion workflows keep ledger and audit rows (T1-AC-112, 114).

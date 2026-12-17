@@ -49,7 +49,7 @@ Needs an answer for: which identifier an invitation (REQ-002) targets; which one
 | Short-lived signed access token plus rotating refresh credential | The token proves the session; grants are still loaded from the database per request | Revocation of grants is immediate; revocation of the session lasts until token expiry unless a deny list is checked |
 | Signed token with grants embedded | No lookup | Grants stale until expiry; conflicts with AC-077 unless the lifetime is very short; not compatible with how ADR-013 derives `app.org_ids` |
 The third option is not proposed. Between the first two, the difference is where session revocation is checked. Whatever is chosen, the numbers (access lifetime, refresh lifetime, absolute session limit, propagation bound, idle timeout) are configuration values owned by Security (REQ-001 OD-5) and must not be hard-coded; `check` tests assert "per configured value" until they are set.
-Transport: cookie-based sessions for web (needs CSRF protection and strict CORS, `SECURITY_AND_PRIVACY.md`) and a secure OS store on mobile (REQ-023 AC-185). One session model should serve both.
+Transport: cookie-based sessions for web (needs CSRF protection and strict CORS, `SECURITY_AND_PRIVACY.md`) (no native app; REQ-023 AC-185 dropped 2026-12-14).
 **Proposal:** option one or two with grants always resolved per request from the database; Security picks the values.
 
 ### Q5. Verification channel and the local stand-in (REQ-001 §4, review F6)
