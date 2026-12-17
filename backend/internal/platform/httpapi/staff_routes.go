@@ -106,6 +106,7 @@ ORDER BY r.requested_at DESC, r.id LIMIT 100`, c.Params("id"), statuses)
 	registerCourtSetupRoutes(app, a, routes)
 	registerPriceRuleRoutes(app, a, routes)
 	registerPolicyRoutes(app, a, routes)
+	registerVenueRoutes(app, a, routes)
 }
 
 // bookingJSON is the contract's Booking: no user or organization id.
@@ -143,6 +144,14 @@ func serviceFailure(c fiber.Ctx, err error) error {
 			fields = append(fields, FieldError{Field: m, Code: "missing"})
 		}
 		return writeDomainError(c, fiber.StatusUnprocessableEntity, "COURT_NOT_ACTIVATABLE", fields...)
+	}
+	var notReady *court.VenueNotReadyError
+	if errors.As(err, &notReady) {
+		fields := make([]FieldError, 0, len(notReady.Missing))
+		for _, m := range notReady.Missing {
+			fields = append(fields, FieldError{Field: m, Code: "missing"})
+		}
+		return writeDomainError(c, fiber.StatusUnprocessableEntity, "VENUE_NOT_READY", fields...)
 	}
 	if d, ok := domainFor(err); ok {
 		if d.Status == fiber.StatusNotFound {

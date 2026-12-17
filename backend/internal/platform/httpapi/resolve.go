@@ -75,6 +75,23 @@ JOIN bookings b ON b.id = p.booking_id AND b.organization_id = p.organization_id
 // venue. A resource the caller cannot see is 404, the same as an unknown id; a visible one the caller may not use
 // is 403. Either way one authz.denied event is written. It must run after Authenticator.
 func RequireFunctionFor(a *AuthOptions, function, param string, r Resolver) fiber.Handler {
+	return requireFor(a, function, param, r, func(ctx context.Context, tx pgx.Tx, userID, org, venue string) (bool, error) {
+		return membership.Can(ctx, tx, userID, org, venue, function, a.now())
+	})
+}
+
+// RequireVenueRole is RequireFunctionFor for the actions the matrix gives to owners and venue managers only (slice 30:
+// edit, submit, publish and unpublish a venue). Venue staff never pass, whatever functions they hold. A denial is
+// recorded with the function name "venue.manage".
+func RequireVenueRole(a *AuthOptions, param string, r Resolver) fiber.Handler {
+	return requireFor(a, venueManageLabel, param, r, func(ctx context.Context, tx pgx.Tx, userID, org, venue string) (bool, error) {
+		return membership.CanManageVenue(ctx, tx, userID, org, venue, a.now())
+	})
+}
+
+const venueManageLabel = "venue.manage"
+
+func requireFor(a *AuthOptions, label, param string, r Resolver, check func(ctx context.Context, tx pgx.Tx, userID, org, venue string) (bool, error)) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		p, ok := PrincipalOf(c)
 		if !ok {
@@ -87,7 +104,7 @@ func RequireFunctionFor(a *AuthOptions, function, param string, r Resolver) fibe
 			if err != nil || !found {
 				return err
 			}
-			allowed, err = membership.Can(c.Context(), tx, p.UserID, org, venue, function, a.now())
+			allowed, err = check(c.Context(), tx, p.UserID, org, venue)
 			return
 		})
 		if err != nil {
@@ -96,7 +113,7 @@ func RequireFunctionFor(a *AuthOptions, function, param string, r Resolver) fibe
 		if allowed {
 			return c.Next()
 		}
-		if err := recordDenial(c, a, p.UserID, p.SessionID, org, venue, function); err != nil {
+		if err := recordDenial(c, a, p.UserID, p.SessionID, org, venue, label); err != nil {
 			return err
 		}
 		if !found {

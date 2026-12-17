@@ -105,3 +105,35 @@ func TenantContextFor(ctx context.Context, pool *database.Pool, userID string, n
 	})
 	return tc, err
 }
+
+// IsOwner reports whether the actor holds an active, unexpired owner membership of the organization (slice 30: creating
+// a venue has no venue yet, so the matrix gives it to owners only). A disabled user is never an owner. Nothing is
+// cached. tx must be a tenant transaction that includes the organization.
+func IsOwner(ctx context.Context, tx pgx.Tx, actorID, organizationID string, now time.Time) (bool, error) {
+	if !database.IsUUID(actorID) || !database.IsUUID(organizationID) {
+		return false, nil
+	}
+	var ok bool
+	err := tx.QueryRow(ctx, `
+SELECT EXISTS (SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
+WHERE m.user_id = $1 AND m.organization_id = $2 AND m.role = $4 AND m.status = 'active'
+  AND (m.expires_at IS NULL OR m.expires_at > $3) AND u.status = 'active')`, actorID, organizationID, now, RoleOwner).Scan(&ok)
+	return ok, err
+}
+
+// CanManageVenue reports whether the actor is the owner of the venue's organization or an active manager of that
+// venue (slice 30: edit, submit, publish and unpublish). Staff never, whatever functions they hold. A venue that is
+// not in the organization, or a malformed id, is false.
+func CanManageVenue(ctx context.Context, tx pgx.Tx, actorID, organizationID, venueID string, now time.Time) (bool, error) {
+	if !database.IsUUID(actorID) || !database.IsUUID(organizationID) || !database.IsUUID(venueID) {
+		return false, nil
+	}
+	var ok bool
+	err := tx.QueryRow(ctx, `
+SELECT EXISTS (SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
+  JOIN venues v ON v.id = $4 AND v.organization_id = m.organization_id
+WHERE m.user_id = $1 AND m.organization_id = $2 AND m.status = 'active'
+  AND (m.expires_at IS NULL OR m.expires_at > $3) AND u.status = 'active'
+  AND (m.role = $5 OR (m.role = $6 AND m.venue_id = $4)))`, actorID, organizationID, now, venueID, RoleOwner, RoleManager).Scan(&ok)
+	return ok, err
+}

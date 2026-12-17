@@ -26,6 +26,11 @@ const (
 	CourtStatus        = "court.status"
 	HoursReplace       = "court.hours_replace"
 	PriceRuleRetire    = "price_rule.retire"
+	VenueCreate        = "venue.create"
+	VenueEdit          = "venue.edit"
+	VenueSubmit        = "venue.submit"
+	VenuePublish       = "venue.publish"
+	VenueUnpublish     = "venue.unpublish"
 )
 
 // Action is a covered action and the type of record its events point at.
@@ -57,4 +62,9 @@ var Covered = []Action{
 	{CourtUpdate, "court"},
 	{CourtStatus, "court"},
 	{HoursReplace, "court"},
+	{VenueCreate, "venue"},
+	{VenueEdit, "venue"},
+	{VenueSubmit, "venue"},
+	{VenuePublish, "venue"},
+	{VenueUnpublish, "venue"},
 }

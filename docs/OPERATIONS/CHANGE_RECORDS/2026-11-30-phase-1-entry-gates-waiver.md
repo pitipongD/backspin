@@ -24,3 +24,4 @@
 - **Extension 39 (2026-12-31):** slice 39, a test that keeps the worker's registered jobs and the seeded `scheduled_jobs` rows in step (no migration, no runtime change, stacked on slice 38), see `2026-12-31-phase-1-slice-39-waiver-extension.md`.
 - **Extension 28 (2026-12-31):** slice 27, court setup routes (create, edit, status, operating hours), see `2026-12-31-phase-1-slice-27-waiver-extension.md`.
 - **Extension 29 (2026-12-31):** slice 28, price rule and cancellation policy routes, see `2026-12-31-phase-1-slice-28-waiver-extension.md` (numbered 29 because slice 27 carries 28).
+- **Extension 31 (2026-12-31):** slice 30, venue setup over HTTP (no migration), see `2026-12-31-phase-1-slice-30-waiver-extension.md`.
