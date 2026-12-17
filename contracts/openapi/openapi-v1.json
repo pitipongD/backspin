@@ -2377,6 +2377,78 @@
         }
       }
     },
+    "/me/organizations": {
+      "get": {
+        "operationId": "listMyOrganizations",
+        "summary": "List the organizations the caller belongs to",
+        "description": "Organizations where the caller holds an active, unexpired membership (the rule that authorizes requests), with the distinct roles held there, sorted. Ordered by display name then id; at most 100 are returned (provisional). A person with none gets an empty list. Nothing about other people is returned.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "organizations"
+                  ],
+                  "properties": {
+                    "organizations": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "legal_name",
+                          "display_name",
+                          "roles"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "legal_name": {
+                            "type": "string"
+                          },
+                          "display_name": {
+                            "type": "string"
+                          },
+                          "roles": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "owner",
+                                "manager",
+                                "staff"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/me/notifications/read-all": {
       "post": {
         "operationId": "markAllNotificationsRead",
