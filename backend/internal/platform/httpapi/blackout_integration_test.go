@@ -331,14 +331,77 @@ func TestBlackouts_TwoCreatesOverOneSlotNeverOverlapInOccupancy(t *testing.T) {
 	}
 	wg.Wait()
 	close(codes)
+	// Slice 42: the second of two identical creates adds no closed time and is refused (it used to answer 201 with a
+	// closure that owned no occupancy); either way the occupancy rows never overlap.
+	created, refused := 0, 0
 	for c := range codes {
-		if c != http.StatusCreated {
+		switch c {
+		case http.StatusCreated:
+			created++
+		case http.StatusConflict:
+			refused++
+		default:
 			t.Errorf("a create answered %d", c)
 		}
+	}
+	if created != 1 || refused != 1 {
+		t.Errorf("%d created, %d refused; want 1 and 1", created, refused)
 	}
 	var n int
 	if err := w.h.env.Owner.QueryRow(context.Background(), `
 SELECT count(*) FROM court_occupancy a JOIN court_occupancy b ON a.court_id = b.court_id AND a.id < b.id AND a.during && b.during WHERE a.court_id = $1`, w.cA1).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("overlapping occupancy rows: %d %v", n, err)
+	}
+}
+
+// Slice 42: a blackout whose whole span other blackouts already block adds no closed time and is refused.
+
+type blackoutRowCounts struct{ rows, occupancy, audit int }
+
+func (w *blackoutWorld) rowCounts(t *testing.T, court string) (c blackoutRowCounts) {
+	t.Helper()
+	ctx := context.Background()
+	for sql, dst := range map[string]*int{
+		`SELECT count(*) FROM court_blackouts WHERE court_id = $1`:                                       &c.rows,
+		`SELECT count(*) FROM court_occupancy WHERE court_id = $1 AND source_type = 'blackout'`:          &c.occupancy,
+		`SELECT count(*) FROM audit_events WHERE action = 'court.blackout' AND detail->>'court_id' = $1`: &c.audit,
+	} {
+		if err := w.h.env.Owner.QueryRow(ctx, sql, court).Scan(dst); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return
+}
+
+func TestBlackoutRoutes_SameSpanWithANewKeyIs409AlreadyClosedAndWritesNothing(t *testing.T) {
+	w := newBlackoutWorld(t)
+	span := spanBody(testfixture.Day(5, 8), testfixture.Day(5, 10), "rain")
+	if code, body := w.sendBlackout(t, http.MethodPost, blackoutsPath(w.cA1), span, w.closeTok, "black-key-s42a"); code != http.StatusCreated {
+		t.Fatalf("first: %d %s", code, body)
+	}
+	before := w.rowCounts(t, w.cA1)
+	code, body := w.sendBlackout(t, http.MethodPost, blackoutsPath(w.cA1), span, w.closeTok, "black-key-s42b")
+	wantError(t, "the same span again", code, body, http.StatusConflict, "BLACKOUT_ALREADY_CLOSED", "")
+	if after := w.rowCounts(t, w.cA1); after != before {
+		t.Fatalf("a refusal wrote rows: %+v -> %+v", before, after)
+	}
+}
+
+func TestBlackoutRoutes_TwoSimultaneousIdenticalRequestsMakeOneBlackout(t *testing.T) {
+	w := newBlackoutWorld(t)
+	span := spanBody(testfixture.Day(5, 8), testfixture.Day(5, 10), "rain")
+	codes := make(chan int, 2)
+	for _, key := range []string{"black-key-race-one", "black-key-race-two"} {
+		go func(key string) {
+			code, _ := w.sendBlackout(t, http.MethodPost, blackoutsPath(w.cA1), span, w.closeTok, key)
+			codes <- code
+		}(key)
+	}
+	a, b := <-codes, <-codes
+	if !(a == http.StatusCreated && b == http.StatusConflict) && !(a == http.StatusConflict && b == http.StatusCreated) {
+		t.Fatalf("statuses %d %d, want one 201 and one 409", a, b)
+	}
+	if n := w.blackoutRows(t, w.cA1); n != 1 {
+		t.Fatalf("%d blackouts, want 1", n)
 	}
 }

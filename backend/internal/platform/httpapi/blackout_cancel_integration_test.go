@@ -160,3 +160,23 @@ func TestBlackoutCancel_ForeignCourtIs404AndBadFlagIsRefused(t *testing.T) {
 		t.Fatal("a refused request wrote a blackout")
 	}
 }
+
+// Slice 42: bookings never count as closed time. Cancelling the bookings inside a span another blackout already covers
+// still works; only a repeat that adds nothing is refused, and it cancels nothing.
+func TestBlackoutCancel_BookingsInsideAnAlreadyClosedSpanAreStillCancelledOnceAndARepeatIsRefused(t *testing.T) {
+	w := newCancelWorld(t)
+	w.confirm(t, w.pA1, w.userID(t, "owner@example.com"))
+	if code, _, raw := w.closeAndCancel(t, w.closeTok, "bc-key-s42a", testfixture.Tomorrow(16), testfixture.Tomorrow(20), false); code != http.StatusCreated {
+		t.Fatalf("report only: %d %s", code, raw)
+	}
+	code, out, raw := w.closeAndCancel(t, w.closer, "bc-key-s42b", testfixture.Tomorrow(16), testfixture.Tomorrow(20), true)
+	if code != http.StatusCreated || len(out.Cancelled) != 1 || w.bookingStatus(t, w.bA1) != "cancelled" {
+		t.Fatalf("cancel over a reported closure: %d %s", code, raw)
+	}
+	before := w.rowCounts(t, w.cA1)
+	code, _, raw = w.closeAndCancel(t, w.closer, "bc-key-s42c", testfixture.Tomorrow(16), testfixture.Tomorrow(20), true)
+	wantError(t, "a repeat that adds nothing", code, raw, http.StatusConflict, "BLACKOUT_ALREADY_CLOSED", "")
+	if after := w.rowCounts(t, w.cA1); after != before {
+		t.Fatalf("a refusal wrote rows: %+v -> %+v", before, after)
+	}
+}

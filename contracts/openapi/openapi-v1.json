@@ -1787,7 +1787,7 @@
       "post": {
         "operationId": "createCourtBlackout",
         "summary": "Close a court for an interval (staff)",
-        "description": "Needs blackouts.manage on the court's venue, and bookings.manage as well when cancel_conflicting_bookings is true. Existing bookings inside the interval are listed in conflicts and are not changed unless that flag is true (DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system). Time held by another blackout is not listed. One audit event for the closure and one per cancelled booking. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
+        "description": "Needs blackouts.manage on the court's venue, and bookings.manage as well when cancel_conflicting_bookings is true. Existing bookings inside the interval are listed in conflicts and are not changed unless that flag is true (DR-17 default: cancelled by the venue, full refund requested, no notice sent by the system). Time held by another blackout is not listed. When every part of the interval is already held by other blackouts the request adds no closed time and answers 409 BLACKOUT_ALREADY_CLOSED, writing nothing; a longer interval, an adjacent one or one over bookings only is accepted. One audit event for the closure and one per cancelled booking. Retried with the same Idempotency-Key and the same request it returns the first 2xx answer unchanged (header Idempotent-Replay: true); the same key with another request is 422 IDEMPOTENCY_KEY_REUSED. Failures are not stored.",
         "x-implemented": true,
         "security": [
           {
@@ -1851,6 +1851,9 @@
             "$ref": "#/components/responses/Error"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
             "$ref": "#/components/responses/Error"
           },
           "422": {
@@ -3804,6 +3807,10 @@
     "occupancy.ErrBlackoutLifted": {
       "status": 409,
       "code": "BLACKOUT_STATE_CONFLICT"
+    },
+    "occupancy.ErrBlackoutNoNewTime": {
+      "status": 409,
+      "code": "BLACKOUT_ALREADY_CLOSED"
     },
     "occupancy.ErrBlackoutNotFound": {
       "status": 404,

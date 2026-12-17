@@ -379,10 +379,9 @@ func TestReplayExpiry_CheckInRepeatAnswersChangedFalseAndWritesNothing(t *testin
 	}
 }
 
-// FINDING (not a money route): after the stored answer expired, a repeat of a blackout create makes a second blackout
-// with its own id; nothing else in the service stops a second row for the same span. Recorded here so a later decision
-// (a window, a unique span, a longer key life) flips it on purpose.
-func TestReplayExpiry_BlackoutCreateRepeatMakesASecondBlackout(t *testing.T) {
+// Slice 41 found that, after the stored answer expired, a repeat of a blackout create made a second blackout. Slice 42
+// closed it: a span that other blackouts already block entirely is refused, whatever the key.
+func TestReplayExpiry_BlackoutCreateRepeatIsRefusedAfterExpiry(t *testing.T) {
 	w := newBlackoutWorld(t)
 	body := spanBody(testfixture.Day(5, 8), testfixture.Day(5, 10), "rain")
 	first := w.send(t, http.MethodPost, blackoutsPath(w.cA1), body, w.closeTok, "black-key-e01")
@@ -392,14 +391,14 @@ func TestReplayExpiry_BlackoutCreateRepeatMakesASecondBlackout(t *testing.T) {
 	expireStoredAnswers(t, w.h.env)
 	before := takeSnapshot(t, w.h.env)
 	repeat := w.send(t, http.MethodPost, blackoutsPath(w.cA1), body, w.closeTok, "black-key-e01")
-	if repeat.Code != http.StatusCreated || repeat.Replay != "" || jsonField(t, repeat.Body, "id") == jsonField(t, first.Body, "id") {
+	if repeat.Code != http.StatusConflict || repeat.Replay != "" || !strings.Contains(string(repeat.Body), "BLACKOUT_ALREADY_CLOSED") {
 		t.Fatalf("repeat: %+v", repeat)
 	}
-	if n := w.blackoutRows(t, w.cA1); n != 2 {
-		t.Errorf("%d blackouts after the repeat, want 2 (the finding)", n)
+	if n := w.blackoutRows(t, w.cA1); n != 1 {
+		t.Errorf("%d blackouts after the repeat, want 1", n)
 	}
-	if d := before.changed(takeSnapshot(t, w.h.env)); strings.Join(d, ",") != "audit_events +1,court_blackouts +1" {
-		t.Errorf("rows added by the repeat: %v", d)
+	if d := before.changed(takeSnapshot(t, w.h.env)); len(d) != 0 {
+		t.Errorf("the repeat changed rows: %v", d)
 	}
 }
 

@@ -20,6 +20,8 @@ var (
 	ErrBlackoutNotFound = errors.New("occupancy: blackout not found")
 	ErrBlackoutLifted   = errors.New("occupancy: blackout is already lifted")
 	ErrBlackoutEnded    = errors.New("occupancy: blackout has already ended")
+	// ErrBlackoutNoNewTime: every part of the span is already blocked by other blackouts; nothing is written.
+	ErrBlackoutNoNewTime = errors.New("occupancy: the court is already closed for all of this time")
 )
 
 // BlackoutInput closes a court for maintenance over [Start, End).
@@ -97,7 +99,7 @@ WHERE court_id = $1 AND during && tstzrange($2, $3, '[)')`, in.CourtID, in.Start
 	if err != nil {
 		return res, err
 	}
-	var covered [][2]time.Time
+	var covered, blackoutCovered [][2]time.Time
 	seen := map[string]bool{}
 	for rows.Next() {
 		var lo, hi time.Time
@@ -107,6 +109,9 @@ WHERE court_id = $1 AND during && tstzrange($2, $3, '[)')`, in.CourtID, in.Start
 			return res, err
 		}
 		covered = append(covered, [2]time.Time{lo, hi})
+		if typ == "blackout" {
+			blackoutCovered = append(blackoutCovered, [2]time.Time{lo, hi})
+		}
 		if typ != "blackout" && !seen[src] {
 			seen[src] = true
 			res.ConflictSourceIDs = append(res.ConflictSourceIDs, src)
@@ -117,6 +122,11 @@ WHERE court_id = $1 AND during && tstzrange($2, $3, '[)')`, in.CourtID, in.Start
 		return res, err
 	}
 
+	// Slice 42: a span that other blackouts already block entirely adds no closed time. Refuse it before any write
+	// (the court row lock is held, so two identical requests cannot both pass); bookings and holds never count here.
+	if len(FreeRanges(in.Start, in.End, blackoutCovered)) == 0 {
+		return res, ErrBlackoutNoNewTime
+	}
 	if err := tx.QueryRow(ctx, `
 INSERT INTO court_blackouts (court_id, organization_id, during, reason)
 VALUES ($1, $2, tstzrange($3, $4, '[)'), $5) RETURNING id::text`,
