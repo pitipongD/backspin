@@ -47,7 +47,8 @@ var exercisers = map[string]func(t *testing.T, env *testdb.Env){
 		}
 	},
 	"organization.create": func(t *testing.T, env *testdb.Env) { organizationFlow(t, env) },
-	"invitation.create":   func(t *testing.T, env *testdb.Env) { invitationFlow(t, env) },
+	"invitation.create":   func(t *testing.T, env *testdb.Env) { invitationFlow(t, env, false) },
+	"invitation.accept":   func(t *testing.T, env *testdb.Env) { invitationFlow(t, env, true) },
 	"court.create":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "create") },
 	"court.update":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "update") },
 	"court.status":        func(t *testing.T, env *testdb.Env) { courtFlow(t, env, "status") },
@@ -489,8 +490,9 @@ func organizationFlow(t *testing.T, env *testdb.Env) {
 	env.ForgetOrganization(t, c.OrganizationID)
 }
 
-// invitationFlow seeds an owner of organization A and invites a person by email through the service (slice 56).
-func invitationFlow(t *testing.T, env *testdb.Env) {
+// invitationFlow seeds an owner of organization A and invites a person by email through the service (slice 56) and,
+// when accept is set, has that person accept (slice 57).
+func invitationFlow(t *testing.T, env *testdb.Env, accept bool) {
 	t.Helper()
 	ctx := context.Background()
 	ownerID := testfixture.ID(973)
@@ -502,9 +504,23 @@ func invitationFlow(t *testing.T, env *testdb.Env) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = env.Owner.Exec(ctx, `DELETE FROM invitations WHERE invited_by = $1`, ownerID) })
-	if err := run(t, env, testdb.OrgA, func(tx pgx.Tx) error {
-		_, err := membership.CreateInvitation(ctx, tx, ownerID, testdb.OrgA, membership.InvitationInput{Email: "invitee@example.com",
+	var inv membership.Invitation
+	if err := run(t, env, testdb.OrgA, func(tx pgx.Tx) (err error) {
+		inv, err = membership.CreateInvitation(ctx, tx, ownerID, testdb.OrgA, membership.InvitationInput{Email: "invitee@example.com",
 			Role: membership.RoleStaff, VenueID: f.Venue.ID, Functions: []string{"checkin"}}, time.Now())
+		return
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !accept {
+		return
+	}
+	invitee := testfixture.ID(974)
+	if _, err := env.Owner.Exec(ctx, `INSERT INTO users (id, email_normalized, email_verified_at, password_hash) VALUES ($1, 'invitee@example.com', now(), 'pbkdf2-sha256$1$a$b')`, invitee); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.App.WithTenantTx(ctx, database.TenantContext{UserID: invitee}, func(tx pgx.Tx) error {
+		_, err := membership.AcceptInvitation(ctx, tx, invitee, inv.ID, time.Now())
 		return err
 	}); err != nil {
 		t.Fatal(err)

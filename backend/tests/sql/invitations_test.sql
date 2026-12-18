@@ -60,9 +60,15 @@ BEGIN
     RAISE EXCEPTION 'insert into another organization was allowed';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-  -- 3. No UPDATE and no DELETE for the runtime role.
-  BEGIN UPDATE invitations SET status = 'cancelled'; RAISE EXCEPTION 'app role updated an invitation';
+  -- 3. Since slice 57 the app role may UPDATE only the status column, and only through the invitee policy (an invitation
+  --    addressed to the caller's verified email, pending to accepted). The organization's own users cannot update:
+  --    no other column, no other transition, and a row not addressed to them is not touched.
+  BEGIN UPDATE invitations SET role = 'owner'; RAISE EXCEPTION 'app role changed a column other than status';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  UPDATE invitations SET status = 'cancelled';
+  UPDATE invitations SET status = 'accepted';
+  IF EXISTS (SELECT 1 FROM invitations WHERE status <> 'pending') THEN RAISE EXCEPTION 'app role accepted an invitation addressed to someone else'; END IF;
+  -- no DELETE for the runtime role.
   BEGIN DELETE FROM invitations; RAISE EXCEPTION 'app role deleted an invitation';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
