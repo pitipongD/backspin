@@ -51,6 +51,8 @@ Not covered yet: Guardian (ADR-011), Referee/Scorer and Coach (later requirement
 | Suspend a user | — | — | — | — | — | — | ✔M | — | — | ✔M |
 | MFA required for | — | — | per DR-11 | ✔M | ✔M | ✔M | ✔M | ✔M | ✔M | ✔M |
 
+> Implemented so far (slice 56): **invite** only, by email, `POST /organizations/{id}/invitations`: owner any role; manager staff on own venues; staff with `staff.manage` staff on their venue with functions they hold and never `staff.manage`. Revoking a membership has no route (owner decision).
+
 ## 5. Organizations, venues and courts
 | Action | ANON | PLR | STF | MGR | OWN | ORG | OPS | SUP | FIN | ADM |
 |---|---|---|---|---|---|---|---|---|---|---|

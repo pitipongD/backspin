@@ -23,14 +23,14 @@ const (
 // tenantTables are cleaned in child-to-parent order for the two synthetic organizations. A table that does not
 // exist yet (a later migration) is skipped.
 var tenantTables = []string{
-	"memberships", "audit_events", "refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
+	"invitations", "memberships", "audit_events", "refunds", "payment_exceptions", "payment_intents", "ledger_entries", "ledger_transactions", "ledger_accounts",
 	"booking_reschedules", "booking_events", "idempotency_keys", "bookings", "cancellation_policies",
 	"court_blackouts", "court_occupancy", "price_rules", "court_operating_hours", "courts", "venue_policies", "venues",
 }
 
 // identityTables hold platform-scope identity data (no organization). Tests run one package at a time against one
 // database, so every row is removed, children first. A table that does not exist yet is skipped.
-var identityTables = []string{"notifications", "memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
+var identityTables = []string{"notifications", "invitations", "memberships", "security_events", "auth_failures", "refresh_tokens", "sessions", "verification_challenges", "users"}
 
 // Env is the test database: the runtime-role pool and an owner connection (superuser locally, so it bypasses RLS
 // for seeding and inspection).
