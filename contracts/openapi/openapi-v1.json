@@ -2606,6 +2606,214 @@
         }
       }
     },
+    "/me/invitations": {
+      "get": {
+        "operationId": "listMyInvitations",
+        "summary": "List the pending invitations addressed to the caller",
+        "description": "Unexpired pending invitations addressed to the verified email of the signed-in user, newest first, at most 50 (provisional). An account whose email is not verified sees none. Nothing about the inviter or about anyone else's invitations is shown.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "invitations"
+                  ],
+                  "properties": {
+                    "invitations": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "organization",
+                          "role",
+                          "venue_id",
+                          "functions",
+                          "created_at",
+                          "expires_at"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "owner",
+                              "manager",
+                              "staff"
+                            ]
+                          },
+                          "venue_id": {
+                            "type": "string",
+                            "description": "Empty for owners."
+                          },
+                          "functions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expires_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "organization": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "display_name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "display_name": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/invitations/{invitation_id}/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "summary": "Accept an invitation and become a member",
+        "description": "Creates the membership the invitation offers: the same role, venue and functions, no expiry, granted by the inviter. The invitation must be pending, unexpired and addressed to the caller's verified email; every refusal (not found, someone else's, expired, already accepted, unverified email) is the same 404. The request has no body (400 if there is one), so nothing the caller sends changes what is granted. If the caller already holds that exact active membership (same role and venue), the invitation is marked accepted and that membership is returned unchanged. A retry with the same Idempotency-Key replays the first answer; the same key with a different request is 422 IDEMPOTENCY_KEY_REUSED.",
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "membership_id",
+                    "organization",
+                    "role",
+                    "venue_id",
+                    "functions"
+                  ],
+                  "properties": {
+                    "membership_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner",
+                        "manager",
+                        "staff"
+                      ]
+                    },
+                    "venue_id": {
+                      "type": "string",
+                      "description": "Empty for owners."
+                    },
+                    "functions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "organization": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Idempotent-Replay": {
+                "description": "\"true\" when this is the stored answer of an earlier request with the same Idempotency-Key and the same request; the operation did not run again. Absent on the first answer.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/organizations/{organization_id}/members": {
       "get": {
         "operationId": "listMembers",

@@ -18,6 +18,7 @@ const (
 	MembershipGrant    = "membership.grant"
 	OrganizationCreate = "organization.create"
 	InvitationCreate   = "invitation.create"
+	InvitationAccept   = "invitation.accept"
 	MembershipRevoke   = "membership.revoke"
 	CourtBlackout      = "court.blackout"
 	CourtBlackoutLift  = "court.blackout_lift"
@@ -57,6 +58,7 @@ var Covered = []Action{
 	{MembershipGrant, "membership"},
 	{OrganizationCreate, "organization"},
 	{InvitationCreate, "invitation"},
+	{InvitationAccept, "invitation"},
 	{MembershipRevoke, "membership"},
 	{CourtBlackout, "court_blackout"},
 	{CourtBlackoutLift, "court_blackout"},
