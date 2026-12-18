@@ -165,7 +165,7 @@ DECLARE
   readable text[] := ARRAY['venues', 'venue_policies', 'courts', 'court_operating_hours', 'price_rules', 'cancellation_policies', 'court_occupancy',
                            'bookings', 'booking_events', 'payment_intents', 'refunds', 'notifications'];
   denied text[] := ARRAY['audit_events', 'auth_failures', 'booking_reschedules', 'court_blackouts', 'idempotency_keys', 'inbox_events', 'ledger_accounts',
-                         'idempotent_responses', 'ledger_entries', 'ledger_transactions', 'memberships', 'organizations', 'outbox_events', 'payment_exceptions',
+                         'idempotent_responses', 'invitations', 'ledger_entries', 'ledger_transactions', 'memberships', 'organizations', 'outbox_events', 'payment_exceptions',
                          'refresh_tokens', 'scheduled_jobs', 'schema_migrations', 'security_events', 'sessions', 'users', 'verification_challenges'];
   t text;
 BEGIN

@@ -40,6 +40,7 @@ VALUES ($1, $2, now(), 'pbkdf2-sha256$1$a$b') ON CONFLICT DO NOTHING`, uid(n), f
 		}
 	}
 	t.Cleanup(func() {
+		_, _ = env.Owner.Exec(ctx, `DELETE FROM invitations WHERE invited_by::text LIKE 'c3000000-%'`)
 		_, _ = env.Owner.Exec(ctx, `DELETE FROM memberships WHERE user_id::text LIKE 'c3000000-%'`)
 		_, _ = env.Owner.Exec(ctx, `DELETE FROM users WHERE id::text LIKE 'c3000000-%'`)
 	})

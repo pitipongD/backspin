@@ -17,6 +17,7 @@ const (
 	PriceRulePub       = "price_rule.publish"
 	MembershipGrant    = "membership.grant"
 	OrganizationCreate = "organization.create"
+	InvitationCreate   = "invitation.create"
 	MembershipRevoke   = "membership.revoke"
 	CourtBlackout      = "court.blackout"
 	CourtBlackoutLift  = "court.blackout_lift"
@@ -55,6 +56,7 @@ var Covered = []Action{
 	{PriceRuleRetire, "price_rule"},
 	{MembershipGrant, "membership"},
 	{OrganizationCreate, "organization"},
+	{InvitationCreate, "invitation"},
 	{MembershipRevoke, "membership"},
 	{CourtBlackout, "court_blackout"},
 	{CourtBlackoutLift, "court_blackout"},

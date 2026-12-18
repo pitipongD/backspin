@@ -53,6 +53,7 @@ var domainErrors = []domainError{
 	{"occupancy.ErrBlackoutLifted", occupancy.ErrBlackoutLifted, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
 	{"occupancy.ErrBlackoutEnded", occupancy.ErrBlackoutEnded, http.StatusConflict, "BLACKOUT_STATE_CONFLICT"},
 	{"membership.ErrTooManyOrganizations", membership.ErrTooManyOrganizations, http.StatusConflict, "ORGANIZATION_LIMIT_REACHED"},
+	{"membership.ErrTooManyInvitations", membership.ErrTooManyInvitations, http.StatusConflict, "INVITATION_LIMIT_REACHED"},
 	{"occupancy.ErrBlackoutNoNewTime", occupancy.ErrBlackoutNoNewTime, http.StatusConflict, "BLACKOUT_ALREADY_CLOSED"},
 	{"occupancy.ErrCourtNotFound", occupancy.ErrCourtNotFound, http.StatusNotFound, "COURT_NOT_FOUND"},
 	{"occupancy.ErrReasonRequired", occupancy.ErrReasonRequired, http.StatusUnprocessableEntity, "VALIDATION_FAILED"},
